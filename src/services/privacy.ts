@@ -51,6 +51,7 @@ export const NOT_EXPORTED: Record<string, string> = {
   demo_starts: 'contador técnico da demonstração (só o hash do IP), apagado em 24 horas',
   ai_usage: 'contador técnico de uso da IA (limite diário)',
   client_errors: 'registro técnico de erros da tela, apagado em 30 dias',
+  invite_redeem_failures: 'contador técnico de códigos de convite errados, apagado em 1 dia',
   push_subscriptions: 'endereço técnico do aparelho para notificações',
   app_operations: 'resultado técnico de gravações repetíveis, apagado em 7 dias',
   message_attachments: 'tabela antiga sem uso (schema legacy)',

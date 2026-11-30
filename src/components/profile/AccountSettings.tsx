@@ -14,7 +14,7 @@ import { countArchivedPlans, deleteArchivedPlans, DeleteAccountError, deleteMyAc
 import { confirmDialog } from '../../store/confirm';
 import { AppDeviceCard } from './AppDeviceCard';
 import { AppearanceSettings } from '../common/ThemeSwitch';
-import { isAdmin } from '../../services/verification';
+import { getMyCrnStatus, isAdmin } from '../../services/verification';
 import { useOwnPremium, usePremiumStore } from '../../store/premium';
 
 const inputClass =
@@ -43,14 +43,22 @@ export function AccountSettings() {
   const [deleteText, setDeleteText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [admin, setAdmin] = useState(false);
+  // Nome de nutricionista com CRN aprovado só muda pelo administrador (gatilho no banco).
+  const [nameLocked, setNameLocked] = useState(false);
 
   const [archivedPlans, setArchivedPlans] = useState(0);
 
   const userId = user?.id;
   const userIsClient = user?.type === 'Client';
+  const userIsNutritionist = user?.type === 'Nutritionist';
   useEffect(() => {
     if (userId) isAdmin().then(setAdmin);
   }, [userId]);
+  useEffect(() => {
+    if (userId && userIsNutritionist) {
+      getMyCrnStatus(userId).then((r) => setNameLocked(r.status === 'approved')).catch(() => setNameLocked(false));
+    }
+  }, [userId, userIsNutritionist]);
   useEffect(() => {
     if (userId && userIsClient) countArchivedPlans().then(setArchivedPlans).catch(() => setArchivedPlans(0));
   }, [userId, userIsClient]);
@@ -75,7 +83,9 @@ export function AccountSettings() {
       showToast(a.nameSaved, 'success');
     } catch (error) {
       console.error('Error updating name:', error);
-      showToast(a.saveError, 'error');
+      const locked = String((error as { message?: unknown })?.message ?? '').includes('name_locked');
+      if (locked) setNameLocked(true);
+      showToast(locked ? a.nameLocked : a.saveError, 'error');
     } finally {
       setSavingName(false);
     }
@@ -138,13 +148,17 @@ export function AccountSettings() {
         </h3>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300" htmlFor="acc-name">{t.profile.name}</label>
-          <input id="acc-name" className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          <input id="acc-name" className={inputClass} value={name} maxLength={80} onChange={(e) => setName(e.target.value)}
+            autoComplete="name" disabled={nameLocked} aria-describedby={nameLocked ? 'acc-name-locked' : undefined} />
+          {nameLocked && (
+            <p id="acc-name-locked" className="mt-1 text-xs text-slate-500 dark:text-slate-400">{a.nameLocked}</p>
+          )}
         </div>
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300" htmlFor="acc-email">{t.profile.email}</label>
           <input id="acc-email" className={inputClass} value={user.email} disabled />
         </div>
-        <button type="submit" disabled={savingName || name.trim() === user.name}
+        <button type="submit" disabled={savingName || nameLocked || name.trim() === user.name}
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
           {savingName && <Loader2 className="h-4 w-4 animate-spin" />}
           {t.common.save}

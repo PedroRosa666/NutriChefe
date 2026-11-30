@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 12/11/2026 (47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 30/11/2026 (lote de segurança local, contrato 7, aguardando publicação; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,6 +90,10 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 30/11 | (local, falta publicar) | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
+| 30/11 | (banco) | 8 receitas de café da manhã com nutrição calculada (ovos mexidos, tapioca, cuscuz, iogurte com mamão, vitamina de mamão, torrada de abacate, sanduíche de frango, mingau de maçã); 22 das 55 servem para café da manhã. Tapioca e cuscuz sem foto |
+| 30/11 | (Pedro) | Senha mínima 8 no Supabase; página do Stripe abre ao assinar (pagamento não testado) |
+| 30/11 | (banco) | Fotos do Unsplash nos 6 lanches veganos que estavam sem; foto do Tofu Mexido trocada (mostrava ovo). Nenhuma receita sem foto. Tremoço usa foto de grão-de-bico (o Unsplash não tem tremoço) |
 | 12/11 | (seguinte ao `31cf149`) | Auditoria `standard`, pontos médios: criar receita exige nutricionista com CRN aprovado ou admin (gatilho em `recipes`); visitante só lê perfil público com CRN aprovado, e o sitemap filtra igual (migration `20261119120000`) |
 | 12/11 | `31cf149` | Auditoria `standard`: a `ai-chat` confere a cota antes de gravar e lê histórico e alergias do banco (não do navegador). Conferido no site |
 | 12/11 | `65488b2` | `ai_messages`: a função `ai-chat` grava a pergunta e a resposta e o app só lê (contrato 6); migration `20261118120000` tirou o INSERT do usuário. Conferido no site: a função grava as duas mensagens e a inserção direta dá 403 |
@@ -108,37 +112,27 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 ## 5. Próximos passos
 
-**Receitas de 12/11 (conferir)**
-- As 17 receitas estão em nome da conta de nutricionista do Pedro, com fotos do Unsplash por link
-  (ilustrativas: a do tofu mexido mostra ovo mexido). Trocar a foto é editar a receita no app.
-- Os 6 lanches veganos de 12/11 estão **sem foto** (aparece a imagem padrão): o Unsplash passou a
-  bloquear navegador automático (403). O Pedro põe as fotos editando cada receita.
+**Publicar o lote de 30/11 (precisa do ok do Pedro)**
+1. Ordem: commit e push (app com contrato 7, que já funciona com o banco antigo) → conferir o Workers
+   Builds → `npm run db:push` da migration `20261130120000`. A variável `SUPABASE_DB_PASSWORD` não estava
+   definida nesta máquina em 30/11.
+2. Depois: um nutricionista envia foto de receita pelo app (as políticas do `recipe-images` voltam com a
+   migration) e um paciente erra o código de convite (mensagem de código inválido).
 
-**Pendências do lote de 11/11**
-1. Stripe com o CSP: o Pedro clica em assinar numa conta real e confere se a página do Stripe abre (não
-   precisa pagar). Pelo código é redirecionamento, que o CSP não restringe.
-2. Só 4 receitas servem para café da manhã: o gerador ainda repete até o catálogo crescer.
+**Receitas (conferir)**
+- As receitas de 12/11 e 30/11 estão em nome da conta de nutricionista do Pedro, com fotos do Unsplash
+  por link (ilustrativas). O tremoço mostra grão-de-bico cru; tapioca e cuscuz estão sem foto.
+- Stripe: falta só um pagamento de teste de ponta a ponta (a página abre).
 
 **Curto prazo**
 7. Google Search Console: cadastrar `https://nutrichef.app.br/sitemap.xml` (conta Google do Pedro).
 8. Conferir no painel do Supabase: confirmação de e-mail ligada, URLs de redirecionamento,
-   "secure password change", limites de tipo/tamanho dos buckets e **senha mínima 8** (o app já exige
-   8 para senha nova; o servidor ainda aceita 6). Com a confirmação de e-mail ligada o cadastro não
-   revela se o e-mail já tem conta (era a "enumeração no login").
-
-**Segurança (o que sobrou)**
-10. Auditoria de segurança `standard` de 12/11: nenhum achado grave. Conferido no banco: a view antiga
-    `conversation_details` e a tabela `message_attachments` não existem; nenhuma receita é de autor sem
-    CRN aprovado. Os dois achados médios foram corrigidos (ver "Últimas entregas"); há 3 nutricionistas
-    sem CRN aprovado: o perfil deles não abre mais por link e eles veem "Verifique seu CRN" ao tentar
-    publicar receita. Em aberto (baixos):
-    - Código de convite com 8 caracteres e sem limite de tentativas (`redeem_nutritionist_invite`).
-    - Nutricionista aprovado troca o nome e mantém o selo de CRN verificado.
-    - Buckets públicos `avatars` e `recipe-images` deixam listar as pastas (ids de usuários).
-    - `client_errors`: visitante sem login consegue encher a tabela variando o `user_agent`.
+   "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação: próximas etapas ANA → EVO → CHECK → DIA e AGEN A → AGEN B, MOD e MET.
+11. Plano de implementação (decidido seguir em 30/11): próximas etapas ANA → EVO → CHECK → DIA e
+    AGEN A → AGEN B, MOD e MET. O PDF "Plano de implementação NutriChef" com o detalhe de cada etapa não
+    está no repositório nem no PC: o Pedro precisa enviar para começar.
 12. Planejar mais recursos Premium para o nutricionista (a página Premium ainda fala com o paciente).
 13. Gerador: com as receitas de 12/11, a simulação antiga (meta de proteína moderada) dá ~88% para o
     vegano, ~89% para o vegetariano e ~101% para o onívoro. Com meta alta (120 g em 2000 kcal) o vegano
@@ -179,8 +173,10 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do
   `gh` (`gh auth switch`) e voltar a conta ativa depois.
-- Foto de receita: o Unsplash bloqueia navegador automático (403); não contornar. Receita nova sem foto
-  usa a imagem padrão e o Pedro troca no app.
+- Foto de receita: o Unsplash bloqueia navegador automático (403); não contornar. O que funciona:
+  achar a foto por busca na web e resolver o id pelo endpoint oficial `unsplash.com/photos/<slug>/download`
+  (redireciona para `images.unsplash.com/photo-...`); conferir a miniatura antes de gravar. Sem foto
+  adequada, a receita usa a imagem padrão e o Pedro troca no app.
 - Só a função `ai-chat` grava em `ai_messages` (o app lê). Fluxo novo de conversa passa por ela; o que
   vira texto gravado (histórico, alergias) é lido do banco, nunca do que o navegador manda.
 - Regra de quem pode gravar fica no banco (política ou gatilho), não só na tela: a auditoria de 12/11
@@ -190,4 +186,4 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
   botão pequeno de linha ganha a classe `tap-target` (área de toque de 44 px).
 - Acompanhamento novo do gerador cujo nome na TACO engana as regras de dieta (ovo é "de galinha"):
   declarar o que ele é no campo `as` de `SIDE_SPECS`.
-- Ao mudar formato de dados: subir `CLIENT_CONTRACT` (`src/lib/client-contract.ts`, hoje 6) junto com `app_min_client()`.
+- Ao mudar formato de dados: subir `CLIENT_CONTRACT` (`src/lib/client-contract.ts`, hoje 7) junto com `app_min_client()`.

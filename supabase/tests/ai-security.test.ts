@@ -84,7 +84,8 @@ describe('participantes fixos e histórico verdadeiro', () => {
 
   it('o app novo é exigido junto (o antigo gravava direto na tabela)', async () => {
     const { rows } = await db.query<{ v: number }>(`SELECT public.app_min_client() AS v`);
-    expect(rows[0].v).toBe(6);
+    // 6 nesta mudança; migrations seguintes podem subir.
+    expect(rows[0].v).toBeGreaterThanOrEqual(6);
   });
 });
 

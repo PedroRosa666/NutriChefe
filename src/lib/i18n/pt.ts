@@ -378,6 +378,7 @@ export const pt = {
   account: {
     nameTooShort: 'Informe seu nome completo.',
     nameSaved: 'Nome atualizado!',
+    nameLocked: 'Seu nome está ligado ao CRN verificado. Para trocar, fale com o suporte.',
     saveError: 'Não foi possível salvar. Tente de novo.',
     changePassword: 'Alterar senha',
     newPassword: 'Nova senha',
@@ -722,6 +723,7 @@ export const pt = {
     inviteFromLink: 'Você abriu um link de convite. Confira e confirme abaixo.',
     errors: {
       invalid_invite: 'Código inválido, expirado ou já usado.',
+      too_many_attempts: 'Muitos códigos errados. Espere uma hora e confira o código com seu nutricionista.',
       only_clients: 'Só contas de paciente podem usar códigos de convite.',
       only_nutritionists: 'Só nutricionistas podem criar convites.',
       too_many_invites: 'Você tem convites em aberto demais. Cancele alguns antes.',

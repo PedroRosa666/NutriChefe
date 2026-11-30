@@ -41,7 +41,8 @@ describe('CRN revogado', () => {
     expect(link.ended_at).not.toBeNull();
     const kinds = (await db.query<{ kind: string }>('SELECT kind FROM notifications WHERE user_id = $1', [PATIENT])).rows.map((r) => r.kind);
     expect(kinds).toContain('link_ended');
-    await expect(asUser(db, OTHER_PATIENT, (tx) => tx.query('SELECT redeem_nutritionist_invite($1)', [open]))).rejects.toThrow('invalid_invite');
+    const redeemed = await asUser(db, OTHER_PATIENT, (tx) => tx.query<{ id: string | null }>('SELECT redeem_nutritionist_invite($1) AS id', [open]));
+    expect(redeemed.rows[0].id).toBeNull();
   });
 
   it('aprovar de novo não reabre o vínculo: precisa de convite novo', async () => {

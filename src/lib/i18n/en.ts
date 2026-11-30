@@ -381,6 +381,7 @@ export const en: Translations = {
   account: {
     nameTooShort: 'Enter your full name.',
     nameSaved: 'Name updated!',
+    nameLocked: 'Your name is tied to your verified CRN. To change it, contact support.',
     saveError: 'Could not save. Try again.',
     changePassword: 'Change password',
     newPassword: 'New password',
@@ -724,6 +725,7 @@ export const en: Translations = {
     inviteFromLink: 'You opened an invite link. Review and confirm below.',
     errors: {
       invalid_invite: 'Invalid, expired or already used code.',
+      too_many_attempts: 'Too many wrong codes. Wait an hour and check the code with your nutritionist.',
       only_clients: 'Only patient accounts can use invite codes.',
       only_nutritionists: 'Only nutritionists can create invites.',
       too_many_invites: 'You have too many open invites. Cancel some first.',

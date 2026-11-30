@@ -104,7 +104,7 @@ const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? v[0] ?? nul
 
 const errorCode = (error: { message?: string } | null) => {
   const msg = error?.message ?? '';
-  for (const code of ['invalid_invite', 'only_clients', 'only_nutritionists', 'too_many_invites', 'crn_not_verified', 'patient_limit', 'not_authenticated']) {
+  for (const code of ['invalid_invite', 'too_many_attempts', 'only_clients', 'only_nutritionists', 'too_many_invites', 'crn_not_verified', 'patient_limit', 'not_authenticated']) {
     if (msg.includes(code)) return code;
   }
   return 'unknown';
@@ -178,6 +178,8 @@ export async function endLink(linkId: string) {
 export async function redeemInvite(code: string): Promise<string> {
   const { data, error } = await supabase.rpc('redeem_nutritionist_invite', { p_code: code.trim().toUpperCase() });
   if (error) throw new CareError(errorCode(error));
+  // Contrato 7: código inválido, expirado ou já usado volta NULL (a tentativa fica contada no banco).
+  if (!data) throw new CareError('invalid_invite');
   return data as string;
 }
 

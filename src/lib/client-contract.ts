@@ -5,10 +5,11 @@
  * 4: rendimento, porção e ingredientes das receitas (20261107120000_recipe_yield.sql).
  * 5: valores calculados pelos ingredientes (20261108120000_recipe_calc.sql).
  * 6: mensagens da Mentoria IA gravadas só pelo servidor (20261118120000_ai_messages_server_only.sql).
+ * 7: código de convite errado volta NULL em vez de erro (20261130120000_security_low_findings.sql).
  *
  * O build publica o mesmo número em /version.json (vite.config.ts): é o que o site no ar entende.
  */
-export const CLIENT_CONTRACT = 6;
+export const CLIENT_CONTRACT = 7;
 
 export type UpdateCheck = 'current' | 'reload' | 'deploy_behind';
 

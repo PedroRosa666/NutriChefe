@@ -55,7 +55,9 @@ describe('convite e vínculo', () => {
     await expect(asUser(db, PATIENT, (tx) => tx.query('SELECT * FROM create_nutritionist_invite()'))).rejects.toThrow('only_nutritionists');
     const invite = await asUser(db, NUTRI, (tx) => one<{ code: string }>(tx, 'SELECT * FROM create_nutritionist_invite()'));
     await asUser(db, STRANGER, (tx) => tx.query('SELECT redeem_nutritionist_invite($1)', [invite.code]));
-    await expect(asUser(db, PATIENT, (tx) => tx.query('SELECT redeem_nutritionist_invite($1)', [invite.code]))).rejects.toThrow('invalid_invite');
+    // Código inválido devolve NULL (contrato 7): uma exceção desfaria o registro da tentativa.
+    const again = await asUser(db, PATIENT, (tx) => one<{ id: string | null }>(tx, 'SELECT redeem_nutritionist_invite($1) AS id', [invite.code]));
+    expect(again.id).toBeNull();
     // Desfaz o vínculo extra para não atrapalhar os outros testes.
     await asUser(db, STRANGER, (tx) => tx.query(`UPDATE nutritionist_clients SET status = 'ended', ended_at = now() WHERE client_id = $1`, [STRANGER]));
   });
