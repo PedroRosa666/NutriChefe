@@ -35,10 +35,17 @@ if (!password) {
 const windows = process.platform === 'win32';
 // Com shell (Windows), caminho com espaço precisa ir entre aspas.
 const quoted = (value) => (windows ? `"${value}"` : value);
+// Projeto ligado (supabase link, que pede token da Supabase): usa o link. Sem link: conexão direta
+// ao banco só com a senha (host db.<ref>.supabase.co; o pooler recusa a senha logo após trocá-la).
+const PROJECT_REF = 'ptmfcodrlfufrzkxrtxg';
+const linked = existsSync('supabase/.temp/project-ref');
+const target = linked
+  ? ['--linked']
+  : ['--db-url', quoted(`postgresql://postgres:${encodeURIComponent(password)}@db.${PROJECT_REF}.supabase.co:5432/postgres`)];
 const args =
   mode === 'query'
-    ? ['-y', CLI, 'db', 'query', '--remote', '--file', quoted(file), '--yes']
-    : ['-y', CLI, 'db', 'push', '--linked', mode === 'status' ? '--dry-run' : '--yes'];
+    ? ['-y', CLI, 'db', 'query', ...(linked ? ['--remote'] : target), '--file', quoted(file), '--yes']
+    : ['-y', CLI, 'db', 'push', ...target, mode === 'status' ? '--dry-run' : '--yes'];
 const result = spawnSync('npx', args, {
   stdio: 'inherit',
   shell: windows,

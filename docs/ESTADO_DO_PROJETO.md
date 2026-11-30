@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 30/11/2026 (lote de segurança local, contrato 7, aguardando publicação; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 30/11/2026 (lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,8 +90,8 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
-| 30/11 | (local, falta publicar) | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
-| 30/11 | (banco) | 8 receitas de café da manhã com nutrição calculada (ovos mexidos, tapioca, cuscuz, iogurte com mamão, vitamina de mamão, torrada de abacate, sanduíche de frango, mingau de maçã); 22 das 55 servem para café da manhã. Tapioca e cuscuz sem foto |
+| 30/11 | `b539a53` + migration | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
+| 30/11 | (banco) | 8 receitas de café da manhã com nutrição calculada (ovos mexidos, tapioca, cuscuz, iogurte com mamão, vitamina de mamão, torrada de abacate, sanduíche de frango, mingau de maçã); 22 das 55 servem para café da manhã. Depois: fotos na tapioca, no cuscuz (polenta com ovo, ilustrativa) e no Escondidinho e na Torta Barozzi (links antigos quebrados: site fora do ar e bloqueio 403); 0 imagens quebradas nas 55 |
 | 30/11 | (Pedro) | Senha mínima 8 no Supabase; página do Stripe abre ao assinar (pagamento não testado) |
 | 30/11 | (banco) | Fotos do Unsplash nos 6 lanches veganos que estavam sem; foto do Tofu Mexido trocada (mostrava ovo). Nenhuma receita sem foto. Tremoço usa foto de grão-de-bico (o Unsplash não tem tremoço) |
 | 12/11 | (seguinte ao `31cf149`) | Auditoria `standard`, pontos médios: criar receita exige nutricionista com CRN aprovado ou admin (gatilho em `recipes`); visitante só lê perfil público com CRN aprovado, e o sitemap filtra igual (migration `20261119120000`) |
@@ -112,16 +112,14 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 ## 5. Próximos passos
 
-**Publicar o lote de 30/11 (precisa do ok do Pedro)**
-1. Ordem: commit e push (app com contrato 7, que já funciona com o banco antigo) → conferir o Workers
-   Builds → `npm run db:push` da migration `20261130120000`. A variável `SUPABASE_DB_PASSWORD` não estava
-   definida nesta máquina em 30/11.
-2. Depois: um nutricionista envia foto de receita pelo app (as políticas do `recipe-images` voltam com a
-   migration) e um paciente erra o código de convite (mensagem de código inválido).
+**Conferir depois do lote de 30/11**
+1. Um nutricionista envia foto de receita pelo app (as políticas do `recipe-images` voltaram) e um
+   paciente erra o código de convite (mensagem de código inválido). E2E no site: 11 de 11 (tempo real
+   falhou uma vez e passou ao repetir).
 
 **Receitas (conferir)**
 - As receitas de 12/11 e 30/11 estão em nome da conta de nutricionista do Pedro, com fotos do Unsplash
-  por link (ilustrativas). O tremoço mostra grão-de-bico cru; tapioca e cuscuz estão sem foto.
+  por link (ilustrativas). O tremoço mostra grão-de-bico cru; o cuscuz mostra polenta com ovo.
 - Stripe: falta só um pagamento de teste de ponta a ponta (a página abre).
 
 **Curto prazo**
@@ -153,7 +151,7 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Responder em **português do Brasil**.
 - **Commit e push só com autorização do Pedro**; push na `main` publica o site. Depois do push,
   conferir o check "Workers Builds: app" (`gh api repos/PedroRosa666/NutriChefe/commits/<sha>/check-runs`).
-- Migrations: `npm run db:status` (simulação) e `npm run db:push`. Carga de dados ou conferência:
+- Migrations: `npm run db:status` (simulação) e `npm run db:push`; sem `supabase link` o script conecta direto em `db.<ref>.supabase.co` com a `SUPABASE_DB_PASSWORD` (o `execute_sql`/`apply_migration` do conector são recusados para migration). Carga de dados ou conferência:
   `npm run db:query -- arquivo.sql` (estrutura nunca por aqui). Receita nova entra pela função
   `save_recipe` com os ingredientes ligados à TACO, para a nutrição sair calculada. **Nunca publicar código que
   dependa de migration não aplicada.** Mudança que remove acesso: primeiro o app novo no ar, depois
