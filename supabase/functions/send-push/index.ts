@@ -104,6 +104,8 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
       return { title: "Anamnese recebida", body: `${name} enviou a anamnese`, url: d.client_id ? `${patientUrl}&ver=anamnesis` : patientUrl };
     case "anamnesis_reviewed":
       return { title: "Anamnese revisada", body: `${name} revisou sua anamnese`, url: "/anamnese" };
+    case "care_note_shared":
+      return { title: "Nova orientação", body: `${name} deixou uma orientação para você`, url: "/evolucao" };
     case "goals_updated":
       return { title: "Metas atualizadas", body: `${name} definiu novas metas diárias para você`, url: "/perfil?tab=nutrition" };
     default:

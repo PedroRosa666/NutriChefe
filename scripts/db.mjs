@@ -37,11 +37,12 @@ const windows = process.platform === 'win32';
 const quoted = (value) => (windows ? `"${value}"` : value);
 // Projeto ligado (supabase link, que pede token da Supabase): usa o link. Sem link: conexão direta
 // ao banco só com a senha (host db.<ref>.supabase.co; o pooler recusa a senha logo após trocá-la).
+// A senha vai só por PGPASSWORD: na URL ela aparecia no log do npm, que imprime o comando.
 const PROJECT_REF = 'ptmfcodrlfufrzkxrtxg';
 const linked = existsSync('supabase/.temp/project-ref');
 const target = linked
   ? ['--linked']
-  : ['--db-url', quoted(`postgresql://postgres:${encodeURIComponent(password)}@db.${PROJECT_REF}.supabase.co:5432/postgres`)];
+  : ['--db-url', quoted(`postgresql://postgres@db.${PROJECT_REF}.supabase.co:5432/postgres`)];
 const args =
   mode === 'query'
     ? ['-y', CLI, 'db', 'query', ...(linked ? ['--remote'] : target), '--file', quoted(file), '--yes']
@@ -49,6 +50,6 @@ const args =
 const result = spawnSync('npx', args, {
   stdio: 'inherit',
   shell: windows,
-  env: { ...process.env, SUPABASE_DB_PASSWORD: password },
+  env: { ...process.env, SUPABASE_DB_PASSWORD: password, PGPASSWORD: password },
 });
 process.exit(result.status ?? 1);

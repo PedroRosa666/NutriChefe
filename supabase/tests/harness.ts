@@ -47,6 +47,7 @@ const MIGRATIONS = [
   '20261119120000_verified_authors_public_profiles.sql',
   '20261130120000_security_low_findings.sql',
   '20261201120000_anamnesis.sql',
+  '20261202120000_care_timeline.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as

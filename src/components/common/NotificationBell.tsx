@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlarmClock, ArrowLeftRight, BadgeCheck, Bell, CalendarClock, CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Contact, Megaphone, MessageCircle, Target, UserMinus, UserPlus, X } from 'lucide-react';
+import { AlarmClock, ArrowLeftRight, BadgeCheck, Bell, CalendarClock, CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Contact, Megaphone, MessageCircle, NotebookPen, Target, UserMinus, UserPlus, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useSettingsStore } from '../../store/settings';
 import { notificationText, useNotificationsStore } from '../../store/notifications';
@@ -26,6 +26,7 @@ const ICONS = {
   plan_item_removed: CalendarRange,
   anamnesis_submitted: ClipboardList,
   anamnesis_reviewed: ClipboardCheck,
+  care_note_shared: NotebookPen,
 } as const;
 
 function timeAgo(iso: string, locale: string): string {

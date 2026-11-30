@@ -33,6 +33,8 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
   { key: 'anamnesis', table: 'anamnesis_responses', columns: ['client_id'], select: '*, anamnesis_versions(*)' },
   { key: 'anamnesis_drafts', table: 'anamnesis_drafts', columns: ['client_id'] },
   { key: 'anamnesis_notes', table: 'anamnesis_notes', columns: ['nutritionist_id'] },
+  // Notas de evolução: o autor exporta as dele; o paciente, as compartilhadas com ele (a política filtra).
+  { key: 'care_notes', table: 'care_notes', columns: ['nutritionist_id', 'client_id'] },
   { key: 'my_recipes', table: 'recipes', columns: ['author_id'], select: '*, recipe_ingredients(*)' },
   { key: 'my_foods', table: 'foods', columns: ['owner_id'] },
   { key: 'plan_templates', table: 'meal_plan_templates', columns: ['owner_id'] },

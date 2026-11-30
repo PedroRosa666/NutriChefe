@@ -14,6 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
+      care_notes: {
+        Row: {
+          amends_note_id: string | null
+          appointment_id: string | null
+          body: string
+          client_id: string
+          created_at: string
+          finalized_at: string | null
+          id: string
+          nutritionist_id: string
+          revision: number
+          status: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          amends_note_id?: string | null
+          appointment_id?: string | null
+          body: string
+          client_id: string
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          nutritionist_id: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          amends_note_id?: string | null
+          appointment_id?: string | null
+          body?: string
+          client_id?: string
+          created_at?: string
+          finalized_at?: string | null
+          id?: string
+          nutritionist_id?: string
+          revision?: number
+          status?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_notes_amends_note_id_fkey"
+            columns: ["amends_note_id"]
+            isOneToOne: false
+            referencedRelation: "care_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_notes_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_notes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_notes_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anamnesis_drafts: {
         Row: {
           answers: Json
@@ -2607,6 +2681,26 @@ export type Database = {
       }
     }
     Functions: {
+      add_care_note_addendum: { Args: { p_body: string; p_note: string }; Returns: Json }
+      care_timeline: {
+        Args: { p_before?: string; p_before_id?: string; p_client: string; p_kinds?: string[]; p_limit?: number }
+        Returns: {
+          actor_id: string | null
+          entity_id: string | null
+          entity_version: number | null
+          id: string
+          kind: string
+          nutritionist_id: string | null
+          occurred_at: string
+          summary: Json
+        }[]
+      }
+      delete_care_note: { Args: { p_id: string }; Returns: undefined }
+      finalize_care_note: { Args: { p_expected_revision: number; p_id: string }; Returns: Json }
+      save_care_note: {
+        Args: { p_appointment: string | null; p_body: string; p_client: string; p_expected_revision: number; p_id: string | null; p_visibility: string }
+        Returns: Json
+      }
       anamnesis_answers_valid: { Args: { p_answers: Json; p_form: number }; Returns: boolean }
       review_anamnesis: { Args: { p_expected_revision: number; p_response: string }; Returns: Json }
       save_anamnesis: {

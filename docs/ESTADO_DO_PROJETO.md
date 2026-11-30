@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 01/12/2026 (ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 02/12/2026 (EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,6 +90,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 02/12 | EVO + migration + `send-push` | **EVO (evolução)**: aba Evolução na ficha com linha do tempo (`care_timeline()`: eventos + notas, filtros, "carregar mais" por (occurred_at, id)); eventos novos de consulta (marcada, remarcada, cancelada; sem as observações) e de anamnese (enviada, revisada); notas de evolução (`care_notes`): rascunho → finalizada (imutável), correção = adendo, interna (só o autor) ou compartilhada (paciente vê finalizada e recebe aviso `care_note_shared`); página `/evolucao` do paciente. Migration `20261202120000` |
 | 01/12 | `14fcb7f` | `package-lock.json` restaurado de `b929b31`: os commits de 30/11 tinham rebaixado sem querer o supabase-js (2.118 → 2.49) e o React (18.3.1 → 18.2.0), e a mensagem do paciente não chegava ao vivo para o nutricionista. E2E no site: 12 de 12 |
 | 01/12 | `c178c87` + migration + `send-push` | **ANA (anamnese)**: formulário fixo v1 (21 perguntas em 6 seções, `src/lib/anamnesis-form.ts` = `anamnesis_forms`), criada ao aceitar o convite; paciente salva rascunho (`anamnesis_drafts`, só ele lê) e envia (versão fixa em `anamnesis_versions`); nutricionista com vínculo ativo vê só o enviado na aba Anamnese da ficha, marca como revisada e escreve nota interna (`anamnesis_notes`); fim do vínculo tira o acesso do nutricionista e o paciente fica com tudo. Grátis. Avisos `anamnesis_submitted`/`anamnesis_reviewed`. Página `/anamnese`. Migration `20261201120000` |
 | 30/11 | `b539a53` + migration | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
@@ -130,10 +131,10 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); próximas EVO → CHECK → DIA e
+11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); próximas CHECK → DIA e
     AGEN A → AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
     `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
-    não existem notas de evolução, check-ins periódicos, disponibilidade nem variantes de modelo.
+    não existem check-ins periódicos, disponibilidade nem variantes de modelo.
 12. Planejar mais recursos Premium para o nutricionista (a página Premium ainda fala com o paciente).
 13. Gerador: com as receitas de 12/11, a simulação antiga (meta de proteína moderada) dá ~88% para o
     vegano, ~89% para o vegetariano e ~101% para o onívoro. Com meta alta (120 g em 2000 kcal) o vegano
@@ -154,7 +155,7 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Responder em **português do Brasil**.
 - **Commit e push só com autorização do Pedro**; push na `main` publica o site. Depois do push,
   conferir o check "Workers Builds: app" (`gh api repos/PedroRosa666/NutriChefe/commits/<sha>/check-runs`).
-- Migrations: `npm run db:status` (simulação) e `npm run db:push`; sem `supabase link` o script conecta direto em `db.<ref>.supabase.co` com a `SUPABASE_DB_PASSWORD` (o `execute_sql`/`apply_migration` do conector são recusados para migration). Carga de dados ou conferência:
+- Migrations: `npm run db:status` (simulação) e `npm run db:push`; sem `supabase link` o script conecta direto em `db.<ref>.supabase.co` com a `SUPABASE_DB_PASSWORD` (passada só por `PGPASSWORD`: na URL ela saía no log do npm) (o `execute_sql`/`apply_migration` do conector são recusados para migration). Carga de dados ou conferência:
   `npm run db:query -- arquivo.sql` (estrutura nunca por aqui). Receita nova entra pela função
   `save_recipe` com os ingredientes ligados à TACO, para a nutrição sair calculada. **Nunca publicar código que
   dependa de migration não aplicada.** Mudança que remove acesso: primeiro o app novo no ar, depois
@@ -172,6 +173,9 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Regra de senha: só em `src/lib/password.ts` (as frases em `src/lib/i18n` citam o número).
 - Anamnese (decisão de 01/12): grátis; aparece ao aceitar o convite; quando o vínculo termina o nutricionista
   perde o acesso às respostas e o paciente continua com elas. Rascunho nunca chega ao nutricionista.
+- Notas de evolução (02/12): o autor continua lendo as próprias notas depois do fim do vínculo (registro
+  profissional; regra de 25/10 "o nutricionista fica com o que criou"), mas não cria nem finaliza nota nova.
+  Nota interna nunca vira evento em `care_events` (o paciente lê todos os eventos dele).
 - Tirar a aprovação de um CRN encerra os vínculos e não tem volta automática (decisão de 11/11: encerrar,
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do

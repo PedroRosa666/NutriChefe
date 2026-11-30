@@ -114,6 +114,8 @@ export function notificationText(n: AppNotification, t: Translations): string {
         return s.anamnesisSubmitted;
       case 'anamnesis_reviewed':
         return s.anamnesisReviewed;
+      case 'care_note_shared':
+        return s.careNoteShared;
       case 'link_ended':
         return s.linkEnded;
       case 'plan_updated':

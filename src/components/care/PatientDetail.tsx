@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { blockedTerms } from '../../../supabase/functions/_shared/recipe-search';
-import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, MessageCircle, LayoutDashboard, MoreVertical, X } from 'lucide-react';
+import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, NotebookPen, MessageCircle, LayoutDashboard, MoreVertical, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useDialog } from '../../hooks/useDialog';
@@ -22,6 +22,7 @@ import { fmtNum, appLocale } from '../../lib/format';
 import { confirmDialog } from '../../store/confirm';
 import { AppointmentsSection } from './Appointments';
 import { AnamnesisReview } from '../anamnesis/AnamnesisReview';
+import { CareTimeline } from '../timeline/CareTimeline';
 import { PatientReportView } from './PatientReportView';
 import { usePremiumStore } from '../../store/premium';
 import { loadAdherence, type AdherenceResult } from '../../services/adherence';
@@ -40,8 +41,8 @@ interface PatientDetailProps {
   status?: PatientStatus;
 }
 
-type DetailTab = 'summary' | 'anamnesis' | 'plan' | 'goals' | 'appointments' | 'messages';
-const DETAIL_TABS: DetailTab[] = ['summary', 'anamnesis', 'plan', 'goals', 'appointments', 'messages'];
+type DetailTab = 'summary' | 'anamnesis' | 'history' | 'plan' | 'goals' | 'appointments' | 'messages';
+const DETAIL_TABS: DetailTab[] = ['summary', 'anamnesis', 'history', 'plan', 'goals', 'appointments', 'messages'];
 
 const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
 const fmt = (n: number, digits = 0) => n.toLocaleString(appLocale(), { maximumFractionDigits: digits });
@@ -300,11 +301,11 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       )}
 
       {/* Atalhos da ficha: o que o nutricionista faz com mais frequência fica a um toque.
-          No celular as 6 cabem na tela (ícone sobre o nome), sem esconder a aba com aviso. */}
+          No celular as 7 cabem na tela (ícone sobre o nome), sem esconder a aba com aviso. */}
       <div>
-        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-6 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 sm:inline-flex sm:min-w-max">
+        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-7 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 sm:inline-flex sm:min-w-max">
           {DETAIL_TABS.map((key) => {
-            const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
+            const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, history: NotebookPen, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
             const count = key === 'plan' ? pendingSwaps : key === 'messages' ? unread : 0;
             return (
               <button
@@ -313,7 +314,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
                 aria-current={tab === key ? 'page' : undefined}
                 onClick={() => selectTab(key)}
                 className={cn(
-                  'relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-0 py-1.5 text-xs font-medium transition-colors sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm',
+                  'relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-0 py-1.5 text-[11px] font-medium transition-colors sm:min-h-0 sm:flex-row sm:gap-1.5 sm:px-3 sm:text-sm',
                   tab === key ? 'bg-white text-emerald-700 shadow-sm dark:bg-slate-700 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'
                 )}
               >
@@ -546,6 +547,16 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       )}
 
       {tab === 'anamnesis' && <AnamnesisReview clientId={patientId} />}
+
+      {tab === 'history' && user && (
+        <CareTimeline
+          clientId={patientId}
+          mode="nutritionist"
+          currentUserId={user.id}
+          names={{ [patientId]: link.person.full_name ?? '' }}
+          onOpen={(target) => selectTab(target)}
+        />
+      )}
 
       {tab === 'appointments' && <AppointmentsSection clientId={patientId} />}
 

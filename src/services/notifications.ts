@@ -19,7 +19,8 @@ export type NotificationKind =
   | 'announcement'
   | 'plan_item_removed'
   | 'anamnesis_submitted'
-  | 'anamnesis_reviewed';
+  | 'anamnesis_reviewed'
+  | 'care_note_shared';
 
 export interface AppNotification {
   id: string;
@@ -114,6 +115,8 @@ export function notificationTarget(n: AppNotification): string {
       return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=anamnesis` : '/perfil?tab=patients';
     case 'anamnesis_reviewed':
       return '/anamnese';
+    case 'care_note_shared':
+      return '/evolucao';
     case 'announcement':
       return '/';
     case 'message':
