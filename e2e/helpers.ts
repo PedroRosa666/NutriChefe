@@ -34,12 +34,12 @@ export function watchConsole(page: Page) {
 export const toast = (page: Page) => page.locator('[role=status],[role=alert]');
 
 /** Id do paciente da demonstração (o nutricionista abre a lista e entra na ficha). */
-export async function openPatient(page: Page, tab: 'summary' | 'plan' = 'summary') {
+export async function openPatient(page: Page, tab: 'summary' | 'plan' | 'anamnesis' = 'summary') {
   await page.goto('/perfil?tab=patients');
   await page.getByText('Paciente Demo').first().click();
   await expect(page).toHaveURL(/paciente=/);
   const url = new URL(page.url());
-  if (tab === 'plan') url.searchParams.set('ver', 'plan');
+  if (tab !== 'summary') url.searchParams.set('ver', tab);
   else url.searchParams.delete('ver');
   await page.goto(url.pathname + url.search);
   return url.searchParams.get('paciente')!;

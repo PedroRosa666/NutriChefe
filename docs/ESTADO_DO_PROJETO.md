@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 30/11/2026 (lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 01/12/2026 (ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,7 +90,8 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
-| 01/12 | (local, falta publicar) | **ANA (anamnese)**: formulário fixo v1 (21 perguntas em 6 seções, `src/lib/anamnesis-form.ts` = `anamnesis_forms`), criada ao aceitar o convite; paciente salva rascunho (`anamnesis_drafts`, só ele lê) e envia (versão fixa em `anamnesis_versions`); nutricionista com vínculo ativo vê só o enviado na aba Anamnese da ficha, marca como revisada e escreve nota interna (`anamnesis_notes`); fim do vínculo tira o acesso do nutricionista e o paciente fica com tudo. Grátis. Avisos `anamnesis_submitted`/`anamnesis_reviewed`. Página `/anamnese`. Migration `20261201120000` |
+| 01/12 | `14fcb7f` | `package-lock.json` restaurado de `b929b31`: os commits de 30/11 tinham rebaixado sem querer o supabase-js (2.118 → 2.49) e o React (18.3.1 → 18.2.0), e a mensagem do paciente não chegava ao vivo para o nutricionista. E2E no site: 12 de 12 |
+| 01/12 | `c178c87` + migration + `send-push` | **ANA (anamnese)**: formulário fixo v1 (21 perguntas em 6 seções, `src/lib/anamnesis-form.ts` = `anamnesis_forms`), criada ao aceitar o convite; paciente salva rascunho (`anamnesis_drafts`, só ele lê) e envia (versão fixa em `anamnesis_versions`); nutricionista com vínculo ativo vê só o enviado na aba Anamnese da ficha, marca como revisada e escreve nota interna (`anamnesis_notes`); fim do vínculo tira o acesso do nutricionista e o paciente fica com tudo. Grátis. Avisos `anamnesis_submitted`/`anamnesis_reviewed`. Página `/anamnese`. Migration `20261201120000` |
 | 30/11 | `b539a53` + migration | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
 | 30/11 | (banco) | 8 receitas de café da manhã com nutrição calculada (ovos mexidos, tapioca, cuscuz, iogurte com mamão, vitamina de mamão, torrada de abacate, sanduíche de frango, mingau de maçã); 22 das 55 servem para café da manhã. Depois: fotos na tapioca, no cuscuz (polenta com ovo, ilustrativa) e no Escondidinho e na Torta Barozzi (links antigos quebrados: site fora do ar e bloqueio 403); 0 imagens quebradas nas 55 |
 | 30/11 | (Pedro) | Senha mínima 8 no Supabase; página do Stripe abre ao assinar (pagamento não testado) |
@@ -129,7 +130,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): ANA pronta em 01/12 (falta publicar); próximas EVO → CHECK → DIA e
+11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); próximas EVO → CHECK → DIA e
     AGEN A → AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
     `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
     não existem notas de evolução, check-ins periódicos, disponibilidade nem variantes de modelo.
