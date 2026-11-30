@@ -110,6 +110,10 @@ export function notificationText(n: AppNotification, t: Translations): string {
         return n.data.offered ? s.swapRejectedOffered : s.swapRejected;
       case 'patient_joined':
         return s.patientJoined;
+      case 'anamnesis_submitted':
+        return s.anamnesisSubmitted;
+      case 'anamnesis_reviewed':
+        return s.anamnesisReviewed;
       case 'link_ended':
         return s.linkEnded;
       case 'plan_updated':

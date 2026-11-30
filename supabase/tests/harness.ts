@@ -46,6 +46,7 @@ const MIGRATIONS = [
   '20261118120000_ai_messages_server_only.sql',
   '20261119120000_verified_authors_public_profiles.sql',
   '20261130120000_security_low_findings.sql',
+  '20261201120000_anamnesis.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as

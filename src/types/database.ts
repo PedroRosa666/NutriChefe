@@ -14,6 +14,246 @@ export type Database = {
   }
   public: {
     Tables: {
+      anamnesis_drafts: {
+        Row: {
+          answers: Json
+          client_id: string
+          response_id: string
+          updated_at: string
+        }
+        Insert: {
+          answers: Json
+          client_id: string
+          response_id: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          client_id?: string
+          response_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnesis_drafts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnesis_drafts_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: true
+            referencedRelation: "anamnesis_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anamnesis_forms: {
+        Row: {
+          created_at: string
+          questions: Json
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          questions: Json
+          version: number
+        }
+        Update: {
+          created_at?: string
+          questions?: Json
+          version?: number
+        }
+        Relationships: [
+
+        ]
+      }
+      anamnesis_notes: {
+        Row: {
+          body: string
+          nutritionist_id: string
+          response_id: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          nutritionist_id: string
+          response_id: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          nutritionist_id?: string
+          response_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnesis_notes_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnesis_notes_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "anamnesis_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anamnesis_responses: {
+        Row: {
+          answers: Json
+          client_id: string
+          created_at: string
+          form_version: number
+          id: string
+          nutritionist_id: string
+          revision: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewed_revision: number | null
+          status: string
+          submitted_at: string | null
+          submitted_revision: number | null
+          updated_at: string
+        }
+        Insert: {
+          answers?: Json
+          client_id: string
+          created_at?: string
+          form_version: number
+          id?: string
+          nutritionist_id: string
+          revision?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_revision?: number | null
+          status?: string
+          submitted_at?: string | null
+          submitted_revision?: number | null
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          client_id?: string
+          created_at?: string
+          form_version?: number
+          id?: string
+          nutritionist_id?: string
+          revision?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_revision?: number | null
+          status?: string
+          submitted_at?: string | null
+          submitted_revision?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnesis_responses_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnesis_responses_form_version_fkey"
+            columns: ["form_version"]
+            isOneToOne: false
+            referencedRelation: "anamnesis_forms"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "anamnesis_responses_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "anamnesis_responses_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      anamnesis_versions: {
+        Row: {
+          answers: Json
+          form_version: number
+          id: string
+          response_id: string
+          revision: number
+          submitted_at: string
+        }
+        Insert: {
+          answers: Json
+          form_version: number
+          id?: string
+          response_id: string
+          revision: number
+          submitted_at?: string
+        }
+        Update: {
+          answers?: Json
+          form_version?: number
+          id?: string
+          response_id?: string
+          revision?: number
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anamnesis_versions_form_version_fkey"
+            columns: ["form_version"]
+            isOneToOne: false
+            referencedRelation: "anamnesis_forms"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "anamnesis_versions_response_id_fkey"
+            columns: ["response_id"]
+            isOneToOne: false
+            referencedRelation: "anamnesis_responses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invite_redeem_failures: {
+        Row: {
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_redeem_failures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_demo_accounts: {
         Row: {
           admin_id: string
@@ -2367,6 +2607,13 @@ export type Database = {
       }
     }
     Functions: {
+      anamnesis_answers_valid: { Args: { p_answers: Json; p_form: number }; Returns: boolean }
+      review_anamnesis: { Args: { p_expected_revision: number; p_response: string }; Returns: Json }
+      save_anamnesis: {
+        Args: { p_answers: Json; p_expected_revision: number; p_response: string; p_submit?: boolean }
+        Returns: Json
+      }
+      save_anamnesis_note: { Args: { p_body: string; p_response: string }; Returns: string }
       admin_broadcast: {
         Args: { p_audience: string; p_body: string; p_title: string }
         Returns: number

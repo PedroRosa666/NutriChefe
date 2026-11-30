@@ -68,6 +68,10 @@ export const router = createBrowserRouter([
         element: lazyPage(() => import('../pages/NutritionistProfilePage'), 'NutritionistProfilePage'),
       },
       {
+        path: 'anamnese',
+        element: lazyPage(() => import('../pages/AnamnesisPage'), 'AnamnesisPage'),
+      },
+      {
         path: 'admin',
         element: lazyPage(() => import('../pages/AdminPage'), 'AdminPage'),
       },

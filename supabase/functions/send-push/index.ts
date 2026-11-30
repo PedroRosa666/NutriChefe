@@ -100,6 +100,10 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
         body: d.preview ?? "Nova mensagem",
         url: d.from_nutritionist || !d.client_id ? "/perfil?tab=messages" : `/perfil?tab=messages&com=${d.client_id}`,
       };
+    case "anamnesis_submitted":
+      return { title: "Anamnese recebida", body: `${name} enviou a anamnese`, url: d.client_id ? `${patientUrl}&ver=anamnesis` : patientUrl };
+    case "anamnesis_reviewed":
+      return { title: "Anamnese revisada", body: `${name} revisou sua anamnese`, url: "/anamnese" };
     case "goals_updated":
       return { title: "Metas atualizadas", body: `${name} definiu novas metas diárias para você`, url: "/perfil?tab=nutrition" };
     default:

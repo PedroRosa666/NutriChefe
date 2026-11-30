@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Stethoscope, Loader2, ShieldCheck, UserMinus, ArrowRight } from 'lucide-react';
+import { Stethoscope, Loader2, ShieldCheck, UserMinus, ArrowRight, ClipboardList } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useNutritionGoalsStore } from '../../store/nutrition-goals';
@@ -11,6 +11,8 @@ import { Avatar } from './Avatar';
 import { confirmDialog } from '../../store/confirm';
 import { LoadError } from '../common/LoadError';
 import { appLocale } from '../../lib/format';
+import { listMyAnamneses, type Anamnesis } from '../../services/anamnesis';
+import { AnamnesisStatusBadge } from '../anamnesis/AnamnesisStatusBadge';
 
 export function MyNutritionistCard() {
   // Visitante da demonstração já tem o nutricionista do par e não usa códigos de convite.
@@ -25,6 +27,7 @@ export function MyNutritionistCard() {
   const highlight = !!inviteFromUrl || searchParams.has('conectar');
 
   const [links, setLinks] = useState<CareLink[]>([]);
+  const [anamneses, setAnamneses] = useState<Anamnesis[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [code, setCode] = useState(inviteFromUrl ?? '');
@@ -36,6 +39,8 @@ export function MyNutritionistCard() {
     try {
       setLinks(await listMyNutritionists(user.id));
       setFailed(false);
+      // Anamnese é complemento: se falhar, o cartão continua sem o atalho.
+      listMyAnamneses(user.id).then(setAnamneses).catch(() => setAnamneses([]));
     } catch (error) {
       console.error('Error loading nutritionists:', error);
       setFailed(true);
@@ -112,7 +117,9 @@ export function MyNutritionistCard() {
         </h3>
       </div>
 
-      {links.map((link) => (
+      {links.map((link) => {
+        const anamnesis = anamneses.find((item) => item.nutritionist_id === link.person.id);
+        return (
         <div key={link.id} className="mb-3 flex flex-wrap items-center gap-3 rounded-xl bg-emerald-50/60 p-3 dark:bg-emerald-900/10">
           <Avatar name={link.person.full_name} url={link.person.avatar_url} />
           <div className="min-w-0 flex-1">
@@ -136,8 +143,19 @@ export function MyNutritionistCard() {
             <UserMinus className="h-3.5 w-3.5" />
             {t.care.endLink}
           </button>
+          {anamnesis && (
+            <Link
+              to={`/anamnese?id=${anamnesis.id}`}
+              className="flex w-full flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:border-emerald-400 dark:border-emerald-800 dark:bg-slate-950 dark:text-emerald-200"
+            >
+              <ClipboardList className="h-4 w-4" aria-hidden="true" />
+              <span className="min-w-0 flex-1">{anamnesis.status === 'draft' ? t.anamnesis.fill : t.anamnesis.view}</span>
+              <AnamnesisStatusBadge anamnesis={anamnesis} />
+            </Link>
+          )}
         </div>
-      ))}
+        );
+      })}
 
       {(!links.length || inviteFromUrl) && !isVisitor && (
         <div className="space-y-3">

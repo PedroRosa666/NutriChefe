@@ -17,7 +17,9 @@ export type NotificationKind =
   | 'verification_requested'
   | 'verification_reviewed'
   | 'announcement'
-  | 'plan_item_removed';
+  | 'plan_item_removed'
+  | 'anamnesis_submitted'
+  | 'anamnesis_reviewed';
 
 export interface AppNotification {
   id: string;
@@ -108,6 +110,10 @@ export function notificationTarget(n: AppNotification): string {
         : '/perfil';
     case 'verification_requested':
       return '/admin?tab=crn';
+    case 'anamnesis_submitted':
+      return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=anamnesis` : '/perfil?tab=patients';
+    case 'anamnesis_reviewed':
+      return '/anamnese';
     case 'announcement':
       return '/';
     case 'message':

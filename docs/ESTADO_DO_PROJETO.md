@@ -90,6 +90,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 01/12 | (local, falta publicar) | **ANA (anamnese)**: formulário fixo v1 (21 perguntas em 6 seções, `src/lib/anamnesis-form.ts` = `anamnesis_forms`), criada ao aceitar o convite; paciente salva rascunho (`anamnesis_drafts`, só ele lê) e envia (versão fixa em `anamnesis_versions`); nutricionista com vínculo ativo vê só o enviado na aba Anamnese da ficha, marca como revisada e escreve nota interna (`anamnesis_notes`); fim do vínculo tira o acesso do nutricionista e o paciente fica com tudo. Grátis. Avisos `anamnesis_submitted`/`anamnesis_reviewed`. Página `/anamnese`. Migration `20261201120000` |
 | 30/11 | `b539a53` + migration | Achados baixos da auditoria: convite com limite de 10 códigos errados por hora (código errado volta NULL, contrato 7), nome travado com CRN aprovado (só o admin troca; tela de conta mostra o motivo), buckets públicos sem listagem e políticas de envio do `recipe-images` restauradas (tinham sumido do banco: o envio de foto de receita pelo app falhava), teto no `client_errors` (substitui o limite por navegador). Migration `20261130120000` |
 | 30/11 | (banco) | 8 receitas de café da manhã com nutrição calculada (ovos mexidos, tapioca, cuscuz, iogurte com mamão, vitamina de mamão, torrada de abacate, sanduíche de frango, mingau de maçã); 22 das 55 servem para café da manhã. Depois: fotos na tapioca, no cuscuz (polenta com ovo, ilustrativa) e no Escondidinho e na Torta Barozzi (links antigos quebrados: site fora do ar e bloqueio 403); 0 imagens quebradas nas 55 |
 | 30/11 | (Pedro) | Senha mínima 8 no Supabase; página do Stripe abre ao assinar (pagamento não testado) |
@@ -128,9 +129,10 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): próximas etapas ANA → EVO → CHECK → DIA e
-    AGEN A → AGEN B, MOD e MET. O PDF "Plano de implementação NutriChef" com o detalhe de cada etapa não
-    está no repositório nem no PC: o Pedro precisa enviar para começar.
+11. Plano de implementação (decidido seguir em 30/11): ANA pronta em 01/12 (falta publicar); próximas EVO → CHECK → DIA e
+    AGEN A → AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
+    `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
+    não existem notas de evolução, check-ins periódicos, disponibilidade nem variantes de modelo.
 12. Planejar mais recursos Premium para o nutricionista (a página Premium ainda fala com o paciente).
 13. Gerador: com as receitas de 12/11, a simulação antiga (meta de proteína moderada) dá ~88% para o
     vegano, ~89% para o vegetariano e ~101% para o onívoro. Com meta alta (120 g em 2000 kcal) o vegano
@@ -167,6 +169,8 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
   `worker/security-headers.ts` (fonte única: Worker, `_headers` do build e preview). Depois do push,
   rodar `npm run test:e2e:prod`: o que a Cloudflare injeta (Web Analytics) só existe no site no ar.
 - Regra de senha: só em `src/lib/password.ts` (as frases em `src/lib/i18n` citam o número).
+- Anamnese (decisão de 01/12): grátis; aparece ao aceitar o convite; quando o vínculo termina o nutricionista
+  perde o acesso às respostas e o paciente continua com elas. Rascunho nunca chega ao nutricionista.
 - Tirar a aprovação de um CRN encerra os vínculos e não tem volta automática (decisão de 11/11: encerrar,
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do

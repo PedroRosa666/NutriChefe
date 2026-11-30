@@ -29,6 +29,10 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
   { key: 'invites', table: 'nutritionist_invites', columns: ['nutritionist_id'] },
   { key: 'care_messages', table: 'care_messages', columns: ['client_id', 'nutritionist_id'] },
   { key: 'appointments', table: 'appointments', columns: ['client_id', 'nutritionist_id'] },
+  // Anamnese: as respostas são do paciente (com o histórico de envios); a nota interna é de quem escreveu.
+  { key: 'anamnesis', table: 'anamnesis_responses', columns: ['client_id'], select: '*, anamnesis_versions(*)' },
+  { key: 'anamnesis_drafts', table: 'anamnesis_drafts', columns: ['client_id'] },
+  { key: 'anamnesis_notes', table: 'anamnesis_notes', columns: ['nutritionist_id'] },
   { key: 'my_recipes', table: 'recipes', columns: ['author_id'], select: '*, recipe_ingredients(*)' },
   { key: 'my_foods', table: 'foods', columns: ['owner_id'] },
   { key: 'plan_templates', table: 'meal_plan_templates', columns: ['owner_id'] },
@@ -45,6 +49,7 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
  */
 export const NOT_EXPORTED: Record<string, string> = {
   subscription_plans: 'catálogo de preços, sem dados de usuário',
+  anamnesis_forms: 'perguntas do formulário de anamnese, sem dados de usuário',
   app_admins: 'controle interno de quem administra o app',
   admin_demo_accounts: 'contas demo do administrador',
   demo_visitors: 'contas da demonstração pública, apagadas em 24 horas',

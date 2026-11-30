@@ -1,0 +1,1067 @@
+NutriChef  •  Plano de implementação  •  1
+Plano de implementação do NutriChef
+Especificação funcional e técnica para evolução com controle de regressões
+Preparado para Pedro Henrique • 23 de outubro de 2026 • Versão 1
+1 Objetivo e decisão de implementação
+O NutriChef deve evoluir em entregas pequenas, com contratos de dados claros, preservação do 
+histórico e testes dos módulos afetados. A primeira entrega deve validar as correções de segurança 
+e consistência; a segunda deve preparar o versionamento dos planos e permitir refeições 
+personalizadas. Receitas flexíveis, anamnese e acompanhamento vêm em seguida, sem exigir uma 
+reescrita integral do sistema.
+Este documento especifica comportamento esperado, regras de negócio, modelo de dados 
+proposto, conflitos entre funcionalidades, migração, testes e critérios de liberação. Destina-se ao 
+responsável pelo produto, à pessoa que implementará as mudanças e à equipe de QA. As entidades 
+e operações novas descritas são propostas de implementação, não recursos já entregues.
+Qualidade total é o objetivo de trabalho, mas nenhum documento ou conjunto finito de testes 
+garante ausência absoluta de falhas. O compromisso verificável é não liberar mudanças com falhas 
+bloqueadoras conhecidas, manter integridade dos dados, detectar regressões rapidamente e dispor 
+de recuperação testada.
+Base técnica desta especificação
+Foi consultado o código do commit 2212d5ef1234c1787664981904e66afa4132159f, obtido da 
+branch main em 23 de outubro de 2026. A inspeção abrangeu os módulos citados nas referências. 
+O código original não foi alterado; a leitura ocorreu em uma cópia separada.
+O sistema utiliza React e TypeScript, estado em Zustand, Supabase para autenticação e dados com 
+RLS, funções de banco e Edge Functions, além da distribuição da aplicação pela Cloudflare. O 
+documento trata alterações no código e no banco como uma entrega coordenada.
+A auditoria anterior examinou outro commit. Seus achados são insumos para revalidação, não uma 
+declaração de que continuam abertos nesta versão. A leitura atual identifica mudanças de 
+implementação, mas não certifica execução dos testes, aplicação das migrações, configuração do 
+Supabase ou comportamento da produção. Não houve uma nova rodada de testes em produção 
+nesta preparação.
+O que já existe e deve ser aproveitado
+Área Base identificada no código atual Evolução proposta
+Plano alimentar
+Quatro tipos de refeição, alimentos e 
+receitas, alternativas e salvamento 
+transacional
+Blocos personalizados, revisões e vigência 
+explícita
+Modelos de plano Cadastro e aplicação de modelos já existem Incluir blocos, variantes e versão do formato
+Receitas Ingredientes em texto e valores nutricionais informados Quantidades, rendimento e vínculo opcional a alimentos
+Alimentos 
+próprios
+Cadastro do nutricionista com 
+nutrientes por 100 g
+Reutilização no editor de receitas e controle 
+de versões
+NutriChef  •  Plano de implementação  •  2
+Área Base identificada no código atual Evolução proposta
+Acompanhamento Perfil de saúde, peso, diário, metas e adesão Anamnese estruturada, evolução e check-ins
+Agenda Agendar, remarcar, cancelar, notificações e arquivo ICS Solicitações internas e disponibilidade
+Meu dia Indicadores, atalhos e primeiros passos Próximas ações reunidas e contextualizadas
+Qualidade CI versionada, testes e tipos gerados do banco Verificar execução e ampliar contratos e cenários integrados
+2 Prioridades e ordem das entregas
+P0 a P3 indicam ordem de implementação. Crítico, Alto, Médio e Baixo indicam severidade de uma 
+falha. Uma melhoria P3 pode conter um erro de segurança Alto e, nesse caso, sua liberação deve 
+ser bloqueada.
+ID Prio Entrega Dependência principal Complexidade relativa
+BASE P0
+Revalidar correções e 
+estabelecer testes de 
+regressão
+Ambiente de homologação 
+isolado Alta
+HIST P1 início Revisões, vigência e histórico mínimo de alterações BASE Alta
+REF P1 Refeições personalizadas e diário compatível HIST mínimo e BASE Alta
+REC A P1 Rendimento e ingredientes flexíveis com compatibilidade BASE e contrato de porções Média a alta
+REC B P2
+Cálculo nutricional por 
+ingredientes e alimentos 
+próprios
+REC A e snapshots Alta
+ANA P2 Anamnese estruturada por acompanhamento BASE e política de visibilidade Média a alta
+EVO P2 Linha do tempo e evolução do atendimento HIST, ANA e eventos dos módulos Média a alta
+CHECK P2 Check-ins periódicos e revisão pelo profissional ANA, EVO e notificações Média
+DIA P2 Próximas ações no Meu dia REF e fontes de tarefas Média
+AGEN A P2 Solicitação interna de remarcação BASE e agenda existente Média
+AGEN B P3 Disponibilidade e pedido de agendamento AGEN A e controle de conflitos Alta
+MOD P3 Modelos com refeições e variantes por dia REF e HIST Média
+MET P3 Métricas de ativação e uso Eventos confiáveis e privacidade Média
+NutriChef  •  Plano de implementação  •  3
+As complexidades são comparativas, não estimativas de prazo. O esforço deve ser recalculado após 
+detalhar as migrações e verificar os testes atuais. Não somar todas as funcionalidades em uma 
+única alteração.
+Sequência operacional
+1. BASE: verificar isolamento de usuários, permissões, integridade do diário, assinaturas, cache e 
+execução da CI. Corrigir bloqueadores encontrados.
+2. HIST mínimo: introduzir revisão, vigência e registro dos eventos de publicação, metas e 
+permissões, sem construir primeiro uma grande tela de histórico.
+3. REF: migrar o modelo de refeição e atualizar todos os consumidores. Liberar somente com 
+diário, trocas, adesão, PDF e compras compatíveis.
+4. REC A e REC B: separar rendimento, porção e nutrientes, habilitando o cálculo automático 
+somente quando os dados forem suficientes.
+5. ANA, EVO e CHECK: implantar coleta, revisão e acompanhamento sem duplicar dados do perfil.
+6. DIA e AGEN A: reunir ações e formalizar pedidos de remarcação.
+7. AGEN B, MOD e MET: ampliar conveniência e capacidade de gestão após estabilizar o núcleo.
+REC A pode ser desenvolvida separadamente de REF, desde que ambas usem os contratos de 
+porção e revisão definidos na fundação. Se houver uma única pessoa implementando, finalizar e 
+validar uma entrega antes da próxima.
+3 Fundação para evitar regressões
+BASE Revalidação antes de novos recursos
+O código atual contém save_meal_plan e save_meal_check, esta última acompanhada de 
+plan_check_id nos lançamentos do diário. Também há workflow de CI e catálogo paginado. 
+Preservar essas bases; não retornar a gravações independentes de plano e itens ou de marcação e 
+diário. Referências R01, R03, R08, R10 e R12.
+Reexecutar os cenários da auditoria no novo commit. Para cada achado, registrar versão testada, 
+ambiente, resultado, evidência e eventual risco residual. Classificar como corrigido e verificado 
+somente quando o comportamento correspondente for reproduzido com sucesso; uma alteração de 
+código isolada significa implementação a verificar.
+Área Verificação obrigatória antes da expansão
+Autorização Paciente A e nutricionista B sem vínculo não leem nem alteram dados um do outro, inclusive por chamadas diretas
+Encerramento do vínculo Revogar acesso novo aos dados do outro participante conforme política explícita, inclusive IA, Realtime e cache
+Push Somente endpoints permitidos por todos os caminhos de escrita e envio; falhas de entrega recuperáveis
+Diário Repetição, timeout, desmarcação e falha intermediária não duplicam nem deixam metade da operação
+Assinaturas Assinatura, cortesia e acesso incluído resolvidos no servidor; eventos duplicados ou fora de ordem não corrompem estado
+Privacidade Exportação completa e paginada; exclusão e arquivamento respeitam escopo e histórico
+NutriChef  •  Plano de implementação  •  4
+Área Verificação obrigatória antes da expansão
+Catálogo e gerador Filtros, restrições, receitas incompletas e paginação não produzem ausência ou seleção silenciosamente incorreta
+Compilação e CI Tipos, lint, testes, build e verificação das Edge Functions passam no mesmo commit
+O workflow existente precisa ser executado e acompanhado. Testes de políticas em banco reduzido 
+são úteis, mas não substituem testes com migrações completas, Auth, Storage, Realtime e funções 
+em ambiente Supabase isolado.
+Invariantes de dados
+ Identidade e permissões vêm da sessão validada no servidor. client_id, author_id e 
+nutritionist_id enviados pela tela são parâmetros a conferir, nunca prova de autorização.
+ Refeição, item, revisão, consulta e pedido têm identificadores próprios. Nome, posição na lista e 
+texto traduzido não são chaves.
+ Publicação de plano, troca aprovada, alteração de metas e confirmação de consulta são 
+operações atômicas com controle de concorrência.
+ Repetir uma operação com a mesma chave de idempotência retorna o resultado original. 
+Reutilizar essa chave com conteúdo diferente gera conflito.
+ O diário representa o que foi registrado como consumido. Plano, metas e catálogo representam 
+prescrição ou referência e não reescrevem consumo passado.
+ Valor nutricional desconhecido é diferente de zero. Soma parcial deve carregar o estado de 
+completude até tela, IA, relatório e exportação.
+ Toda consulta deve ter paginação ou limite intencional comunicado. Limite técnico não pode ser 
+apresentado como histórico completo.
+ Data alimentar é uma data civil no fuso escolhido. Horário de consulta é um instante com fuso 
+de apresentação identificado.
+ Novas tabelas entram na revisão de RLS, exportação, exclusão, retenção e limpeza de sessão.
+ Falha de leitura não pode preencher um formulário com zeros e permitir salvar por cima de 
+dados existentes.
+Contratos comuns de escrita
+Toda escrita relevante deve receber expected_revision quando atualiza um registro existente, além 
+de operation_id quando pode ser repetida. O servidor confere revisão e autorização na mesma 
+transação, grava a mudança e retorna a nova revisão e o resultado canônico.
+Erros previstos devem ter códigos estáveis, como validation_failed, forbidden, version_conflict, 
+resource_archived e temporarily_unavailable. A interface traduz os códigos e mantém o rascunho. 
+Não inferir o erro apenas pela busca de palavras em mensagens livres de exceção.
+Se a conexão cair após o envio, mostrar “Não foi possível confirmar o resultado” e consultar a 
+operação pelo identificador antes de criar outra. Desabilitar o botão enquanto salva ajuda a 
+interface, mas a garantia de unicidade precisa existir no banco.
+4 HIST Revisões e histórico mínimo
+Funcionamento esperado
+O profissional edita um rascunho; o paciente continua vendo a versão publicada. Ao publicar, o 
+servidor cria uma revisão imutável com itens, refeições, quantidades, orientações e referências 
+nutricionais. A tela informa qual versão está vigente e a partir de qual data ela vale.
+NutriChef  •  Plano de implementação  •  5
+A primeira versão deve entrar em vigor em uma data futura ou em um dia ainda sem registros 
+vinculados. Quando houver consumo registrado no dia atual, a proposta inicial é iniciar a nova 
+revisão no dia seguinte. Isso evita misturar duas prescrições no mesmo dia; suporte a vigência por 
+horário pode vir depois como evolução explícita.
+Um plano pessoal e planos de diferentes profissionais podem coexistir como documentos. Para o 
+Meu dia e o registro padrão, o paciente escolhe qual prescrição está ativa. A ativação deve evitar 
+dois planos concorrentes para o mesmo dia. Um profissional não pode desativar silenciosamente a 
+prescrição de outro. Divergências ficam visíveis para o paciente resolver.
+Uma nova revisão do mesmo plano já selecionado pode assumir sua vigência na data anunciada, 
+com aviso ao paciente. A transação verifica que a seleção ainda aponta para esse plano; se o 
+paciente tiver escolhido outro, não o substitui. Publicar um documento de outro profissional ou um 
+plano diferente exige seleção explícita.
+Modelo e operações propostos
+ meal_plans mantém a identidade do documento, paciente e autor. Acrescentar revisão de 
+concorrência e estado de arquivamento.
+ meal_plan_versions guarda conteúdo publicado, número sequencial, data inicial e final de 
+validade, autor da publicação e created_at. Revisões publicadas não são editadas diretamente.
+ plan_assignments registra a prescrição selecionada pelo paciente para um intervalo de datas, 
+com restrição de sobreposição e transação de ativação.
+ Versões, refeições e itens carregam cópias dos dados necessários à exibição histórica, com 
+visibilidade autorizada. Um ID do catálogo isolado não preserva o conteúdo.
+ save_plan_draft_v2 salva o rascunho com expected_revision. publish_plan_v2 valida conteúdo, 
+vigência e revisão, cria versão e evento em uma transação.
+ Todas as operações de consumo e troca apontam para a versão e os identificadores corretos. 
+Uma resposta tardia sobre uma versão antiga não altera automaticamente a atual.
+Histórico técnico e visibilidade
+Registrar evento com entidade, ação, ator obtido da sessão, data do servidor, revisão e campos 
+alterados permitidos. Na primeira entrega, cobrir publicação, alterações de metas, encerramento 
+de vínculo e concessão ou revogação de acesso. Depois, acrescentar os eventos dos novos 
+módulos.
+O histórico técnico de segurança é separado da linha do tempo clínica. Não copiar prontuário, 
+conteúdo de mensagens, documentos ou dados nutricionais completos para logs genéricos. Quando 
+um antes e depois for necessário, armazená-lo em área restrita, com finalidade e retenção 
+definidas. O usuário comum não pode alterar ou apagar eventos por chamadas diretas.
+Eventos clínicos são visíveis apenas a quem tem permissão sobre o registro de origem. Ser 
+administrador da plataforma não deve conceder automaticamente acesso a notas clínicas. A 
+política de acesso histórico após encerramento do vínculo precisa ser definida para cada tipo de 
+registro; o padrão para novos dados compartilhados é exigir vínculo ativo. Arquivos históricos 
+autorizados do paciente não reabrem acesso ao perfil atual.
+Riscos e critérios de aceite
+HIST 01: editar o plano depois de um “Comi” não altera calorias, nomes ou quantidades do diário 
+anterior. HIST 02: duas abas com a mesma revisão não se sobrescrevem; a segunda recebe conflito 
+e mantém o rascunho. HIST 03: publicação rejeitada não cria versão, vigência ou evento parcial. 
+HIST 04: ausência de vigência histórica não é preenchida com uma data inventada; importar como 
+legado com início conhecido ou desconhecido identificado. HIST 05: cancelamento ou perda de 
+acesso não expõe snapshots por uma rota alternativa.
+NutriChef  •  Plano de implementação  •  6
+Na migração, não inventar revisões antigas que o sistema nunca registrou. Criar um ponto inicial 
+com o conteúdo disponível e marcar a origem legada. Preservar os identificadores que já 
+sustentam marcações e solicitações.
+5 REF Refeições personalizadas no plano alimentar
+Experiência do nutricionista e do paciente
+Um plano novo começa com os quatro blocos habituais. O profissional pode adicionar, renomear, 
+ordenar, duplicar e remover refeições, como pré-treino, pós-treino e ceia. Cada bloco tem nome 
+obrigatório, horário opcional, orientação e lista de itens. Refeições sem horário seguem a ordem 
+definida; informar horário não muda a ordem automaticamente.
+Na primeira entrega, definir a estrutura de blocos para a semana e escolher em quais dias cada 
+bloco participa. Um dia pode ter seis refeições e outro quatro. Horários e orientações podem variar 
+por dia. Campos vazios em rascunho são permitidos; um bloco vazio não pode aparecer como 
+refeição prescrita, oportunidade de adesão ou lembrete em uma versão publicada.
+O paciente vê os blocos na ordem prescrita, com o nome escrito pelo profissional. Pode registrar o 
+consumo do plano ou alimento avulso sem alterar a prescrição. Nomes repetidos são permitidos, 
+pois “Lanche” pode aparecer duas vezes; a interface sugere distinguir por horário ou nome. O 
+nome não determina automaticamente composição ou meta nutricional.
+Proposta inicial de limite: 1 a 12 blocos por dia, nome de 1 a 60 caracteres e orientação com até 
+1000 caracteres. Os mesmos limites devem valer na interface, nas RPCs e no banco. São escolhas 
+de produto desta especificação, ajustáveis antes da implementação e verificáveis nos testes; não 
+regras nutricionais.
+Modelo de dados proposto
+Entidade ou campo Responsabilidade
+plan_meals Identidade estável do bloco dentro do plano, independentemente do nome
+version_meals Bloco publicado com version_id, meal_id, nome, ordem e categoria opcional
+version_meal_days Dias ativos, horário local opcional e orientação por dia
+version_items Item com ID próprio, vínculo ao bloco e dia, quantidade e grupo de alternativas
+meal_category Classificação opcional, como breakfast ou custom; serve a sugestões e filtros
+meal_plan_checks Liga cliente, versão, data e meal_id; unicidade para essa combinação
+nutrition_log_entries Mantém vínculo à marcação e snapshots de nome, nutrientes e refeição
+food_swap_requests Aponta para versão e item ou grupo estável, preservando o pedido original
+Usar chave composta ou validação equivalente para garantir que bloco, versão e item pertençam 
+ao mesmo plano e paciente. O banco deve rejeitar misturas de IDs de planos diferentes, mesmo 
+quando todos os IDs existem.
+Regras para copiar e remover
+Duplicar um bloco cria novos IDs para o bloco, itens e grupos; não copia marcações, pedidos de 
+troca ou consumo. Copiar conteúdo para outro dia mantém a identidade do bloco, mas cria itens 
+NutriChef  •  Plano de implementação  •  7
+próprios daquele dia. Duplicar um plano ou aplicar um modelo cria um novo conjunto de IDs e um 
+mapa entre IDs antigos e novos.
+Remover refeição com itens exige confirmação que informa o que será removido. A remoção afeta 
+o rascunho ou uma nova revisão; o histórico publicado permanece. Se houver troca pendente sobre 
+um item alterado, a publicação deve indicar que o pedido ficou desatualizado e exigir revisão, em 
+vez de aplicá-lo a outro item parecido.
+Aprovar uma troca também é uma alteração de prescrição: cria nova revisão com a substituição, 
+sem editar a versão imutável de origem. Aplicar as mesmas regras de vigência e seleção do plano. 
+Mostrar ao paciente a data em que a mudança começa a valer; “aprovada” e “já vigente” não são o 
+mesmo estado. Pedido incompatível com uma revisão posterior fica desatualizado, com 
+possibilidade de nova solicitação.
+Diário e botão Comi
+Adaptar a operação transacional existente para receber version_id e meal_id. A chave de unicidade 
+deve distinguir dois lanches do mesmo dia. O servidor confirma que a refeição pertence à versão 
+válida para aquela data e que as escolhas pertencem aos grupos corretos. Seleções devem usar 
+item_id, não o nome do alimento.
+Marcar “Comi” grava apenas os itens fixos e uma alternativa escolhida por grupo. Repetir a mesma 
+operação não duplica. Desmarcar remove somente lançamentos ligados àquela marcação. Entradas 
+avulsas do usuário permanecem. A interface deve avisar que a edição de uma entrada originada do 
+plano deve ocorrer pela marcação; caso permita edição avulsa, precisa desvinculá-la 
+explicitamente para não ser sobrescrita depois.
+No diário avulso, oferecer os blocos da prescrição vigente na data selecionada e a opção “Fora do 
+plano”. Sem plano ativo, conservar as categorias habituais. Não classificar uma refeição 
+personalizada como “Outros” apenas porque seu nome não corresponde aos quatro códigos 
+antigos. O horário sugere uma refeição, mas a escolha do usuário prevalece.
+Geração automática e IA
+Substituir a distribuição fixa de quatro refeições por pesos opcionais dos blocos ativos. A soma dos 
+pesos por dia deve ser validada; se não houver pesos, oferecer uma distribuição inicial editável, 
+identificada como sugestão. Adicionar uma quinta refeição não deve elevar a meta diária ou copiar 
+integralmente as calorias de outra.
+O gerador deve receber os blocos, dias, preferências, restrições e meta explicitamente. Se não 
+conseguir preencher um bloco, retornar lacuna e motivo. Não deixar de aplicar restrições para 
+produzir um plano aparentemente completo. A IA retorna rascunho em formato validado; IDs 
+inexistentes, quantidades inválidas ou refeições fora do contrato são rejeitados antes de salvar. 
+Nenhuma saída de IA publica uma prescrição sozinha.
+Limites técnicos de quantidade e arredondamento podem impedir atingir a meta solicitada. Exibir a 
+diferença resultante e pedir revisão; não alterar a meta silenciosamente nem apresentar 
+aproximação como correspondência exata. Qualquer regra de mínimo aplicada pelo gerador deve 
+estar documentada e visível ao profissional.
+Impactos obrigatórios e aceite
+REF 01: criar seis refeições, incluindo dois lanches com o mesmo nome, salvar, recarregar e ver 
+seis blocos com ordem e quantidades preservadas. REF 02: renomear e reordenar não transfere 
+marcações nem trocas entre blocos. REF 03: o sexto bloco aparece no paciente, diário, adesão, PDF 
+e lista de compras. REF 04: um dia de quatro refeições não ganha duas faltas por causa de outro 
+NutriChef  •  Plano de implementação  •  8
+dia com seis. REF 05: Comi, desmarcar e Comi gera um conjunto único de entradas. REF 06: 
+timeout, clique duplo e duas abas preservam unicidade.
+REF 07: plano antigo mantém quatro blocos e totais equivalentes. REF 08: bloco desconhecido em 
+cliente antigo exige atualização; nunca é omitido em silêncio. REF 09: duplicar um modelo não 
+compartilha IDs com a origem. REF 10: os nomes personalizados aparecem como escritos, sem 
+serem usados como chaves de tradução. REF 11: tela pequena, teclado e leitor de tela permitem 
+ordenar e remover sem depender de arrastar. REF 12: remoção de bloco não apaga consumo 
+passado.
+Os pontos atuais a substituir estão em care.ts, nutrition-tracking.ts, meal-plan-generator.ts, 
+adherence.ts, MealPlanEditor.tsx, PlansSection.tsx e PlanPrintView.tsx. Também existem CHECKs 
+no banco para os quatro códigos. Referências R01 a R07 e R09.
+Validar os limites de itens por refeição e de alternativas em todos os consumidores. A operação 
+atual de adesão limita a lista de escolhas e de entradas enviadas. A ampliação não pode cortar 
+itens com slice e confirmar sucesso. Se o payload exceder um limite acordado, rejeitar com 
+explicação antes de gravar; caso o novo uso exija mais itens, ampliar o contrato e testar o conjunto 
+completo. REF 13: todos os itens aceitos no editor chegam ao diário ou o salvamento é recusado de 
+forma explícita. Referência R03.
+6 REC Receitas flexíveis e rendimento
+REC A Cadastro sem obrigar catálogo completo
+O nutricionista pode cadastrar qualquer ingrediente por três caminhos: escolher alimento existente, 
+criar alimento próprio reutilizável ou escrever ingrediente livre. O formulário nunca impede salvar 
+um rascunho porque a base não contém um ingrediente. A seção de ingredientes permite 
+quantidade, unidade e observação, mantendo a linha original em texto quando necessário.
+Rendimento descreve quanto a preparação produz, por exemplo “8 porções” ou “800 g depois de 
+pronta”. Tamanho da porção descreve quanto corresponde a uma porção, por exemplo “1 fatia de 
+100 g”. Exibir claramente se os nutrientes se referem a uma porção ou ao preparo inteiro.
+Apenas informar “rende 8 porções” não autoriza dividir todos os valores existentes por oito. O 
+profissional deve declarar a base dos valores nutricionais. Para receitas antigas, conservar 
+exatamente o comportamento atual até uma revisão explícita; marcar a base como legado sem 
+conversão automática.
+Contrato nutricional proposto
+Campo Valores e regra
+yield_servings Número de porções do preparo, positivo quando informado
+final_weight_g Peso final opcional da preparação; não presumir igual à soma dos ingredientes
+serving_weight_g Peso por porção, quando conhecido e compatível com o rendimento
+serving_label Descrição legível da porção
+nutrition_source manual, ingredients ou legacy
+nutrition_basis per_serving, whole_recipe ou legacy_unit
+nutrition_status complete, partial, unknown ou manual_declared
+recipe_version_id Versão dos ingredientes, rendimento e dados nutricionais
+NutriChef  •  Plano de implementação  •  9
+Os nomes físicos podem ser ajustados à convenção do projeto. O significado e as validações 
+precisam ser mantidos. Um único serviço converte o contrato para valores por porção; editor, 
+plano, diário, IA e PDF usam esse mesmo serviço.
+REC B Cálculo por ingredientes
+Ingredientes estruturados guardam ID, ordem, texto livre ou food_id, quantidade, unidade, gramas 
+equivalentes quando conhecidas e versão da referência nutricional. Medidas caseiras só convertem 
+para gramas quando existe conversão específica para aquele alimento. Não converter mililitros em 
+gramas ou “uma xícara” em peso usando uma constante universal.
+Para cada ingrediente com massa e nutrientes conhecidos: nutrientes do ingrediente = nutrientes 
+por 100 g × massa em g ÷ 100. Somar os ingredientes para o preparo e dividir pelo rendimento 
+conhecido para obter a porção. Exemplo de teste: total conhecido de 1600 kcal e 8 porções resulta 
+em 200 kcal por porção; registrar 2 porções gera 400 kcal. É um exemplo aritmético, não uma 
+prescrição.
+Ingrediente sem nutrientes ou sem conversão de medida deixa o cálculo parcial. Mostrar quais 
+linhas impedem o total completo. Não substituir informação ausente por zero. “A gosto” pode 
+permanecer sem quantidade, mas a tela não deve declarar cálculo completo sem uma decisão 
+explícita de revisão. Contagem de ingredientes cobertos não representa percentual de precisão 
+nutricional.
+Se o profissional informar nutrientes manualmente, esses valores substituem a saída calculada; não 
+são somados a ela. Guardar origem, base e autor da revisão. Se ingredientes ou rendimento 
+mudarem depois, marcar os valores manuais como necessitando revisão antes de publicar a nova 
+versão.
+Compatibilidade e privacidade de alimentos próprios
+Reutilizar foods e MyFoodsPanel, já existentes, em vez de criar outro catálogo paralelo. foods usa 
+nutrientes por 100 g e medidas com gramas, o que fornece a base para o editor. Acrescentar 
+origem e versão dos dados quando necessário. Referências R11 e R13.
+Um alimento privado do profissional não pode tornar-se público porque foi usado em uma receita 
+pública. Publicação deve oferecer uma descrição independente revisada pelo autor ou um processo 
+explícito de publicação do alimento. Não ampliar o RLS de foods para resolver o problema. Uma 
+receita pública não deve permitir consultar registros privados por meio de IDs embutidos.
+Quando um alimento ou receita for editado, planos publicados continuam usando o snapshot 
+autorizado da versão prescrita. Oferecer “Atualizar para a versão atual” no rascunho com 
+comparação de quantidades e nutrientes. Apagar ou arquivar um alimento do catálogo não pode 
+apagar o histórico de consumo nem transformar uma refeição antiga em zero calorias.
+Uma cópia de conteúdo exclusivo também não pode virar atalho para furar o Premium. Definir 
+direitos de leitura de receita completa, referência prescrita e histórico de consumo separadamente 
+no servidor. Preservar dados do próprio diário não significa conceder acesso ao catálogo completo.
+Receitas sem dados suficientes
+Receita livre pode ser salva e publicada com informações incompletas identificadas, conforme 
+política do produto. Para entrar em um plano com metas numéricas ou no ajuste automático, deve 
+ter base por porção e nutrientes manualmente declarados ou calculados completos. Caso contrário, 
+mostrar pendência e impedir uso no ajuste automático. O plano pode manter uma orientação 
+textual separada, mas não fingir que ela foi contabilizada.
+NutriChef  •  Plano de implementação  •  10
+Não declarar uma receita livre como segura para uma alergia apenas pela ausência de 
+correspondência textual. Dados insuficientes geram estado de verificação pendente. Categorias e 
+sugestões automáticas exigem revisão do profissional quando houver conflito de ingredientes.
+Compras e critério de aceite
+Na lista de compras, quantidade necessária do preparo = quantidade original × porções prescritas 
+÷ rendimento em porções, quando essas bases forem conhecidas. Para o exemplo de 200 g de 
+farinha em 8 porções, 2 porções usam 50 g. Receita legada preserva a regra antiga até ser 
+revisada; não aplicar esse divisor retroativamente.
+REC 01: ingrediente inexistente é salvo sem perder texto. REC 02: alimento próprio reaparece 
+somente para usuários autorizados. REC 03: ausência de um nutriente permanece desconhecida 
+em todos os consumidores. REC 04: mudar rendimento não altera o diário anterior. REC 05: total 
+manual e total calculado não se somam. REC 06: números com vírgula, fração e unidades distintas 
+são interpretados de forma consistente.
+REC 07: rendimento zero, negativo, infinito ou inválido é rejeitado na tela e no servidor. REC 08: 
+receita com uma porção, fração de porção e preparo inteiro apresenta resultados coerentes. REC 
+09: editar ingrediente invalida a revisão manual anterior. REC 10: ingrediente privado não vaza 
+pela publicação. REC 11: migração de receita antiga mantém os mesmos totais do plano e do 
+diário. REC 12: lista de compras, tela e PDF compartilham o mesmo fator de escala.
+7 ANA Anamnese estruturada
+Funcionamento e escopo inicial
+O perfil de saúde atual continua sendo a fonte dos dados básicos compartilhados, como altura, 
+peso, objetivo, preferências e alergias. A anamnese acrescenta informações do atendimento em 
+um formulário por seções, sem pedir novamente os mesmos campos como se fossem 
+independentes. Referência R14.
+Escopo inicial proposto: rotina de alimentação e horários, atividade física e rotina de treinos, sono, 
+dificuldades, restrições relatadas, condições e medicamentos informados pelo paciente, 
+suplementos, histórico relevante e observações do atendimento. Incluir apenas campos necessários 
+à finalidade do serviço. Não transformar respostas em diagnóstico ou prescrição automática.
+O paciente preenche e salva parcialmente; o profissional revisa. Estados: rascunho, enviado e 
+revisado. Revisar registra profissional, data e versão das respostas. Uma nova resposta cria nova 
+versão e volta a ficar pendente de revisão. O sistema diferencia “não informado”, “não se aplica” e 
+uma resposta negativa explícita.
+Na primeira entrega, usar formulário com versão fixa e campos bem definidos. Editor de 
+formulários personalizados pode ser uma fase posterior. Alterar perguntas já utilizadas exige nova 
+versão de formulário; mudar o texto de uma pergunta não pode reescrever o significado de uma 
+resposta antiga.
+Dados e permissões
+ anamnesis_forms descreve a versão do formulário e as chaves estáveis das perguntas.
+ anamnesis_responses liga paciente, acompanhamento e versão do formulário, com status e 
+revisão.
+ Respostas estruturadas usam contrato JSON validado ou tabelas tipadas; rejeitar chaves, tipos e 
+tamanhos fora do contrato no servidor.
+ Notas internas do profissional ficam em entidade separada, com política própria; não escondê-
+las apenas por CSS nem enviá-las no payload do paciente.
+NutriChef  •  Plano de implementação  •  11
+ Profissionais diferentes não herdam automaticamente as respostas e notas uns dos outros. O 
+perfil básico compartilhado e a anamnese específica do atendimento têm escopos distintos.
+Paciente e profissional precisam enxergar a origem e a data das informações. Um dado relatado 
+pelo paciente não deve aparecer como aferição profissional. Para alergias ou medidas que também 
+existem no perfil, oferecer ação explícita de atualização da fonte principal; não manter duas listas 
+divergentes nem copiar todos os campos em cada salvamento.
+Se outro atendimento atualizar o perfil durante o preenchimento, comparar revisão e apresentar o 
+conflito. O profissional confirma quais informações usar no plano. Revisão de anamnese não 
+recalcula metas nem publica plano sem ação deliberada.
+Falhas previstas e aceite
+ANA 01: fechar e retornar mantém somente o rascunho da conta e do paciente corretos. ANA 02: 
+falha ao carregar respostas não permite sobrescrever com formulário vazio. ANA 03: adicionar 
+campo no formulário novo preserva leitura das respostas antigas. ANA 04: salvar texto de alergia 
+ainda não adicionado por botão não o perde; o salvamento incorpora a edição pendente.
+ANA 05: paciente A não lê resposta de B, nem um profissional sem vínculo acessa por URL ou RPC. 
+ANA 06: encerramento do vínculo remove acesso compartilhado de acordo com a política definida. 
+ANA 07: exportação inclui respostas autorizadas e informa partes indisponíveis; notas de outra 
+pessoa não são incluídas por uma seleção ampla. ANA 08: rascunho de uma conta nunca reaparece 
+após trocar de conta ou demonstração.
+Não incluir anexos clínicos na primeira entrega. Se forem necessários depois, usar armazenamento 
+privado, URLs temporárias, validação de tipo e tamanho, políticas por objeto e testes de revogação. 
+O formulário textual pode ser entregue sem abrir esse novo fluxo de documentos.
+8 EVO Linha do tempo e evolução do atendimento
+Como deve funcionar
+A ficha do paciente passa a mostrar uma linha do tempo com consultas, revisão de anamnese, 
+publicação de plano, alterações de metas, check-ins e registros de evolução. Cada item informa 
+data, autor, tipo e ação para abrir a origem autorizada. Filtros por tipo e período ajudam a navegar 
+sem carregar todo o histórico.
+Os eventos automáticos são produzidos pelo servidor depois de uma transação bem-sucedida. Não 
+criar um evento porque o usuário clicou em “Salvar” se a gravação falhou. Repetição de uma 
+operação gera um único evento correspondente.
+O profissional pode registrar evolução em rascunho e finalizar. Correção de nota finalizada gera 
+adendo ligado ao registro anterior; não substitui silenciosamente o texto original. A interface 
+distingue nota interna, orientação compartilhada e evento automático. Esses conteúdos têm 
+permissões diferentes, mesmo quando aparecem na mesma ficha.
+Proposta de implementação
+care_notes contém autor, paciente, acompanhamento, versão, estado, visibilidade e referência 
+opcional à consulta. care_events contém tipo, entidade de origem, versão, occurred_at e uma 
+chave única da ocorrência. A consulta da linha do tempo verifica a permissão atual sobre o objeto 
+de origem e retorna apenas o resumo permitido.
+Uma linha do tempo não deve funcionar como cópia irrestrita de todos os dados clínicos. Resumos 
+não podem revelar uma nota privada por conter seu título, trecho inicial ou diferença de edição. 
+NutriChef  •  Plano de implementação  •  12
+Após revogação de acesso, também revogar o resumo, a busca e a assinatura Realtime 
+correspondente.
+Na primeira etapa, listar eventos criados a partir da implantação. É possível exibir eventos antigos 
+com data e origem conhecidas, como “Plano existente criado em...”; não inventar o conteúdo de 
+versões anteriores nem o autor de alterações sem registro.
+Dependências e aceite
+EVO depende das revisões HIST e dos contratos dos módulos de origem. Um evento com origem 
+removida deve exibir um estado autorizado de indisponibilidade, sem travar a página. Ordenar por 
+data do evento e ID estável; created_at da importação não substitui occurred_at conhecido.
+EVO 01: publicar um plano gera um evento e abre a revisão correta. EVO 02: consulta remarcada 
+mostra o histórico com os horários anterior e novo permitidos. EVO 03: paciente não recebe nota 
+interna nem resumo dela. EVO 04: correção de evolução mantém o registro original e o adendo. 
+EVO 05: paginação não repete nem omite eventos com horário igual. EVO 06: não existe evento de 
+sucesso quando a operação de origem sofreu rollback.
+9 CHECK Check-ins periódicos do paciente
+Fluxo proposto
+O profissional habilita um check-in para um acompanhamento, escolhe periodicidade e as 
+perguntas do conjunto inicial. O paciente recebe uma tarefa no Meu dia e pode responder sobre 
+adaptação ao plano, fome ou saciedade, rotina, dificuldades e outras perguntas habilitadas. 
+Campos opcionais ficam identificados; peso não deve ser obrigatório por padrão.
+O paciente pode responder parcialmente e enviar. O profissional visualiza respostas novas, abre, 
+revisa e registra uma orientação quando necessário. “Lido” e “Revisado” são estados diferentes. O 
+paciente vê confirmação de envio e, quando houver, a orientação do profissional; envio não 
+promete análise imediata.
+Estados da ocorrência: disponível, rascunho, enviado, revisado, expirado e cancelado. A data de 
+referência pertence ao fuso configurado do paciente. Ausência de resposta não é automaticamente 
+classificada como baixa adesão, falha de saúde ou emergência.
+Regras técnicas e de produto
+ checkin_schedules define acompanhamento, fuso, periodicidade, próxima execução e estado 
+ativo.
+ checkin_occurrences possui chave única por programação e período. Um job repetido não gera 
+duas tarefas.
+ checkin_responses guarda versão das perguntas, respostas, envio e revisão. Corrigir resposta 
+enviada cria versão e notifica a necessidade de nova revisão.
+ Encerrar vínculo cancela ocorrências futuras e invalida ações pendentes que dependem daquele 
+acompanhamento.
+ Para “Registrar peso” dentro do check-in, usar a mesma operação de peso do perfil. Um check-
+in não cria uma segunda série de medidas.
+ Lembretes são limitados e respeitam preferências. Uma ocorrência encerrada deixa de gerar 
+lembrete mesmo se a fila ainda tiver mensagens antigas.
+Se o profissional já revisou uma ocorrência e o paciente altera respostas, a marca de revisão 
+anterior não pode continuar parecendo válida. Mostrar “Atualizado após revisão”. O contador da 
+ficha conta ocorrências que realmente exigem ação, sem duplicar mensagens, notificações e 
+tarefas como três pendências distintas.
+NutriChef  •  Plano de implementação  •  13
+Aceite
+CHECK 01: duas execuções simultâneas do job criam uma ocorrência. CHECK 02: responder perto 
+da meia-noite associa o período correto. CHECK 03: envio com timeout pode ser consultado e 
+repetido sem duplicação. CHECK 04: revisão parcial não muda todas as ocorrências para revisadas. 
+CHECK 05: encerramento do vínculo impede novos lembretes e respostas fora do escopo. CHECK 
+06: falha de push não perde a tarefa, que permanece disponível no aplicativo.
+CHECK 07: edição posterior exige nova revisão. CHECK 08: peso registrado é o mesmo usado no 
+gráfico de evolução. CHECK 09: texto livre não aparece em notificações de tela bloqueada, 
+telemetria ou relatórios de uso. CHECK 10: paciente sem profissional continua usando diário e plano 
+pessoal, sem uma tarefa impossível de concluir.
+10 DIA Próximas ações no Meu dia
+Experiência esperada
+O Meu dia já possui indicadores e atalhos. A evolução proposta é acrescentar uma lista curta de 
+ações relevantes: revisar informações pendentes do perfil, responder check-in, consultar nova 
+versão do plano, registrar refeição e acompanhar a próxima consulta. Referência R15.
+Cada ação deve dizer o que fazer, por que está ali e para onde leva. O link abre o campo, conversa, 
+consulta ou versão correta, preservando a navegação de volta. A lista não deve virar uma 
+sequência de cobranças nem esconder as funções principais atrás de um checklist.
+Ordenação inicial: ações com prazo ou consulta próxima, solicitações do profissional, configuração 
+inicial e ações opcionais da rotina. Não exibir chamadas repetidas ao Premium a cada cartão. Ações 
+concluídas desaparecem ou mudam de estado após confirmação do servidor.
+Fonte dos dados e comportamento de falha
+Tarefas derivadas, como “perfil incompleto”, são calculadas sobre a fonte principal. Tarefas 
+persistidas, como check-in e pedido de remarcação, usam seu ID de origem. Não criar tabelas 
+independentes para espelhar todos os estados, pois ficariam desatualizadas.
+Uma camada de agregação devolve ID, tipo, prioridade, prazo, origem e destino permitidos. O 
+servidor verifica se a ação ainda é válida. Falha em carregar uma fonte deve mostrar 
+indisponibilidade localizada, sem concluir que “Está tudo em dia”. O resto do painel continua 
+utilizável.
+“Sem registro” não significa “não comeu”. Refeições futuras não aparecem como atrasadas. 
+Refeições sem horário não recebem atraso inventado. Contagem de oportunidades alimentares 
+vem da versão vigente do plano e dos dias ativos, não de quatro categorias fixas.
+Aceite
+DIA 01: paciente novo, sem plano e sem profissional, recebe ações executáveis. DIA 02: refeição 
+personalizada abre o bloco correto. DIA 03: concluir em outra aba atualiza a lista sem repetir ação. 
+DIA 04: link de notificação antigo abre estado informativo se a origem mudou ou foi arquivada. DIA 
+05: erro de uma API não produz tela vazia nem estado de sucesso falso. DIA 06: idioma, tema 
+escuro e foco do teclado continuam funcionais.
+NutriChef  •  Plano de implementação  •  14
+11 AGEN Agenda e pedidos internos
+AGEN A Solicitar remarcação dentro do sistema
+O fluxo atual permite ao profissional remarcar e conduz o paciente à conversa para pedir mudança. 
+A primeira melhoria é um pedido formal ligado à consulta, sem retirar o chat. O paciente escolhe 
+um motivo opcional e pode indicar horários de preferência. O sistema confirma que se trata de uma 
+solicitação, não de uma mudança já aceita. Referências R16 e R17.
+Estados do pedido: pendente, aceito, recusado, cancelado e expirado. Somente um pedido 
+pendente por consulta. A consulta original continua valendo até confirmação. Aceitar o pedido 
+valida o novo horário e atualiza consulta, pedido, revisão e notificação em uma transação.
+Se o nutricionista propuser um horário diferente do pedido, a proposta aguarda confirmação do 
+paciente; não tratar contraproposta como aceite. Se a consulta for cancelada ou já tiver sido 
+remarcada por outra aba, invalidar o pedido anterior com explicação.
+AGEN B Disponibilidade e solicitação de consulta
+O profissional configura horários recorrentes, duração, intervalo entre atendimentos, antecedência 
+mínima e bloqueios por data. A disponibilidade pública ou do paciente mostra apenas horários 
+livres; nunca nome ou motivo do compromisso que ocupou um horário.
+A primeira versão deve operar por solicitação com aprovação. Uma solicitação não garante reserva. 
+Se o produto optar por bloquear um horário enquanto o paciente confirma, criar uma reserva 
+temporária com expiração e limite de quantidade; esse comportamento precisa ser visível. Não 
+deixar um pedido pendente ocupar a agenda indefinidamente.
+availability_rules e availability_exceptions geram as janelas possíveis; appointment_requests e 
+reschedule_requests formalizam pedidos. Manter appointments como identidade da consulta 
+confirmada, com revisão, horário inicial e final e fuso relevante. Estados completed e no_show só 
+devem ser adicionados com regras e telas próprias; consulta passada não é automaticamente 
+atendida.
+Conflitos de horário e calendário
+O banco deve impedir sobreposição de intervalos confirmados do mesmo profissional, considerando 
+duração e intervalo configurado. Também validar conflito do paciente quando ele utiliza mais de 
+um profissional. Consultas às 10h com 60 minutos e às 10h30 não podem passar por terem 
+starts_at diferentes. Fazer a verificação na mesma transação da confirmação, por restrição de 
+intervalo ou bloqueio apropriado.
+Armazenar instantes em UTC e o identificador do fuso usado para interpretar a disponibilidade. A 
+interface explicita o horário local quando os participantes estiverem em fusos diferentes. Alterar o 
+fuso de exibição não muda o instante da consulta já confirmada.
+Arquivos ICS baixados não garantem sincronização contínua. A interface deve explicar que uma 
+remarcação pode exigir atualizar o calendário externo. Se forem usados arquivos de atualização, 
+preservar UID e controlar SEQUENCE; não criar uma nova identidade a cada download. Não 
+exportar notas internas do profissional no campo DESCRIPTION.
+Notificações são consequência da gravação confirmada. A falha de um provedor de push não deve 
+desfazer a consulta nem apresentar como falha uma marcação já concluída. Usar evento 
+persistente de envio com tentativas limitadas e chave única por consulta, revisão e tipo de aviso. 
+Revalidar horário e estado antes de enviar um lembrete atrasado.
+NutriChef  •  Plano de implementação  •  15
+Aceite
+AGEN 01: pedir remarcação mantém a data original até o aceite. AGEN 02: duas confirmações 
+simultâneas do mesmo intervalo produzem um sucesso e um conflito recuperável. AGEN 03: 
+durações diferentes e intervalos entre consultas impedem sobreposição corretamente. AGEN 04: 
+cancelar invalida pedidos e lembretes pendentes. AGEN 05: um paciente não vê a identidade de 
+quem ocupou outro horário.
+AGEN 06: horário no site e no ICS representa o mesmo instante em dois fusos. AGEN 07: 
+mensagem duplicada do job não envia lembretes repetidos. AGEN 08: recusa preserva consulta 
+original. AGEN 09: contraproposta exige confirmação. AGEN 10: encerramento do vínculo mantém a 
+regra atual de cancelamento das consultas futuras e encerra novos pedidos associados, sem 
+reativá-los por um job antigo.
+12 MOD Modelos e variantes de plano
+Evolução da funcionalidade existente
+O NutriChef já possui modelos de plano. A melhoria é atualizar o formato para guardar refeições 
+personalizadas, dias ativos, horários, orientações, grupos de alternativas e versão do contrato. Na 
+aplicação do modelo, criar uma cópia independente com novos IDs. Editar o modelo depois não 
+altera planos já criados. Referência R18.
+Uma segunda entrega permite modelos como “Dia de treino” e “Dia de descanso”. O profissional 
+escolhe a variante para cada dia da semana. A primeira versão deve resolver essa escolha na 
+publicação, gerando os dias concretos do plano; evitar regras implícitas dependentes de uma 
+agenda de treino que ainda não existe no sistema.
+Aplicar modelo a um rascunho existente deve oferecer substituir ou acrescentar e mostrar o que 
+será afetado. Nunca apagar silenciosamente os itens já montados. Alergias, restrições, metas e 
+acesso ao catálogo são revalidados para o paciente de destino.
+Riscos e aceite
+Modelos devem conter somente conteúdo alimentar reutilizável, sem nome do paciente, anamnese, 
+evolução ou marcações. Se copiar observações de um plano, mostrar revisão para retirar 
+informações pessoais. Um alimento indisponível na aplicação do modelo aparece como pendência; 
+não é removido silenciosamente. O comportamento atual de templateToItems merece adaptação 
+nesse ponto.
+MOD 01: modelo antigo continua aplicável por adaptador. MOD 02: bloco duplicado recebe IDs 
+novos em cada aplicação. MOD 03: modelo com alimento arquivado mostra pendência antes de 
+publicar. MOD 04: variantes somam somente os itens dos dias escolhidos. MOD 05: aplicar duas 
+vezes exige confirmação e não duplica conteúdo por retry. MOD 06: copiar entre pacientes não 
+transfere observações ou dados clínicos.
+13 MET Métricas de ativação e funcionamento
+O que medir
+Medir se o usuário consegue concluir as jornadas: conta confirmada, perfil inicial concluído, convite 
+aceito, primeira publicação de plano, primeiro registro alimentar, check-in enviado e consulta 
+confirmada. Medir também erros, conflitos, falhas de leitura e operações cujo resultado ficou 
+indeterminado.
+NutriChef  •  Plano de implementação  •  16
+O objetivo inicial é localizar abandono e falhas do produto. Métricas de uso não comprovam 
+resultado clínico ou qualidade da prescrição. Definir quem entra em cada indicador, período, papel 
+e denominador; não comparar pacientes novos com uma base inteira sem esse contexto.
+Eventos e privacidade
+domain_events registra eventos de negócio confirmados no servidor; sinais de navegação e 
+abertura podem ser coletados no cliente quando adequados. Um clique é distinto de uma operação 
+concluída. Eventos precisam de nome versionado, event_id, data, papel e propriedades permitidas 
+por lista explícita.
+Não enviar e-mail, nome, peso, alergias, texto de mensagens, documentos, ingredientes 
+particulares ou token de convite para analytics. Identificador pseudônimo continua exigindo 
+controle de acesso; não chamá-lo de anonimização. Provedores externos, se escolhidos depois, 
+precisam de uma avaliação própria de dados e configuração.
+Filtros de conta de demonstração, administração e testes evitam distorcer o funil. Repetição de 
+eventos não aumenta os números de usuários únicos. Falha na telemetria não impede registro 
+alimentar, publicação, mensagem ou consulta.
+Aceite
+MET 01: convite aceito gera um evento de sucesso, mesmo com retry. MET 02: cadastro sem 
+confirmação não entra como conta ativada. MET 03: payload não contém campos sensíveis fora da 
+lista permitida. MET 04: uso do laboratório não entra no funil real. MET 05: usuário sem acesso 
+administrativo não consulta métricas individuais. MET 06: indisponibilidade do coletor não atrasa o 
+fluxo principal.
+14 Interferências entre funcionalidades
+A matriz abaixo é uma análise preventiva de regressões, não uma lista de bugs reproduzidos na 
+versão atual. As severidades descrevem o impacto se a falha ocorrer. Os testes associados devem 
+ser incluídos nas entregas que alteram os módulos correspondentes.
+Risco Sev Como uma mudança pode afetar outra Proteção e teste mínimo
+X01 Alto Novo bloco aparece no editor, mas é rejeitado por CHECK antigo Migrar banco, RPCs e consumidores juntos; REF 03 e 07
+X02 Alto Dois lanches compartilham a marcação por usarem o mesmo nome Chave por versão, data e meal_id; REF 01 e 02
+X03 Alto Salvar plano recria IDs e desliga trocas pendentes Preservar identidades ou publicar revisão com mapa; HIST 01 e REF 12
+X04 Alto Alterar receita muda calorias de consumo passado Snapshot de nutrientes e versão; HIST 01 e REC 04
+X05 Alto Rendimento divide valores que já eram por porção nutrition_basis explícita e adaptador legado; REC 08 e 11
+X06 Alto Ingrediente desconhecido vira zero e um total parcial parece completo Completude acompanha cálculo, plano e PDF; REC 03
+X07 Alto Receita pública expõe alimento privado do profissional Descrição publicada independente e RLS preservado; REC 10
+X08 Alto IA cria IDs, ignora restrição ou publica sem revisão Schema validado no servidor e somente rascunho; INT 19
+NutriChef  •  Plano de implementação  •  17
+Risco Sev Como uma mudança pode afetar outra Proteção e teste mínimo
+X09 Alto Troca aprovada altera uma revisão diferente da solicitada Version_id e item_id estáveis; conflito exige nova avaliação
+X10 Médio Adesão considera seis refeições em um dia que só prevê quatro Denominador por dia e vigência; REF 04
+X11 Alto “Comi” com retry duplica entradas ou remove registro avulso Operação atômica e vínculo específico; REF 05 e 06
+X12 Alto Cliente antigo omite refeições novas ou sobrescreve plano incompleto Contrato v2 e bloqueio de escrita incompatível; REF 08
+X13 Médio Lista de compras soma todas as alternativas como consumo obrigatório Escolha por grupo e origem da quantidade; teste INT 08
+X14 Alto Anamnese e perfil divergem sobre alergias ou medidas Fonte principal, revisão e atualização explícita; ANA 04
+X15 Alto Linha do tempo revela nota privada em título ou prévia Filtrar pelo objeto de origem antes de devolver resumo; EVO 03
+X16 Alto Vínculo encerrado mantém acesso por cache, busca ou Realtime Revogar e limpar todos os canais; INT 03
+X17 Médio Job repetido cria check-ins e lembretes duplicados Chaves únicas por período e envio; CHECK 01 e AGEN 07
+X18 Alto Dois pacientes confirmam o mesmo intervalo Restrição no banco ou bloqueio transacional; AGEN 02
+X19 Médio Remarcação aceita deixa o lembrete do horário anterior ativo Revisão da consulta e revalidação antes de envio; AGEN 04
+X20 Médio UTC muda data da refeição, check-in ou adesão Data civil separada de instante; CHECK 02 e INT 04
+X21 Alto Modelo copia observação clínica de outro paciente Cópia limitada ao conteúdo reutilizável; MOD 06
+X22 Alto Premium só na tela libera operação paga por API Resolver permissão e cota no servidor; INT 05
+X23 Alto Novo módulo fica fora da exportação ou exclusão de conta Inventário de dados e testes por entidade; INT 06
+X24 Médio Falha de fonte no Meu dia aparece como ausência de pendências Estados de indisponibilidade separados; DIA 05
+X25 Alto Snapshot vira cópia pública de receita exclusiva ou dado clínico Política própria de leitura e privilégio mínimo; REC 10 e INT 05
+X26 Médio Paginação parcial parece catálogo completo para gerador e modelos Contrato de completude ou consulta por critérios; INT 07
+X27 Alto Nova tabela sem política herda exposição ou permite escrita direta RLS, grants e testes negativos de todas as rotas; INT 01
+X28 Médio Falha de push faz a tela repetir consulta já criada Confirmar estado do domínio separado do envio; AGEN 07
+X29 Alto Mais itens são aceitos no editor do que a RPC de consumo suporta Unificar limites e rejeitar excesso sem truncar; REF 13
+NutriChef  •  Plano de implementação  •  18
+Alternativas e soma nutricional
+O plano atual já agrupa opções equivalentes. Essa regra precisa continuar ao criar novos blocos. Na 
+prescrição, o total usa uma opção de referência por grupo, identificada ao profissional; no consumo, 
+usa a opção realmente selecionada pelo paciente. Não somar todas as alternativas nem assumir 
+que são nutricionalmente idênticas apenas por pertencerem ao mesmo grupo.
+Se houver diferenças entre opções, mostrar a variação ou os totais de cada escolha. Grupos de 
+opções são locais à refeição e à versão. Um grupo de número 1 em um bloco não se mistura ao 
+grupo 1 de outro. A evolução recomendada é grupo com UUID e vínculo ao bloco, sem depender de 
+combinação textual.
+Compras com origem identificável
+A geração da lista deve pedir período e opções consideradas. Sem escolha do paciente, usar a 
+opção de referência e explicar esse padrão. Repetir “Adicionar semana” para a mesma revisão e 
+período deve atualizar a contribuição dessa origem, em vez de somá-la novamente. Manter itens 
+manuais separados das contribuições geradas para não apagá-los ao recalcular.
+Uma estrutura shopping_list_sources pode identificar versão, período e escolha; 
+shopping_list_contributions representa as quantidades de cada origem. A apresentação agrupa 
+somente itens compatíveis. Não juntar “leite” com “leite sem lactose” ou “farinha” com “farinha 
+sem glúten” por normalização agressiva. Unidades incompatíveis continuam separadas quando não 
+houver conversão específica.
+15 Arquitetura e contratos de implementação
+Limites entre as camadas
+Manter as telas responsáveis por edição e feedback; serviços coordenam chamadas; regras puras 
+calculam quantidades, totais e agrupamentos; o banco garante autorização, invariantes, unicidade 
+e transações. Compartilhar regras puras entre consumidores quando possível, mas não usar 
+validação do navegador como controle de segurança.
+Extrair gradualmente o domínio de planos de care.ts para serviços e tipos próprios. Separar 
+identidade do plano, rascunho, versão publicada, refeição e consumo. Evitar criar um único 
+componente maior que controle editor, IA, persistência, compras, trocas, PDF e notificações ao 
+mesmo tempo.
+Os tipos gerados do Supabase devem ser atualizados após cada migração. Acrescentar tipos de 
+domínio para estados e contratos, sem substituir a validação de payload em tempo de execução. 
+Não resolver erros de compilação com any ou casts que aceitam dados sem verificação.
+Operações propostas e garantias
+Operação Entrada relevante Garantia do servidor
+save_plan_draft_v2 plan_id, expected_revision, operation_id, conteúdo Rascunho consistente sem sobrescrita concorrente
+publish_plan_v2 plan_id, expected_revision, vigência, operation_id Revisão imutável, conteúdo válido e evento único
+activate_plan_version version_id, intervalo, expected_revision Um plano selecionado por dia e usuário autorizado
+save_meal_check_v2 version_id, meal_id, data, status, item_ids Consumo e diário atômicos, sem duplicação
+NutriChef  •  Plano de implementação  •  19
+Operação Entrada relevante Garantia do servidor
+request_food_swap_v2 version_id, item_id ou group_id, proposta Pedido ligado ao conteúdo realmente prescrito
+resolve_food_swap_v2 request_id, expected_revision, decisão Só aplica à versão e ao item ainda válidos
+save_recipe_v2 base nutricional, rendimento, ingredientes, revisão Não mistura fontes e mantém estado de completude
+submit_anamnesis response_id, revisão, respostas Escopo e contrato de formulário validados
+review_checkin occurrence_id, revisão, decisão Revisão ligada à versão efetivamente lida
+accept_reschedule request_id, revisão, novo intervalo Consulta sem sobreposição e pedido encerrado juntos
+Esses nomes são contratos sugeridos. Não criar rotas paralelas com regras diferentes para a 
+mesma operação. Se o caminho oficial for uma RPC, revisar grants e políticas para que escrita 
+direta nas tabelas não contorne suas invariantes. Uma função SECURITY DEFINER exige validação 
+própria de identidade, escopo e search_path; não escolhê-la apenas para contornar erro de RLS.
+Dados nutricionais e snapshots
+Manter precisão durante o cálculo e arredondar na apresentação ou no ponto de persistência 
+definido. Usar unidade documentada para cada nutriente. Não arredondar cada ingrediente 
+repetidamente e depois reutilizar esse resultado para novas escalas. Um teste deve comparar a 
+soma de várias pequenas porções com o preparo inteiro dentro da tolerância definida.
+Cada snapshot deve identificar origem, versão, data e condição de completude. Copiar somente 
+campos necessários. O snapshot do diário é uma afirmação do registro efetuado pelo usuário; o do 
+plano é a referência prescrita; um catálogo corrigido não reescreve nenhum deles 
+automaticamente.
+Sessão e carregamento assíncrono
+Toda carga de dados particulares deve estar vinculada à identidade atual e ao contexto do 
+paciente. Ao trocar conta ou paciente, cancelar ou descartar respostas antigas. A limpeza dos 
+stores deve ocorrer para logout local, logout em outra aba, expiração, troca de demonstração e 
+mudança de identidade.
+Rascunhos persistidos no dispositivo precisam de namespace por usuário, entidade e versão. Na 
+primeira entrega, manter dados sensíveis fora do cache persistente e permitir edição em memória 
+com aviso de saída. Suporte offline completo requer fila, conflitos e testes próprios; não declarar 
+“salvo” quando existe apenas uma gravação local.
+Notificações e tarefas em segundo plano
+Persistir a intenção de notificar junto ao evento de domínio e enviar depois por worker ou job. Essa 
+fila de saída desacopla sucesso da operação e disponibilidade do provedor. Cada item tem chave 
+de deduplicação, estado, tentativas e próxima execução. Registrar erro sanitizado; não guardar 
+segredo ou conteúdo clínico na mensagem de erro.
+Usar payload mínimo na notificação e abrir o recurso por ID. Ao abrir, conferir sessão e autorização. 
+Notificação antiga não pode servir como concessão de acesso. Quando o recurso não estiver mais 
+disponível, informar o estado sem revelar o conteúdo anterior.
+NutriChef  •  Plano de implementação  •  20
+16 Migração e compatibilidade
+Etapa 1 Inventário e ensaio
+Inventariar versões publicadas do frontend, Edge Functions e migrações realmente aplicadas. O 
+nome de uma migração no repositório não prova aplicação. Identificar quantidade de planos, itens, 
+marcações, trocas pendentes, modelos, receitas e registros legados em um ambiente autorizado, 
+sem extrair dados pessoais desnecessários.
+Criar backup e ensaiar restauração em homologação. Produzir um conjunto de fixtures sintéticas 
+com planos de quatro refeições, receitas sem rendimento, múltiplos profissionais, vínculos 
+encerrados e consumos históricos. Nunca usar o banco de produção como ambiente de testes 
+destrutivos.
+Etapa 2 Expandir o esquema
+Adicionar tabelas, colunas, índices, contratos v2 e políticas sem remover o formato antigo. Validar 
+índices e constraints sobre dados já existentes antes de ativá-los. Criar adaptadores de leitura que 
+preservam o comportamento antigo e sinalizam dados legados.
+Criar a correspondência estável entre cada plano e seus quatro blocos antigos. Reutilizar essa 
+correspondência em itens, marcações, trocas e modelos; não gerar UUID novo a cada leitura. IDs 
+de itens antigos devem ser preservados no ponto inicial ou mapeados de forma explícita.
+Durante essa fase, manter escritores antigos suportados apenas para documentos compatíveis. A 
+RPC antiga deve rejeitar gravação de documento migrado que contenha dados que ela não 
+compreende. Não permitir que um cliente antigo salve somente quatro de seis refeições.
+Etapa 3 Converter em lotes verificáveis
+Executar backfill repetível com progresso e chave de unicidade. Não recriar entradas do diário 
+durante a migração. Preservar datas e marcações; se a revisão exata consumida no passado for 
+desconhecida, identificar essa limitação no dado migrado em vez de atribuir uma versão fictícia.
+Para receitas, preencher estado legado e manter os nutrientes atuais. Rendimento e base passam a 
+ser confirmados na edição posterior pelo autor. Não extrair texto livre e converter 
+automaticamente em dados definitivos; uma sugestão de parsing deve aguardar revisão.
+Conferir contagens antes e depois, correspondência dos IDs, totais por dia, quantidade de 
+marcações e trocas pendentes. Toda divergência deve ser explicada ou corrigida antes da mudança 
+de leitura. Usar amostras sintéticas determinísticas e verificações automatizadas de integridade.
+Etapa 4 Mudar leitura e escrita
+Publicar uma versão de frontend que compreenda os contratos novos e informar atualização 
+obrigatória quando necessário. O service worker e clientes instalados precisam ser incluídos na 
+estratégia. Mensagem de atualização não pode apagar rascunho sem aviso.
+Ativar a funcionalidade em homologação e depois em um grupo controlado autorizado. A flag de 
+interface é um mecanismo de liberação, não uma proteção de dados; as permissões permanecem 
+no servidor. Evitar gravação dupla prolongada em dois modelos. Durante a transição, definir 
+explicitamente qual é a fonte principal e qual é a projeção de compatibilidade.
+Etapa 5 Retirar o legado
+Remover contratos antigos somente depois de comprovar que não há clientes dependentes e que a 
+janela de compatibilidade encerrou. Validar exportação, relatórios e histórico antes de retirar 
+NutriChef  •  Plano de implementação  •  21
+colunas. Manter a possibilidade de desativar novas criações sem perder a leitura dos dados v2 já 
+criados.
+Rollback não pode significar voltar a uma tela que só entende quatro refeições. Após existir dado 
+novo, a recuperação mais segura pode ser suspender novas escritas e aplicar correção sobre o 
+esquema expandido. Não executar migração reversa destrutiva como resposta automática a erro 
+de interface.
+17 Plano de testes e critérios de liberação
+Níveis de verificação
+ Regras unitárias: cálculo por porção, conversões, totais, alternativas, ordenação, vigência, datas 
+e seleção de variante. Usar entradas e resultados de negócio, não testes que apenas repetem a 
+implementação.
+ Banco e autorização: migrações completas, constraints, RPCs, escrita direta, concorrência e 
+matriz de usuários. Confirmar rollback real quando uma operação falha no meio.
+ Contratos de integração: respostas Supabase, IA, fila de notificações e Stripe em modo de teste. 
+Simular respostas incompletas e versões incompatíveis.
+ Navegador de ponta a ponta: jornadas de nutricionista e paciente em contas de teste 
+separadas, sem depender do laboratório para comprovar permissões reais.
+ Dispositivos e acessibilidade: computador, Android e iOS disponíveis, app instalado e 
+navegador, teclado, foco, leitor de tela e zoom.
+Testes desta seção são requisitos da futura implementação. Não são resultados já executados. A 
+rodada de homologação deve guardar versão, ambiente, dados sintéticos, passos, esperado, obtido 
+e evidência de cada cenário.
+Matriz integrada mínima
+ID Cenário Resultado exigido
+INT 01
+Paciente A, paciente B, profissional vinculado 
+e profissional sem vínculo chamam API e 
+tabelas
+Apenas acessos permitidos funcionam, em leitura 
+e escrita
+INT 02 Duas abas alteram a mesma revisão de plano ou receita Segundo salvamento recebe conflito e preserva rascunho
+INT 03 Encerrar vínculo com páginas abertas e notificações antigas Novas leituras, buscas, Realtime e cache respeitam revogação
+INT 04 Registrar às 23h59 e 00h01 em fusos distintos Diário e check-in usam a data civil escolhida corretamente
+INT 05 Grátis, assinatura ativa, cortesia, expirado e acesso incluído Mesmo resultado de autorização na tela e no servidor
+INT 06 Exportar e excluir conta com todas as novas entidades Escopo completo, sem dados indevidos nem órfãos não previstos
+INT 07 Catálogo de várias páginas e receita fora da primeira página Busca, editor, gerador e trocas não dependem só da grade carregada
+INT 08 Grupo com três alternativas e duas refeições de mesmo nome Prescrição conta referência; consumo e compras contam a escolha correta
+INT 09 Falha após envio e antes da resposta de salvamento Consulta por operation_id identifica resultado sem duplicar
+NutriChef  •  Plano de implementação  •  22
+ID Cenário Resultado exigido
+INT 10 Falha no segundo passo da gravação transacional Nenhuma mudança parcial no domínio ou histórico
+INT 11 Alterar receita e alimento usados em plano já consumido Consumo anterior e versão publicada permanecem coerentes
+INT 12 Aplicar modelo com alimento privado, apagado ou sem acesso Pendência clara e ausência de vazamento ou exclusão silenciosa
+INT 13 Reordenar e renomear blocos após marcação e pedido de troca Identidades e vínculos históricos são preservados
+INT 14 Diário tem consumo do plano e entrada avulsa igual Desmarcar remove só o consumo ligado à marcação
+INT 15 Mudar de quatro para seis refeições no meio da semana Adesão usa prescrição vigente em cada data
+INT 16 Repetir geração de compras para mesma semana Atualiza a origem e preserva itens manuais sem dobrar quantidades
+INT 17 Duas confirmações de agenda sobrepostas em paralelo Uma é rejeitada por conflito no servidor
+INT 18 Remarcar com lembrete já enfileirado Somente horário e revisão atuais geram aviso válido
+INT 19 IA retorna UUID falso, quantidade negativa ou receita fora das restrições Resposta rejeitada ou destacada como inválida antes de persistir
+INT 20 Conta A sai e B entra antes de terminar uma leitura antiga Resposta de A nunca preenche estado de B
+INT 21 Rascunho aberto, voltar do celular, fechar modal e atualizar app Confirmação e recuperação seguem regra; nenhum descarte silencioso
+INT 22 Frontend antigo envia plano novo ao contrato antigo Escrita recusada com orientação de atualizar
+INT 23 Nutriente ausente, zero real e total manual declarado Estados distintos permanecem em tela, IA, PDF e exportação
+INT 24 Idioma inglês, tema escuro, nomes personalizados e zoom de 200% Conteúdo legível, ações acessíveis e sem chave de tradução quebrada
+INT 25 Push negado, navegador sem compartilhamento e app não instalado Tarefas e fluxos principais continuam utilizáveis com alternativa
+INT 26 Conta de demonstração executa todos os fluxos Dados isolados, sem eventos no funil real nem notificações a usuários reais
+INT 27 Limite de pacientes alcançado por convites resgatados em paralelo Limite validado atomicamente no servidor
+INT 28 Callback de cobrança duplicado ou fora de ordem em modo de teste Estado de acesso e assinatura permanece consistente
+Regressão das jornadas existentes
+Reexecutar cadastro e confirmação de e-mail com retorno ao convite; consentimento e conexão ao 
+profissional; CRN em ambiente de teste; perfil profissional e prévia pública; cadastro e descarte de 
+receita; metas e bloqueio de edição pelo paciente; publicação, trocas e mensagens com 
+NutriChef  •  Plano de implementação  •  23
+contadores; consulta e ICS; Premium, cortesia e retorno do checkout de teste; exportação, 
+encerramento de vínculo e logout em duas abas.
+Testar instalação e push em aparelhos reais quando disponíveis. Se um ambiente impedir o 
+cenário, marcar como pendente ou bloqueado com a limitação observada. Não considerar teste de 
+tela desktop como prova de funcionamento em Android ou iOS.
+Dados e ferramentas de teste
+Preparar contas sintéticas de administrador, nutricionista gratuito, nutricionista Premium, paciente 
+vinculado, paciente sem vínculo e segundo profissional. Incluir vínculo encerrado, múltiplos 
+vínculos, receita legada, alimento próprio, ingrediente livre, plano pessoal e duas revisões de 
+prescrição.
+Fixar relógio e fuso nos testes de datas. Usar uma semente conhecida nos testes do gerador para 
+resultados reproduzíveis. Separar cenários determinísticos dos testes exploratórios. Testes de 
+cobrança usam Stripe em modo de teste; mensagens e push usam destinatários de teste 
+autorizados.
+Critérios para considerar uma entrega pronta
+1. Contratos, regras, visibilidade e migração estão implementados e revisados; tipos e 
+consumidores são compatíveis.
+2. Build, tipos, lint, testes existentes e novos testes relacionados passam no mesmo commit. Edge 
+Functions afetadas passam nas verificações e nos cenários de execução pertinentes.
+3. Casos de erro, retry, timeout, conflito e revogação têm resultado esperado comprovado.
+4. Os critérios do módulo e da matriz de integração afetada estão aprovados em homologação, 
+com evidências.
+5. Nenhuma falha Crítica ou Alta conhecida permanece na entrega. Falhas Médias nos fluxos 
+centrais também bloqueiam; exceções periféricas precisam de decisão registrada e alternativa 
+utilizável.
+6. Exportação, exclusão, privacidade, tradução, acessibilidade e dispositivos afetados foram 
+verificados.
+7. Recuperação foi ensaiada sem perda de dados novos, com plano de suporte e 
+acompanhamento da liberação.
+Cobertura de testes alta, isoladamente, não prova correção. O aceite depende dos 
+comportamentos e invariantes demonstrados, inclusive testes negativos de autorização e 
+concorrência.
+18 Backlog pronto para decomposição em tarefas
+Cada linha abaixo deve originar uma entrega revisável com migração, implementação, testes e 
+demonstração do resultado. Não iniciar o item seguinte se um bloqueador do item anterior 
+comprometer sua fundação.
+Nº Pacote de implementação Saída verificável
+01 BASE 1 Reproduzir regressões da auditoria no commit atual Matriz corrigido, aberto ou pendente com evidências
+02 BASE 2 Preparar homologação e completar CI Execução isolada de app, banco e funções
+03 BASE 3 Contratos de erro, revisão e idempotência Escritas testadas com retry e conflito
+NutriChef  •  Plano de implementação  •  24
+Nº Pacote de implementação Saída verificável
+04 HIST 1 Revisões, vigência e eventos mínimos Publicar sem alterar consumo histórico
+05 REF 1 Esquema e adaptador das quatro refeições Plano legado equivalente e mapa de IDs estável
+06 REF 2 Editor e apresentação com blocos personalizados Criar, ordenar, duplicar, remover e reabrir seis refeições
+07 REF 3 Diário, adesão, trocas, compras e impressão Todos os consumidores usam os mesmos IDs e versões
+08 REF 4 Gerador e IA compatíveis Rascunhos válidos com distribuição por bloco
+09 REC A Rendimento, porção e ingredientes flexíveis Cadastro livre compatível com receitas antigas
+10 REC B Vínculo a alimentos e cálculo com completude Totais por porção reproduzíveis e origem explícita
+11 ANA Perfil integrado e anamnese versionada Respostas salvas, enviadas e revisadas com escopo correto
+12 EVO Linha do tempo e notas com adendos Eventos e evolução sem vazamento de visibilidade
+13 CHECK Ocorrências, respostas e revisão Ciclo periódico sem duplicação nem notificações indevidas
+14 DIA Agregação de próximas ações Lista contextual com destinos e falhas localizadas
+15 AGEN A Pedidos formais de remarcação Consulta original preservada até confirmação
+16 AGEN B Disponibilidade e conflitos Confirmações concorrentes sem sobreposição
+17 MOD Modelos v2 e variantes por dia Aplicação independente sem copiar histórico
+18 MET Eventos e indicadores Funil consistente, sanitizado e separado de demonstração
+Para cada pacote, registrar objetivo, arquivos afetados, mudanças de banco, testes, evidências, 
+estratégia de compatibilidade, risco residual e instrução de recuperação. O PR descreve o 
+comportamento final e sua validação. A revisão deve avaliar também os consumidores indiretos da 
+matriz de interferências.
+Decisões adotadas nesta proposta
+Tema Padrão de implementação proposto
+Limite de refeições Até 12 por dia, sem limite nutricional implícito
+Identidade de refeições ID estável; nome e categoria editáveis
+Publicação no dia com 
+consumo Nova revisão inicia no dia seguinte na primeira versão
+Múltiplos profissionais Documentos separados; paciente seleciona a prescrição ativa
+Ingrediente fora do catálogo Entrada livre ou alimento próprio, com incompletude identificada
+Receita sem nutrientes 
+suficientes Rascunho ou conteúdo identificado; fora do ajuste automático
+Anamnese Formulário inicial fixo e versionado; sem anexos no primeiro pacote
+Notas profissionais Separadas de conteúdo compartilhado, com acesso restrito
+NutriChef  •  Plano de implementação  •  25
+Tema Padrão de implementação proposto
+Check-in Periódico e opcional; não vira alerta clínico automático
+Remarcação Pedido não altera a consulta até confirmação
+Disponibilidade Solicitação com aprovação; sem reserva indefinida
+Modelos Copiar conteúdo; não copiar IDs, consumo ou dados do paciente
+Offline Não prometer escrita sincronizada antes de implementar fila e conflitos
+Premium Preservar regras atuais até decisão comercial explícita; autorização no servidor
+Antes de desenvolver, registrar também quem pode acessar registros históricos depois de um 
+vínculo encerrado, por quanto tempo cada tipo de dado é retido e como pedidos de exportação ou 
+exclusão abrangem notas e históricos. São decisões de governança do produto a serem validadas 
+com os responsáveis adequados; este plano não declara conformidade legal automática.
+Funcionalidades básicas de segurança, integridade e preservação do histórico não devem depender 
+de assinatura. A eventual comercialização de novas ferramentas precisa de uma matriz de 
+permissões explícita, incluindo acesso próprio, cortesia e acesso incluído por acompanhamento.
+19 Performance e acompanhamento da liberação
+Evitar degradação com o crescimento
+Refeições e itens devem ser carregados por plano e revisão necessários. A linha do tempo, agenda 
+e check-ins precisam de paginação estável. A lista de pacientes não deve abrir a ficha completa de 
+cada paciente para calcular um contador; usar agregação autorizada e limitada no servidor.
+Preservar a separação atual entre cartões, índice e receita completa. Ao acrescentar ingredientes 
+estruturados, não carregar nutrientes detalhados, instruções e avaliações de todas as receitas na 
+página inicial. Ferramentas que precisam do catálogo completo devem declarar essa necessidade 
+ou consultar candidatos no servidor. Referências R12 e R19.
+Planejar índices a partir das consultas: paciente e vigência de plano; versão, dia e refeição; 
+paciente e data do diário; acompanhamento e período do check-in; profissional e intervalo de 
+consulta; paciente e data do evento. Conferir o plano de execução e o custo das políticas RLS com 
+volume representativo antes da liberação ampla.
+Não guardar o mesmo total calculado em várias tabelas sem definir atualização transacional ou 
+versão da projeção. Divergência entre total da tela, relatório e banco não deve ser resolvida com 
+fórmulas independentes em cada componente.
+Volume e metas de validação
+Criar cenários sintéticos com até 12 blocos por dia, sete dias, vários itens e grupos de alternativas, 
+além de histórico de um ano de diário e eventos. O teste de volume deve rodar em homologação, 
+com carga acordada e limitada. Não fazer teste de carga em produção como parte de uma 
+validação funcional.
+Registrar a linha de base de tempo de carregamento, tempo de gravação, tamanho transferido e 
+quantidade de consultas dos fluxos principais. Como meta inicial de regressão, investigar aumento 
+superior a 20% na mediana ou no percentil 95 sob as mesmas condições; esse limiar é um gatilho 
+proposto, não um resultado já medido ou um SLA contratado.
+NutriChef  •  Plano de implementação  •  26
+Falhas de integridade e autorização têm tolerância zero para liberação. Para indisponibilidade de 
+provedor, o requisito é feedback correto, preservação do rascunho e recuperação sem duplicação. 
+Um timeout curto não pode induzir o usuário a criar várias operações independentes.
+Após liberar uma entrega autorizada
+Observar erros por operação, conflitos, tentativas de retry, filas de envio, rejeições de autorização e 
+divergências de totais. Medir eventos técnicos sem conteúdo pessoal. Definir pessoa responsável e 
+janela de observação antes de ampliar o grupo de usuários.
+Suspender a ampliação se houver exposição entre usuários, perda de dados, duplicação de 
+consumo, prescrição incorreta ou agenda sobreposta. Desativar a nova escrita quando necessário, 
+preservar leitura compatível e corrigir a causa. Não apagar dados novos nem limpar filas inteiras 
+como tentativa genérica de recuperação.
+20 Guia para a pessoa que vai implementar
+Começar pelo contrato do domínio e pelo teste do comportamento esperado. Depois, implementar 
+persistência e autorização, adaptar serviços e, por último, conectar as telas. Uma aparência 
+funcional no navegador não demonstra que RLS, concorrência e migração estão corretos.
+Ao alterar uma entidade, responder sempre: quem é dono; quem pode ler e escrever; como ela 
+muda de estado; como é identificada; o que acontece com retry; como preserva histórico; como 
+entra na exportação; o que ocorre ao encerrar vínculo ou conta; quais consumidores precisam ser 
+atualizados.
+Antes de marcar um pacote como concluído, percorrer um fluxo completo com duas contas de 
+teste: o nutricionista prescreve, o paciente recebe e registra, o nutricionista acompanha e ambos 
+conferem a mesma informação. Repetir os pontos críticos com falha de rede, duas abas e 
+permissões negativas.
+O resultado esperado desta evolução é um NutriChef com planos flexíveis, receitas que aceitam a 
+realidade do profissional e acompanhamento mais organizado, sustentado por dados consistentes. 
+A entrega só está concluída quando o comportamento demonstrado atende aos critérios de aceite 
+e os efeitos sobre os outros módulos foram verificados.
+NutriChef  •  Plano de implementação  •  27
+21 Referências do código consultado
+Todas as referências abaixo apontam para o commit 
+2212d5ef1234c1787664981904e66afa4132159f. As linhas identificam os contratos e consumidores 
+existentes usados na análise. As propostas de novas tabelas e operações deste documento não são 
+apresentadas como código já implementado.
+R01 Refeições fixas e contrato de plano. src/services/care.ts, linhas 31 a 62. Abrir referência no GitHub
+R02 Editor e geração de refeições. src/components/plans/MealPlanEditor.tsx, linhas 59 a 85. Abrir referência no 
+GitHub
+R03 Registro transacional de consumo. src/services/adherence.ts, linhas 21 a 57. Abrir referência no GitHub
+R04 Refeições na tela do paciente. src/components/plans/PlansSection.tsx, linhas 486 a 534. Abrir referência no 
+GitHub
+R05 Refeições no documento impresso. src/components/plans/PlanPrintView.tsx, linhas 109 a 149. Abrir referência 
+no GitHub
+R06 Adesão e agrupamento por refeição. src/lib/adherence.ts, linhas 58 a 94. Abrir referência no GitHub
+R07 Categorias do diário e dados nutricionais. src/store/nutrition-tracking.ts, linhas 7 a 61. Abrir referência no 
+GitHub
+R08 Transação de marcação e vínculo ao diário. supabase/migrations/20261102130000_checks_search_billing.sql, 
+linhas 14 a 69. Abrir referência no GitHub
+R09 Restrição das categorias no diário. supabase/migrations/20261101120000_diary_meals.sql, linhas 1 a 14. Abrir 
+referência no GitHub
+R10 Pipeline de validação do projeto. .github/workflows/ci.yml, linhas 1 a 39. Abrir referência no GitHub
+R11 Alimentos próprios e medidas por 100 g. src/services/foods.ts, linhas 1 a 44. Abrir referência no GitHub
+R12 Separação entre cartão e receita completa. src/services/database.ts, linhas 43 a 72. Abrir referência no 
+GitHub
+R13 Interface de alimentos próprios. src/components/foods/MyFoodsPanel.tsx, linhas 61 a 100. Abrir referência no 
+GitHub
+R14 Perfil de saúde atual. src/store/health-profile.ts, linhas 9 a 34. Abrir referência no GitHub
+R15 Meu dia e primeiros passos. src/components/profile/ClientDashboard.tsx, linhas 92 a 125. Abrir referência no 
+GitHub
+R16 Agenda e exportação para calendário. src/services/appointments.ts, linhas 7 a 110. Abrir referência no 
+GitHub
+R17 Consulta e solicitação pelo chat. src/components/care/Appointments.tsx, linhas 115 a 152. Abrir referência no 
+GitHub
+R18 Modelos e aplicação de alimentos disponíveis. src/services/templates.ts, linhas 7 a 72. Abrir referência no 
+GitHub
+R19 Estado das camadas do catálogo. src/store/recipes.ts, linhas 59 a 114. Abrir referência no GitHub
+R20 Ingredientes textuais e nutrientes das receitas. src/types/recipe.ts, linhas 1 a 34. Abrir referência no GitHub
+R21 Totais e grupos de alternativas. src/lib/plan-items.ts, linhas 1 a 100. Abrir referência no GitHub
+NutriChef  •  Plano de implementação  •  28
+R22 Gerador com quatro tipos e distribuição fixa. src/lib/meal-plan-generator.ts, linhas 1 a 27. Abrir referência no 
+GitHub
+R23 Extração e escala de ingredientes. src/lib/ingredients.ts, linhas 1 a 46. Abrir referência no GitHub
+R24 Exportação e inventário de entidades. src/services/privacy.ts, linhas 13 a 37. Abrir referência no GitHub
+R25 Salvamento transacional atual dos planos. supabase/migrations/20261031120000_data_consistency.sql, linhas 
+277 a 324. Abrir referência no GitHub
+R26 Códigos de refeição nos itens. supabase/migrations/20261021150000_patients_plans_shopping.sql, linhas 224 a 
+235. Abrir referência no GitHub
+R27 Códigos de refeição nas trocas. supabase/migrations/20261022170000_food_swap_requests.sql, linhas 14 a 30. 
+Abrir referência no GitHub
+R28 Códigos de refeição nas marcações. supabase/migrations/20261026120000_meal_plan_checks.sql, linhas 12 a 
+26. Abrir referência no GitHub
+R29 Notificações e encerramento na agenda. supabase/migrations/20261026140000_appointments.sql, linhas 190 a 
+209. Abrir referência no GitHub
+R30 Conversão de massa em nutrientes. src/lib/food-math.ts, linhas 7 a 18. Abrir referência no GitHub
