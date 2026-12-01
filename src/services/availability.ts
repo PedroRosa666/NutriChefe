@@ -31,6 +31,8 @@ export interface MyAvailability {
   settings: AvailabilitySettings | null;
   rules: AvailabilityRule[];
   exceptions: AvailabilityException[];
+  /** Duração que o perfil público mostra (Configurações de consulta). */
+  profileDuration: number | null;
 }
 
 export const browserTimezone = () => {
@@ -55,12 +57,15 @@ export const DEFAULT_SETTINGS: AvailabilitySettings = {
 const hhmm = (t: string) => t.slice(0, 5);
 
 export async function loadMyAvailability(userId: string): Promise<MyAvailability> {
-  const [settings, rules, exceptions] = await Promise.all([
+  const [settings, rules, exceptions, profile] = await Promise.all([
     supabase.from('availability_settings').select('*').eq('nutritionist_id', userId).maybeSingle(),
     supabase.from('availability_rules').select('weekday, start_time, end_time').eq('nutritionist_id', userId).order('weekday').order('start_time'),
     supabase.from('availability_exceptions').select('starts_on, ends_on, note').eq('nutritionist_id', userId).order('starts_on'),
+    supabase.from('profiles').select('consultation_duration').eq('id', userId).maybeSingle(),
   ]);
   for (const r of [settings, rules, exceptions]) if (r.error) throw r.error;
+  // Perfil é só o valor inicial: se falhar, segue com o padrão.
+  const duration = Number(profile.data?.consultation_duration);
   const s = settings.data;
   return {
     settings: s
@@ -77,6 +82,7 @@ export async function loadMyAvailability(userId: string): Promise<MyAvailability
       : null,
     rules: (rules.data ?? []).map((r) => ({ weekday: r.weekday, start_time: hhmm(r.start_time), end_time: hhmm(r.end_time) })),
     exceptions: exceptions.data ?? [],
+    profileDuration: duration >= 15 && duration <= 240 ? duration : null,
   };
 }
 

@@ -94,6 +94,8 @@ export function AvailabilitySettingsCard() {
     loadMyAvailability(user.id)
       .then((data) => {
         if (data.settings) setSettings(data.settings);
+        // Ainda não configurou: começa com a duração que o perfil público já mostra.
+        else if (data.profileDuration) setSettings((s) => ({ ...s, duration_min: data.profileDuration! }));
         setWasAccepting(data.settings?.accepting_requests ?? false);
         setRules(data.rules);
         setExceptions(data.exceptions);
@@ -199,13 +201,24 @@ export function AvailabilitySettingsCard() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="space-y-1">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{b.duration}</span>
-              <select value={settings.duration_min} onChange={(e) => set('duration_min', Number(e.target.value))} className={inputClass}>
-                {DURATIONS.map((n) => (
-                  <option key={n} value={n}>
-                    {t.appointments.minutes.replace('{n}', String(n))}
-                  </option>
-                ))}
+              <select
+                value={settings.duration_min}
+                onChange={(e) => set('duration_min', Number(e.target.value))}
+                aria-describedby="availability-duration-hint"
+                className={inputClass}
+              >
+                {/* Duração vinda do perfil fora da lista (ex.: 75 min) continua escolhível. */}
+                {[...new Set([...DURATIONS, settings.duration_min])]
+                  .sort((x, y) => x - y)
+                  .map((n) => (
+                    <option key={n} value={n}>
+                      {t.appointments.minutes.replace('{n}', String(n))}
+                    </option>
+                  ))}
               </select>
+              <span id="availability-duration-hint" className="block text-xs text-slate-500 dark:text-slate-400">
+                {b.durationHint}
+              </span>
             </label>
             <label className="space-y-1">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">{b.buffer}</span>

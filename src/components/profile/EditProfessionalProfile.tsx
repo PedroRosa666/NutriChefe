@@ -359,8 +359,13 @@ export function EditProfessionalProfile() {
                 step="15"
                 value={formData.consultation_duration}
                 onChange={(e) => handleFieldChange('consultation_duration', parseInt(e.target.value) || 60)}
+                aria-describedby={`${fid}-7-hint`}
                 className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500"
               />
+              {/* Duas durações: esta é a do perfil público; a dos pedidos fica em Horários de atendimento. */}
+              <p id={`${fid}-7-hint`} className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                {t.nutritionists.editProfile.fields.consultationDurationHint}
+              </p>
             </div>
           </div>
 

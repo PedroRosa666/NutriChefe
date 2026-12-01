@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlarmClock, ArrowLeftRight, BadgeCheck, Bell, CalendarClock, CalendarRange, CalendarX, ClipboardCheck, ClipboardList, Contact, Megaphone, MessageCircle, NotebookPen, Target, UserMinus, UserPlus, X, ListChecks } from 'lucide-react';
@@ -61,6 +61,8 @@ export function NotificationBell({ floating = false }: NotificationBellProps) {
   const user = useAuthStore((s) => s.user);
   const language = useSettingsStore((s) => s.language);
   const t = useTranslation();
+  // Há mais de um sino na página (topo e flutuante): id próprio para o painel.
+  const panelId = useId();
   const navigate = useNavigate();
   const { items, markAllRead, markRead, remove } = useNotificationsStore();
   const [open, setOpen] = useState(false);
@@ -104,6 +106,7 @@ export function NotificationBell({ floating = false }: NotificationBellProps) {
         )}
         aria-label={unread ? `${t.notifications.open} (${unread})` : t.notifications.open}
         aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
       >
         <Bell className="h-5 w-5" />
         {unread > 0 && (
@@ -120,6 +123,10 @@ export function NotificationBell({ floating = false }: NotificationBellProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.15 }}
+            // Painel não modal: o leitor de tela anuncia o que abriu ("Avisos").
+            role="dialog"
+            aria-label={t.notifications.title}
+            id={panelId}
             className="fixed inset-x-3 top-16 z-50 flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-2 md:w-96 dark:border-slate-700 dark:bg-slate-900"
           >
             <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">

@@ -310,9 +310,10 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       )}
 
       {/* Atalhos da ficha: o que o nutricionista faz com mais frequência fica a um toque.
-          No celular as 8 cabem na tela (ícone sobre o nome), sem esconder a aba com aviso. */}
+          Até telas largas, 2 linhas de 4 (no celular, ícone sobre o nome): o nome cabe inteiro e nenhuma aba com aviso fica
+          escondida (com 8 numa linha os nomes eram cortados). */}
       <div>
-        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-8 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 sm:inline-flex sm:min-w-max">
+        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-4 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 lg:inline-flex lg:min-w-max">
           {DETAIL_TABS.map((key) => {
             const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, history: NotebookPen, checkins: ListChecks, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
             const count = key === 'plan' ? pendingSwaps : key === 'messages' ? unread : key === 'checkins' ? checkinsToReview : 0;
@@ -328,7 +329,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
                 )}
               >
                 <Icon className="h-4 w-4" />
-                <span className="max-w-full truncate">{t.care.detailTabs[key]}</span>
+                <span className="max-w-full truncate px-0.5">{t.care.detailTabs[key]}</span>
                 {count > 0 && (
                   <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-rose-600 px-1 text-center text-[11px] font-bold leading-[18px] text-white sm:static">
                     <span aria-hidden="true">{count > 9 ? '9+' : count}</span>
