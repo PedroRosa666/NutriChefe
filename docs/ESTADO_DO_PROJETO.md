@@ -174,6 +174,8 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Serviço novo no navegador (script, fonte, API de outro domínio): incluir no CSP de
   `worker/security-headers.ts` (fonte única: Worker, `_headers` do build e preview). Depois do push,
   rodar `npm run test:e2e:prod`: o que a Cloudflare injeta (Web Analytics) só existe no site no ar.
+  A rodada local e a do site reaproveitam a mesma demonstração por 45 min (`e2e/global-setup.ts` troca a origem da
+  sessão): o site limita demonstrações por endereço e várias rodadas seguidas esgotavam o limite.
 - Regra de senha: só em `src/lib/password.ts` (as frases em `src/lib/i18n` citam o número).
 - Anamnese (decisão de 01/12): grátis; aparece ao aceitar o convite; quando o vínculo termina o nutricionista
   perde o acesso às respostas e o paciente continua com elas. Rascunho nunca chega ao nutricionista.

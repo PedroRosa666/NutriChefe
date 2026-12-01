@@ -13,7 +13,9 @@ test.describe('anamnese', () => {
     await expect(patient.page.getByText('Alterações não salvas')).toBeVisible();
     await patient.page.getByRole('button', { name: /Enviar (ao nutricionista|atualização)/ }).click();
     await expect(toast(patient.page).filter({ hasText: 'Anamnese enviada' })).toBeVisible();
-    await expect(patient.page.getByText('Enviada', { exact: true }).first()).toBeVisible();
+    // Primeiro envio: "Enviada"; reenvio de uma anamnese já revisada (mesma demonstração em outra rodada):
+    // "Atualizada depois da revisão".
+    await expect(patient.page.getByText(/^(Enviada|Atualizada depois da revisão)$/).first()).toBeVisible();
     expect(patient.errors).toEqual([]);
     await patient.context.close();
 

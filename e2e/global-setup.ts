@@ -12,7 +12,15 @@ export default async function globalSetup(config: FullConfig) {
   // Sessões da última rodada com menos de 45 min: reaproveita (a demonstração ainda vale) e não gasta
   // outra do limite. E2E_NOVA_DEMO=1 força uma demonstração nova.
   const fresh = (file: string) => fs.existsSync(file) && Date.now() - fs.statSync(file).mtimeMs < 45 * 60_000;
-  if (!process.env.E2E_NOVA_DEMO && fresh(NUTRI_STATE) && fresh(PATIENT_STATE) && sameSite(NUTRI_STATE, baseURL)) return;
+  if (!process.env.E2E_NOVA_DEMO && fresh(NUTRI_STATE) && fresh(PATIENT_STATE)) {
+    if (sameSite(NUTRI_STATE, baseURL)) return;
+    // Rodada local logo antes da rodada no site (ou o contrário): a sessão do Supabase vale nos dois
+    // endereços. Só troca a origem guardada, sem abrir outra demonstração do limite.
+    if (baseURL) {
+      for (const file of [NUTRI_STATE, PATIENT_STATE]) moveOrigin(file, new URL(baseURL).origin);
+      return;
+    }
+  }
   const browser = await chromium.launch({ channel: 'msedge', headless: true });
   const context = await browser.newContext({ baseURL, locale: 'pt-BR' });
   const page = await context.newPage();
@@ -38,6 +46,15 @@ export default async function globalSetup(config: FullConfig) {
 }
 
 /** As sessões guardadas são do mesmo site (local e publicado guardam o login em origens diferentes). */
+/** Mesma sessão em outro endereço (local ou site): reescreve a origem do armazenamento salvo. */
+function moveOrigin(file: string, origin: string) {
+  const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  state.origins = (state.origins ?? []).map((o: { origin: string }) => ({ ...o, origin }));
+  // Os cookies do Cloudflare são do outro domínio: ficam de fora.
+  state.cookies = [];
+  fs.writeFileSync(file, JSON.stringify(state));
+}
+
 function sameSite(file: string, baseURL: string | undefined) {
   const origins: { origin: string }[] = JSON.parse(fs.readFileSync(file, 'utf8')).origins ?? [];
   return !!baseURL && origins.some((o) => baseURL.startsWith(o.origin));
