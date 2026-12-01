@@ -14,6 +14,187 @@ export type Database = {
   }
   public: {
     Tables: {
+      appointment_requests: {
+        Row: {
+          appointment_id: string | null
+          client_id: string
+          created_at: string
+          duration_min: number
+          id: string
+          note: string
+          nutritionist_id: string
+          resolution: string | null
+          resolved_at: string | null
+          revision: number
+          starts_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          appointment_id?: string | null
+          client_id: string
+          created_at?: string
+          duration_min: number
+          id?: string
+          note?: string
+          nutritionist_id: string
+          resolution?: string | null
+          resolved_at?: string | null
+          revision?: number
+          starts_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string | null
+          client_id?: string
+          created_at?: string
+          duration_min?: number
+          id?: string
+          note?: string
+          nutritionist_id?: string
+          resolution?: string | null
+          resolved_at?: string | null
+          revision?: number
+          starts_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointment_requests_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "appointment_requests_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      availability_settings: {
+        Row: {
+          accepting_requests: boolean
+          buffer_min: number
+          duration_min: number
+          horizon_days: number
+          location: string
+          min_notice_hours: number
+          mode: string
+          nutritionist_id: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          accepting_requests?: boolean
+          buffer_min?: number
+          duration_min?: number
+          horizon_days?: number
+          location?: string
+          min_notice_hours?: number
+          mode?: string
+          nutritionist_id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          accepting_requests?: boolean
+          buffer_min?: number
+          duration_min?: number
+          horizon_days?: number
+          location?: string
+          min_notice_hours?: number
+          mode?: string
+          nutritionist_id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_settings_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      availability_rules: {
+        Row: {
+          end_time: string
+          id: string
+          nutritionist_id: string
+          start_time: string
+          weekday: number
+        }
+        Insert: {
+          end_time: string
+          id?: string
+          nutritionist_id: string
+          start_time: string
+          weekday: number
+        }
+        Update: {
+          end_time?: string
+          id?: string
+          nutritionist_id?: string
+          start_time?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_rules_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      availability_exceptions: {
+        Row: {
+          ends_on: string
+          id: string
+          note: string
+          nutritionist_id: string
+          starts_on: string
+        }
+        Insert: {
+          ends_on: string
+          id?: string
+          note?: string
+          nutritionist_id: string
+          starts_on: string
+        }
+        Update: {
+          ends_on?: string
+          id?: string
+          note?: string
+          nutritionist_id?: string
+          starts_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "availability_exceptions_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reschedule_requests: {
         Row: {
           appointment_id: string
@@ -921,6 +1102,9 @@ export type Database = {
       }
       appointments: {
         Row: {
+          buffer_min: number
+          revision: number
+          timezone: string
           canceled_by: string | null
           client_id: string
           created_at: string
@@ -937,6 +1121,9 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          buffer_min?: number
+          revision?: number
+          timezone?: string
           canceled_by?: string | null
           client_id: string
           created_at?: string
@@ -953,6 +1140,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          buffer_min?: number
+          revision?: number
+          timezone?: string
           canceled_by?: string | null
           client_id?: string
           created_at?: string
@@ -2967,6 +3157,15 @@ export type Database = {
       }
     }
     Functions: {
+      available_slots: { Args: { p_nutritionist: string }; Returns: string[] }
+      booking_options: {
+        Args: never
+        Returns: { nutritionist_id: string; full_name: string; duration_min: number; mode: string; timezone: string }[]
+      }
+      request_appointment: { Args: { p_nutritionist: string; p_starts_at: string; p_note: string }; Returns: string }
+      answer_appointment_request: { Args: { p_request: string; p_action: string; p_expected_revision: number }; Returns: Json }
+      withdraw_appointment_request: { Args: { p_request: string; p_expected_revision: number }; Returns: undefined }
+      save_availability: { Args: { p_settings: Json; p_rules: Json; p_exceptions: Json }; Returns: undefined }
       answer_reschedule: { Args: { p_action: string; p_expected_revision: number; p_request: string; p_starts_at: string | null }; Returns: Json }
       request_reschedule: { Args: { p_appointment: string; p_note: string; p_preferred: string[]; p_reason: string | null }; Returns: string }
       respond_reschedule: { Args: { p_action: string; p_expected_revision: number; p_request: string }; Returns: Json }

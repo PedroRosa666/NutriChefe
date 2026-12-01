@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 05/12/2026 (AGEN A e check-ins na fila publicados, migrations `20261204120000` e `20261205120000` aplicadas, job `reschedule-expiry` no pg_cron; 04/12: DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 06/12/2026 (AGEN B publicada: migration `20261206120000` aplicada, job `appointment-request-expiry` no pg_cron, `send-push` v19; 05/12: AGEN A e check-ins na fila publicados, migrations `20261204120000` e `20261205120000` aplicadas, job `reschedule-expiry` no pg_cron; 04/12: DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -56,7 +56,7 @@ que precisam de atenção; lista de pacientes ordenada por necessidade, nome ou 
 com os mesmos selos do topo da ficha (alergias, mensagens, trocas, calorias acima ou abaixo da meta); ficha com gráfico de 7 dias
 clicável; planos (à mão, modelo, gerador automático, IA Premium) com versões publicadas e histórico;
 blocos de refeição próprios; receitas com rendimento e nutrição calculada pelos ingredientes;
-alimentos próprios; perfil profissional público. Grátis: até 5 pacientes ativos.
+alimentos próprios; perfil profissional público; horários de atendimento (Premium) com pedidos de consulta dos pacientes. Grátis: até 5 pacientes ativos.
 
 **Gerador de plano (sem IA):** mira todas as metas (kcal, proteína, carboidrato, gordura, fibra);
 completa com até 4 acompanhamentos TACO por dia com regras de "cara de prato" (`src/lib/plan-sides.ts`)
@@ -90,6 +90,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 06/12 | AGEN B + migration + `send-push` | **AGEN B (horários de atendimento e pedido de consulta, Premium Nutricionista)**: em Perfil → Profissional o nutricionista liga os pedidos, escolhe duração, intervalo entre consultas, antecedência mínima, até quantos dias à frente, formato/local, janelas por dia da semana (no fuso dele) e datas bloqueadas (motivo só dele); `available_slots()` devolve só instantes livres (nunca quem ocupou). O paciente pede no Meu dia ("Pedir consulta com…"): o pedido não reserva o horário, 1 aberto por paciente e nutricionista, "Desistir do pedido"; o nutricionista aceita (a consulta nasce na mesma transação, com o formato e o local da configuração) ou recusa, no Painel e na ficha. O banco impede consultas sobrepostas (restrição de exclusão com `btree_gist`: nutricionista com duração + intervalo, paciente com a duração, também entre nutricionistas diferentes) em todos os caminhos (agendar à mão, aceitar remarcação, aceitar pedido); conflito = erro `slot_taken`, recuperável. Consultas ganharam `buffer_min`, `timezone` e `revision` (o .ics usa como SEQUENCE, com o mesmo UID, e marca cancelada). Pedido expira quando o horário passa (job `appointment-request-expiry`, 10 min) e fecha no fim do vínculo. Avisos `appointment_requested`/`appointment_request_answered`. E2E `e2e/agendamento.e2e.ts`. Migration `20261206120000` |
 | 05/12 | AGEN A + migrations + `send-push` | **AGEN A (pedido de remarcação)**: o paciente pede pela consulta (motivo opcional, até 3 horários, observação); a consulta original vale até o aceite; o nutricionista aceita um horário pedido (consulta e pedido mudam juntos), recusa ou propõe outro, e a proposta só vale com a confirmação do paciente (aparece também nas próximas ações do Meu dia); 1 pedido aberto por consulta; consulta cancelada ou remarcada por outro caminho, fim do vínculo e horário passado encerram o pedido com o motivo na tela; job `reschedule-expiry` a cada 10 min. Avisos `reschedule_requested`/`reschedule_answered`. O link "Conversar" continua. Migration `20261205120000` |
 | 05/12 | AGEN A + migrations + `send-push` | Fila "Precisa de atenção", lista de pacientes e topo da ficha contam check-ins enviados e não revisados (selo violeta, leva à aba Check-in). Migration `20261204120000` (acrescenta `checkins_to_review` a `patients_attention` e `patients_overview`) |
 | 04/12 | DIA | **DIA (próximas ações no Meu dia)**: lista curta "Próximas ações" (`src/lib/next-actions.ts`, função pura testada; fontes em `src/hooks/useNextActions.ts`): check-in com prazo, anamnese pendente, plano novo e orientação não vistos (o aviso não lido é a marca; abrir marca como lido), perfil de saúde incompleto (diz o que falta), sem nutricionista, refeição do plano com horário que já passou e sem marcação (abre o bloco certo: `/perfil?tab=plan&refeicao=<id>`), primeira refeição e diário vazio depois das 11h. Cada fonte falha sozinha e aparece como "não foi possível verificar", nunca como "nada pendente"; recarrega ao voltar para a aba e quando chega aviso; configuração e rotina têm "Agora não". Substitui no Meu dia do paciente os Primeiros passos, o cartão de check-in, o lembrete do diário e o cartão de perfil incompleto. Link antigo de check-in mostra aviso informativo. Sem migration |
@@ -135,10 +136,10 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); CHECK publicada em 03/12 (`e2e/checkin.e2e.ts`); DIA publicada em 04/12 (`e2e/meu-dia.e2e.ts`); AGEN A publicada em 05/12 (`e2e/remarcacao.e2e.ts`); próximas
-    AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
+11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); CHECK publicada em 03/12 (`e2e/checkin.e2e.ts`); DIA publicada em 04/12 (`e2e/meu-dia.e2e.ts`); AGEN A publicada em 05/12 (`e2e/remarcacao.e2e.ts`); AGEN B publicada em 06/12
+    (`e2e/agendamento.e2e.ts`); próximas MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
     `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
-    não existem check-ins periódicos, disponibilidade nem variantes de modelo.
+    não existem variantes de modelo.
 12. Planejar mais recursos Premium para o nutricionista (a página Premium ainda fala com o paciente).
 13. Gerador: com as receitas de 12/11, a simulação antiga (meta de proteína moderada) dá ~88% para o
     vegano, ~89% para o vegetariano e ~101% para o onívoro. Com meta alta (120 g em 2000 kcal) o vegano
@@ -186,6 +187,9 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
   programação para de abrir períodos, nada some); prazo = fim do período + 1 dia (data no fuso `America/Sao_Paulo`;
   o app não guarda fuso do paciente); lembrete: 1 aviso ao abrir e 1 no último dia, a partir das 9h; aviso e push nunca
   levam texto das respostas nem da orientação. A fila "Precisa de atenção" conta os check-ins enviados e não revisados (decisão de 04/12).
+- Agenda (AGEN B, 06/12): pedido de consulta não reserva o horário (o nutricionista aprova); 1 pedido aberto por
+  paciente e nutricionista; pedidos não entram na fila "Precisa de atenção"; padrões 60 min, sem intervalo,
+  24 h de antecedência, 30 dias à frente. Sobreposição de consultas é regra do banco (erro `slot_taken`).
 - Tirar a aprovação de um CRN encerra os vínculos e não tem volta automática (decisão de 11/11: encerrar,
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do

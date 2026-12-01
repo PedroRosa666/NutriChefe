@@ -16,7 +16,10 @@ import {
   type AppointmentMode,
 } from '../../services/appointments';
 import { cn } from '../../lib/utils';
+import { errorCode } from '../../lib/app-errors';
 import { RescheduleBox } from './Reschedule';
+import { AppointmentRequestsPanel } from './Booking';
+import { browserTimezone } from '../../services/availability';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -99,6 +102,13 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{s.statusPast}</span>
         ) : null}
       </div>
+      {a.timezone && a.timezone !== browserTimezone() && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {s.otherZone
+            .replace('{zone}', a.timezone.split('/').pop()?.replace(/_/g, ' ') ?? a.timezone)
+            .replace('{time}', start.toLocaleString(locale, { timeZone: a.timezone, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }))}
+        </p>
+      )}
       <p className="flex items-start gap-1.5 text-slate-600 dark:text-slate-300">
         {a.mode === 'online' ? <Video className="mt-0.5 h-4 w-4 flex-shrink-0" /> : <MapPin className="mt-0.5 h-4 w-4 flex-shrink-0" />}
         <span className="min-w-0 break-words">
@@ -121,7 +131,11 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
         <div className="flex flex-wrap gap-1.5 pt-1">
           <button
             type="button"
-            onClick={() => downloadIcs(a, s.icsTitle.replace('{name}', otherName ?? ''))}
+            onClick={() => {
+              downloadIcs(a, s.icsTitle.replace('{name}', otherName ?? ''));
+              // O arquivo não acompanha mudanças: remarcou, precisa baixar de novo.
+              showToast(s.icsHint, 'info');
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <CalendarPlus className="h-3.5 w-3.5" />
@@ -203,8 +217,12 @@ function AppointmentForm({ clientId, editing, onDone, onCancel }: FormProps) {
       showToast(editing ? s.rescheduled : s.scheduled, 'success');
       onDone();
     } catch (error) {
-      console.error('Error saving appointment:', error);
-      showToast(s.error, 'error');
+      if (errorCode(error) === 'slot_taken') {
+        showToast(t.appErrors.slot_taken, 'warning');
+      } else {
+        console.error('Error saving appointment:', error);
+        showToast(s.error, 'error');
+      }
     } finally {
       setSaving(false);
     }
@@ -333,6 +351,8 @@ export function AppointmentsSection({ clientId }: { clientId: string }) {
         />
       )}
 
+      <AppointmentRequestsPanel clientId={clientId} onChanged={load} />
+
       {list === null ? (
         <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
       ) : !list.length ? (
@@ -376,12 +396,16 @@ export function UpcomingAppointments() {
   if (!user || list === null) return null;
   const isNutritionist = user.type === 'Nutritionist';
   // Sem consultas: uma linha só, dizendo onde elas aparecem (o painel já tem bastante coisa).
+  const requests = isNutritionist ? <AppointmentRequestsPanel onChanged={load} /> : null;
   if (!list.length) {
     return (
+      <div className="space-y-3">
+        {requests}
       <p className="flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
         <CalendarClock className="h-4 w-4 flex-shrink-0 text-slate-400" />
         {isNutritionist ? s.emptyNutritionist : s.emptyClient}
       </p>
+      </div>
     );
   }
 
@@ -391,6 +415,7 @@ export function UpcomingAppointments() {
         <CalendarClock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
         {s.upcomingTitle}
       </h3>
+      {requests}
       <ul className="space-y-2">
         {list.map((a) => (
           <AppointmentRow key={a.id} a={a} otherName={isNutritionist ? a.clientName : a.nutritionistName} onChanged={load} linked />

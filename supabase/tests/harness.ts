@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PGlite, type Transaction } from '@electric-sql/pglite';
+import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist';
 
 const MIGRATIONS = [
   '20261021150000_patients_plans_shopping.sql',
@@ -51,6 +52,7 @@ const MIGRATIONS = [
   '20261203120000_checkins.sql',
   '20261204120000_attention_checkins.sql',
   '20261205120000_reschedule_requests.sql',
+  '20261206120000_availability.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
@@ -70,6 +72,9 @@ const BASE = `
   GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated;
 
   CREATE PUBLICATION supabase_realtime;
+
+  -- Como no Supabase: extensões ficam no schema extensions.
+  CREATE SCHEMA extensions;
 
   -- pg_net de mentira: só anota as chamadas HTTP que o banco faria.
   CREATE SCHEMA net;
@@ -173,7 +178,8 @@ export async function applyMigration(db: PGlite, file: string) {
  * antigo e testar a conversão aplicando-a depois com applyMigration).
  */
 export async function createTestDb(options: { until?: string } = {}): Promise<PGlite> {
-  const db = new PGlite();
+  // btree_gist: restrição de exclusão das consultas (AGEN B).
+  const db = new PGlite({ extensions: { btree_gist } });
   await db.exec(BASE);
   for (const file of MIGRATIONS) {
     if (file === options.until) break;

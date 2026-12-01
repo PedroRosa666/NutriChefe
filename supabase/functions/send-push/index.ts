@@ -27,6 +27,7 @@ type Data = {
   from_nutritionist?: boolean;
   starts_at?: string;
   rescheduled?: boolean;
+  from_request?: boolean;
   crn?: string;
   approved?: boolean;
   reason?: string;
@@ -77,8 +78,10 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
       };
     case "appointment_scheduled":
       return {
-        title: d.rescheduled ? "Consulta remarcada" : "Consulta marcada",
-        body: d.rescheduled ? `${name} remarcou sua consulta para ${when(d.starts_at)}` : `${name} marcou uma consulta: ${when(d.starts_at)}`,
+        title: d.from_request ? "Consulta confirmada" : d.rescheduled ? "Consulta remarcada" : "Consulta marcada",
+        body: d.from_request
+          ? `${name} confirmou sua consulta: ${when(d.starts_at)}`
+          : d.rescheduled ? `${name} remarcou sua consulta para ${when(d.starts_at)}` : `${name} marcou uma consulta: ${when(d.starts_at)}`,
         url: appointmentUrl,
       };
     case "appointment_canceled":
@@ -125,6 +128,10 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
         body: d.guidance ? `${name} revisou seu check-in e deixou uma orientação` : `${name} revisou seu check-in`,
         url: "/checkin",
       };
+    case "appointment_requested":
+      return { title: "Pedido de consulta", body: `${name} pediu uma consulta: ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
+    case "appointment_request_answered":
+      return { title: "Pedido de consulta recusado", body: `${name} não pôde aceitar a consulta de ${when(d.starts_at)}. Escolha outro horário.`, url: "/perfil#pedir-consulta" };
     case "reschedule_requested":
       return { title: "Pedido de remarcação", body: `${name} pediu para remarcar a consulta de ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
     case "reschedule_answered":

@@ -26,7 +26,9 @@ export type NotificationKind =
   | 'checkin_submitted'
   | 'checkin_reviewed'
   | 'reschedule_requested'
-  | 'reschedule_answered';
+  | 'reschedule_answered'
+  | 'appointment_requested'
+  | 'appointment_request_answered';
 
 export interface AppNotification {
   id: string;
@@ -44,6 +46,8 @@ export interface AppNotification {
     from_nutritionist?: boolean;
     starts_at?: string;
     rescheduled?: boolean;
+    /** Consulta nascida de um pedido do paciente (AGEN B). */
+    from_request?: boolean;
     crn?: string;
     approved?: boolean;
     reason?: string;
@@ -131,6 +135,10 @@ export function notificationTarget(n: AppNotification): string {
     case 'checkin_reminder':
     case 'checkin_reviewed':
       return n.ref_id ? `/checkin?id=${n.ref_id}` : '/checkin';
+    case 'appointment_requested':
+      return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments` : '/perfil';
+    case 'appointment_request_answered':
+      return '/perfil#pedir-consulta';
     case 'reschedule_requested':
       return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments` : '/perfil?tab=patients';
     case 'reschedule_answered':

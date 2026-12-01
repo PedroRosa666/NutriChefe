@@ -78,6 +78,8 @@ export function RescheduleBox({
         onChanged();
       } else if (code === 'validation_failed') {
         showToast(r.invalid, 'warning');
+      } else if (code === 'slot_taken') {
+        showToast(t.appErrors.slot_taken, 'warning');
       } else {
         console.error('Reschedule failed:', error);
         showToast(t.appointments.error, 'error');

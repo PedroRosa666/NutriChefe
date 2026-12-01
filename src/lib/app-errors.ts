@@ -17,6 +17,7 @@ const APP_ERROR_CODES = [
   'invalid_yield',
   'demo_readonly',
   'crn_not_verified',
+  'slot_taken',
 ] as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number] | 'unknown';
@@ -38,6 +39,8 @@ export function errorCode(error: unknown): AppErrorCode {
       return 'validation_failed';
     case '40001':
       return 'version_conflict';
+    case '23P01':
+      return 'slot_taken';
   }
   if (e.status === 401) return 'not_authenticated';
   if (NETWORK.test(message) || NETWORK.test(String(e.name ?? '')) || (typeof e.status === 'number' && e.status >= 500)) {

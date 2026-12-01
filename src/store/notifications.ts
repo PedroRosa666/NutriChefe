@@ -139,7 +139,12 @@ export function notificationText(n: AppNotification, t: Translations): string {
       case 'message':
         return s.message;
       case 'appointment_scheduled':
+        if (n.data.from_request) return s.appointmentRequestAccepted;
         return n.data.rescheduled ? s.appointmentRescheduled : s.appointmentScheduled;
+      case 'appointment_requested':
+        return s.appointmentRequested;
+      case 'appointment_request_answered':
+        return s.appointmentRequestDeclined;
       case 'appointment_canceled':
         return s.appointmentCanceled;
       case 'appointment_reminder':

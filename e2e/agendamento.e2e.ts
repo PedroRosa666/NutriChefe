@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { openAs, toast } from './helpers';
+
+// AGEN B: nutricionista configura horários; paciente pede um horário livre; nutricionista aceita e a
+// consulta aparece para o paciente. Roda de novo na mesma demonstração (só completa o que falta).
+test.describe('agendamento', () => {
+  test('horários de atendimento; paciente pede; nutricionista aceita (AGEN B)', async ({ browser }) => {
+    const nutri = await openAs(browser, 'nutri');
+    await nutri.page.goto('/perfil?tab=professional');
+    const settings = nutri.page.locator('#horarios-atendimento');
+    await expect(settings.getByRole('heading', { name: 'Horários de atendimento' })).toBeVisible();
+
+    const accepting = settings.getByRole('checkbox', { name: /Receber pedidos de consulta/ });
+    if (!(await accepting.isChecked())) await accepting.check();
+    // Dias sem atendimento ganham 09:00–12:00.
+    for (let i = 0; i < 7 && (await settings.getByText('Sem atendimento').count()) > 0; i++) {
+      const row = settings.getByText('Sem atendimento').first().locator('xpath=ancestor::li[1]');
+      await row.getByRole('button', { name: /Adicionar horário/ }).click();
+    }
+    await settings.getByRole('button', { name: 'Salvar horários' }).click();
+    await expect(toast(nutri.page).filter({ hasText: 'Horários salvos' })).toBeVisible();
+    await expect(settings.getByText(/horários livres para pedir agora/)).toBeVisible();
+    expect(nutri.errors).toEqual([]);
+
+    // Paciente: pede o primeiro horário livre. Pedido aberto de uma rodada anterior: desiste antes.
+    const patient = await openAs(browser, 'patient', { width: 390, height: 844 });
+    await patient.page.goto('/perfil');
+    const card = patient.page.locator('#pedir-consulta');
+    await expect(card).toBeVisible();
+    const withdraw = card.getByRole('button', { name: 'Desistir do pedido' });
+    if (await withdraw.isVisible()) {
+      await withdraw.click();
+      await patient.page.locator('[role=alertdialog]').getByRole('button', { name: 'Confirmar' }).click();
+      await expect(toast(patient.page).filter({ hasText: 'Pedido cancelado' })).toBeVisible();
+    }
+    await card.getByRole('button', { name: /Pedir consulta com/ }).click();
+    const firstTime = card.getByRole('group', { name: 'Horário' }).getByRole('button').first();
+    await firstTime.click();
+    await expect(firstTime).toHaveAttribute('aria-pressed', 'true');
+    await card.getByLabel('Observação (opcional)').fill('Teste automático');
+    await card.getByRole('button', { name: 'Enviar pedido' }).click();
+    await expect(toast(patient.page).filter({ hasText: 'Pedido enviado' })).toBeVisible();
+    await expect(card.getByText(/Aguardando .* aceitar/)).toBeVisible();
+    await expect(card.getByText('O horário ainda não está reservado.')).toBeVisible();
+
+    // Nutricionista: o pedido aparece no Painel; aceitar cria a consulta.
+    await nutri.page.goto('/perfil');
+    const requests = nutri.page.getByRole('region', { name: /Pedidos de consulta/ });
+    await expect(requests).toBeVisible();
+    await requests.getByText('Teste automático').first().locator('xpath=ancestor::li[1]').getByRole('button', { name: 'Aceitar' }).click();
+    await expect(toast(nutri.page).filter({ hasText: 'Consulta marcada' })).toBeVisible();
+    expect(nutri.errors).toEqual([]);
+    await nutri.context.close();
+
+    // Paciente: o pedido some e a consulta aparece nas próximas consultas.
+    await patient.page.reload();
+    await expect(patient.page.locator('#proximas-consultas')).toBeVisible();
+    await expect(card.getByText(/Aguardando .* aceitar/)).toHaveCount(0);
+    expect(patient.errors).toEqual([]);
+    await patient.context.close();
+  });
+});

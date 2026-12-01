@@ -16,6 +16,10 @@ export interface Appointment {
   notes: string;
   status: 'scheduled' | 'canceled';
   canceled_by: string | null;
+  /** Sobe a cada mudança de horário, duração, formato, local ou estado (SEQUENCE do .ics). */
+  revision: number;
+  /** Fuso em que a consulta foi combinada (o do nutricionista). */
+  timezone: string;
   nutritionistName: string;
   clientName: string;
   /** Último pedido de remarcação (aberto ou resolvido há pouco); undefined se não carregou. */
@@ -23,7 +27,7 @@ export interface Appointment {
 }
 
 const COLUMNS =
-  'id, nutritionist_id, client_id, starts_at, duration_min, mode, location, notes, status, canceled_by, ' +
+  'id, nutritionist_id, client_id, starts_at, duration_min, mode, location, notes, status, canceled_by, revision, timezone, ' +
   'nutritionist:profiles!appointments_nutritionist_id_fkey(full_name), client:profiles!appointments_client_id_fkey(full_name)';
 
 type Named = { full_name: string | null } | { full_name: string | null }[] | null;
@@ -88,21 +92,29 @@ export async function cancelAppointment(id: string): Promise<void> {
 const icsDate = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const icsText = (s: string) => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
 
-/** Baixa um arquivo .ics para a pessoa pôr a consulta na agenda do celular/computador. */
-export function downloadIcs(a: Appointment, title: string): void {
+/**
+ * Conteúdo do .ics. UID fixo por consulta e SEQUENCE pela revisão: baixar de novo depois de uma
+ * remarcação atualiza o mesmo evento na agenda em vez de criar outro. Horários em UTC (Z): o mesmo
+ * instante em qualquer fuso.
+ */
+export function buildIcs(a: Pick<Appointment, 'id' | 'starts_at' | 'duration_min' | 'location' | 'notes' | 'status' | 'revision'>, title: string, now = new Date()): string {
   const start = new Date(a.starts_at);
   const end = new Date(start.getTime() + a.duration_min * 60000);
-  const lines = [
+  return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//NutriChef//Agenda//PT',
+    'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${a.id}@nutrichef`,
-    `DTSTAMP:${icsDate(new Date())}`,
+    `SEQUENCE:${Math.max(0, (a.revision ?? 1) - 1)}`,
+    `DTSTAMP:${icsDate(now)}`,
     `DTSTART:${icsDate(start)}`,
     `DTEND:${icsDate(end)}`,
     `SUMMARY:${icsText(title)}`,
+    a.status === 'canceled' ? 'STATUS:CANCELLED' : 'STATUS:CONFIRMED',
     a.location ? `LOCATION:${icsText(a.location)}` : '',
+    // Observações que o paciente já vê na consulta (o app não tem nota interna aqui).
     a.notes ? `DESCRIPTION:${icsText(a.notes)}` : '',
     'BEGIN:VALARM',
     'TRIGGER:-PT1H',
@@ -111,8 +123,14 @@ export function downloadIcs(a: Appointment, title: string): void {
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
-  ].filter(Boolean);
-  const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar' });
+  ]
+    .filter(Boolean)
+    .join('\r\n');
+}
+
+/** Baixa um arquivo .ics para a pessoa pôr a consulta na agenda do celular/computador. */
+export function downloadIcs(a: Appointment, title: string): void {
+  const blob = new Blob([buildIcs(a, title)], { type: 'text/calendar' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

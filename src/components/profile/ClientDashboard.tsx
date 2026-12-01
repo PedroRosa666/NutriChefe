@@ -16,6 +16,7 @@ import { firstNameOf } from '../../lib/format';
 import { MyNutritionistCard } from '../care/MyNutritionistCard';
 import { WeeklyReport } from './WeeklyReport';
 import { UpcomingAppointments } from '../care/Appointments';
+import { BookAppointment } from '../care/Booking';
 import { ProgressPanel } from './ProgressPanel';
 import { SelfReportCard } from './SelfReportCard';
 import { NextActions } from './NextActions';
@@ -96,6 +97,9 @@ export function ClientDashboard() {
       <MyNutritionistCard />
 
       <UpcomingAppointments />
+
+      {/* Pedir consulta num horário livre (só com nutricionista que aceita pedidos). */}
+      <BookAppointment />
 
       {/* Progresso do dia */}
       {activeGoals.length > 0 && (

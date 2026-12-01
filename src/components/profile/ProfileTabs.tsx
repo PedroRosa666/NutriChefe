@@ -24,6 +24,7 @@ const ActiveGoalsSelector = lazyNamed(() => import('../nutrition/ActiveGoalsSele
 const NutritionDiary = lazyNamed(() => import('../nutrition/NutritionDiary'), 'NutritionDiary');
 const EditProfessionalProfile = lazyNamed(() => import('./EditProfessionalProfile'), 'EditProfessionalProfile');
 const AIAssistantSettings = lazyNamed(() => import('./AIAssistantSettings'), 'AIAssistantSettings');
+const AvailabilitySettingsCard = lazyNamed(() => import('../care/Booking'), 'AvailabilitySettingsCard');
 const ClientDashboard = lazyNamed(() => import('./ClientDashboard'), 'ClientDashboard');
 const NutritionistDashboard = lazyNamed(() => import('./NutritionistDashboard'), 'NutritionistDashboard');
 const ProfileStrengthCard = lazyNamed(() => import('./NutritionistInsights'), 'ProfileStrengthCard');
@@ -306,6 +307,11 @@ export function ProfileTabs() {
         {activeTab === 'professional' && (
           <div className="mt-6">
             <AIAssistantSettings />
+          </div>
+        )}
+        {activeTab === 'professional' && (
+          <div className="mt-6 max-w-4xl">
+            <AvailabilitySettingsCard />
           </div>
         )}
 

@@ -30,6 +30,11 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
   { key: 'care_messages', table: 'care_messages', columns: ['client_id', 'nutritionist_id'] },
   { key: 'appointments', table: 'appointments', columns: ['client_id', 'nutritionist_id'] },
   { key: 'reschedule_requests', table: 'reschedule_requests', columns: ['client_id', 'nutritionist_id'] },
+  { key: 'appointment_requests', table: 'appointment_requests', columns: ['client_id', 'nutritionist_id'] },
+  // Horários de atendimento: do nutricionista (configuração, janelas da semana e datas bloqueadas).
+  { key: 'availability_settings', table: 'availability_settings', columns: ['nutritionist_id'] },
+  { key: 'availability_rules', table: 'availability_rules', columns: ['nutritionist_id'] },
+  { key: 'availability_exceptions', table: 'availability_exceptions', columns: ['nutritionist_id'] },
   // Anamnese: as respostas são do paciente (com o histórico de envios); a nota interna é de quem escreveu.
   { key: 'anamnesis', table: 'anamnesis_responses', columns: ['client_id'], select: '*, anamnesis_versions(*)' },
   { key: 'anamnesis_drafts', table: 'anamnesis_drafts', columns: ['client_id'] },
