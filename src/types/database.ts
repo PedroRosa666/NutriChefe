@@ -2026,6 +2026,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          format_version: number
+          kind: string
           items: Json
           meals: Json
           notes: string
@@ -2036,6 +2038,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          format_version?: number
+          kind?: string
           items?: Json
           meals?: Json
           notes?: string
@@ -2046,6 +2050,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          format_version?: number
+          kind?: string
           items?: Json
           meals?: Json
           notes?: string

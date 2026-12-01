@@ -1,35 +1,45 @@
-// Modelos de plano alimentar (supabase/migrations/20261023130000_meal_plan_templates.sql e
-// 20261106120000_custom_meals.sql: o modelo guarda também os blocos de refeição).
+// Modelos de plano alimentar (supabase/migrations/20261023130000_meal_plan_templates.sql,
+// 20261106120000_custom_meals.sql e 20261207120000_plan_templates_v2.sql). Regras de salvar e
+// aplicar em src/lib/plan-templates.ts.
 import { supabase, toJson } from '../lib/supabase';
-import type { MealPlanItem, MealSlot, PlanMeal } from './care';
-import type { Food } from './foods';
-import { copyMealsAndItems, mealsFromLegacy, mealToJson, toPlanMeal, type MealRow } from '../lib/plan-meals';
+import { mealToJson, toPlanMeal, type MealRow } from '../lib/plan-meals';
+import type { TemplateContent, TemplateItem, TemplateKind } from '../lib/plan-templates';
+import type { PlanMeal } from './care';
 
-/** Item guardado no modelo: o mesmo do plano, sem id e sem o alimento carregado. */
-export type TemplateItem = Omit<MealPlanItem, 'id' | 'food' | 'meal_id'> & { meal_id?: string | null };
+export type { TemplateItem } from '../lib/plan-templates';
 
 export interface PlanTemplate {
   id: string;
   title: string;
   notes: string;
+  kind: TemplateKind;
+  /** 1 = modelo antigo, sem blocos (aplicado por adaptador); 2 = com blocos próprios. */
+  formatVersion: number;
   /** Blocos do modelo (modelos antigos não têm: os itens trazem só o código da refeição). */
   meals: PlanMeal[];
   items: TemplateItem[];
   updated_at: string;
 }
 
-const COLUMNS = 'id, title, notes, meals, items, updated_at';
+const COLUMNS = 'id, title, notes, kind, format_version, meals, items, updated_at';
 
 interface TemplateRow {
   id: string;
   title: string;
   notes: string;
+  kind: string;
+  format_version: number;
   meals: MealRow[] | null;
   items: TemplateItem[];
   updated_at: string;
 }
 
-const toTemplate = (row: TemplateRow): PlanTemplate => ({ ...row, meals: (row.meals ?? []).map(toPlanMeal) });
+const toTemplate = ({ meals, kind, format_version, ...row }: TemplateRow): PlanTemplate => ({
+  ...row,
+  kind: kind === 'day' ? 'day' : 'week',
+  formatVersion: format_version,
+  meals: (meals ?? []).map(toPlanMeal),
+});
 
 export async function listTemplates(ownerId: string): Promise<PlanTemplate[]> {
   const { data, error } = await supabase
@@ -41,31 +51,17 @@ export async function listTemplates(ownerId: string): Promise<PlanTemplate[]> {
   return ((data ?? []) as unknown as TemplateRow[]).map(toTemplate);
 }
 
-const toTemplateItems = (items: MealPlanItem[]): TemplateItem[] =>
-  items.map((i) => ({
-    day: i.day,
-    meal_id: i.meal_id,
-    recipe_id: i.food_id ? null : i.recipe_id,
-    servings: i.servings,
-    food_id: i.food_id,
-    grams: i.grams,
-    measure_label: i.measure_label,
-    option_group: i.option_group,
-    note: i.note,
-  }));
-
-export async function createTemplate(
-  ownerId: string,
-  input: { title: string; notes: string; meals: PlanMeal[]; items: MealPlanItem[] }
-): Promise<PlanTemplate> {
+/** Grava o conteúdo já preparado (templateContent): semana ou dia, com ou sem observações. */
+export async function createTemplate(ownerId: string, title: string, content: TemplateContent): Promise<PlanTemplate> {
   const { data, error } = await supabase
     .from('meal_plan_templates')
     .insert({
       owner_id: ownerId,
-      title: input.title.trim().slice(0, 120),
-      notes: input.notes.slice(0, 2000),
-      meals: toJson(input.meals.map(mealToJson)),
-      items: toJson(toTemplateItems(input.items)),
+      title: title.trim().slice(0, 120),
+      notes: content.notes.slice(0, 2000),
+      kind: content.kind,
+      meals: toJson(content.meals.map(mealToJson)),
+      items: toJson(content.items),
     })
     .select(COLUMNS)
     .single();
@@ -76,27 +72,4 @@ export async function createTemplate(
 export async function deleteTemplate(id: string): Promise<void> {
   const { error } = await supabase.from('meal_plan_templates').delete().eq('id', id);
   if (error) throw error;
-}
-
-/**
- * Blocos e itens do modelo prontos para o editor: ids novos (nada fica ligado ao modelo nem a
- * outro paciente) e cada alimento ligado ao catálogo carregado. Alimentos que não existem mais
- * (ou não são visíveis) ficam de fora.
- */
-export function templateToPlan(
-  template: PlanTemplate,
-  foodsById: Map<string, Food>,
-  mealNames: Record<MealSlot, string>
-): { meals: PlanMeal[]; items: MealPlanItem[] } {
-  const withFood = template.items.flatMap((i): (TemplateItem & { food: Food | null })[] => {
-    if (!i.food_id) return [{ ...i, food: null }];
-    const food = foodsById.get(i.food_id);
-    return food ? [{ ...i, food }] : [];
-  });
-  if (!template.meals.length) return mealsFromLegacy(withFood, mealNames);
-  const known = new Set(template.meals.map((m) => m.id));
-  return copyMealsAndItems(
-    template.meals,
-    withFood.flatMap((i) => (i.meal_id && known.has(i.meal_id) ? [{ ...i, meal_id: i.meal_id }] : []))
-  );
 }

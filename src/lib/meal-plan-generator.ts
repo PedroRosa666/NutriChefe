@@ -52,6 +52,10 @@ const toSearchable = (r: Recipe): SearchableRecipe & { source: Recipe } => ({
   source: r,
 });
 
+/** A receita tem algo destes termos bloqueados (alergia ou restrição; mesma regra do gerador)? */
+export const recipeHasBlocked = (recipe: Recipe, terms: string[]): boolean =>
+  terms.length > 0 && withoutAllergens([toSearchable(recipe)], terms).length === 0;
+
 /** Receitas sem nenhum ingrediente das alergias informadas (mesma regra do gerador e da busca). */
 export const recipesWithoutAllergens = (recipes: Recipe[], allergies: string[]): Recipe[] =>
   allergies.length ? withoutAllergens(recipes.map(toSearchable), allergies).map((r) => r.source) : recipes;

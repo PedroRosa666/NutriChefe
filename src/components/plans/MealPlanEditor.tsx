@@ -10,7 +10,9 @@ import { newOperationId, savePlanDraft } from '../../services/plans';
 import { errorCode, errorText } from '../../lib/app-errors';
 import { appLocale, countText } from '../../lib/format';
 import { toISODate } from '../../store/nutrition-tracking';
-import { generateWeeklyPlanDetailed } from '../../lib/meal-plan-generator';
+import { generateWeeklyPlanDetailed, recipeHasBlocked } from '../../lib/meal-plan-generator';
+import { blockedTerms, textHasBlocked } from '../../../supabase/functions/_shared/recipe-search';
+import { mergeIntoDraft, pendingItems } from '../../lib/plan-templates';
 import { recipeSignals } from '../../services/adherence';
 import { isItemAvailable, itemsCalories, itemsTotals, mealBlocks, nextOptionGroup, scaleItemsToTarget } from '../../lib/plan-items';
 import { OVER_TOLERANCE, PLAN_GOAL_KEYS, goalExcesses, newExcesses, type GoalExcess } from '../../lib/plan-goals';
@@ -20,7 +22,8 @@ import { MealBlockHeader } from './MealBlockHeader';
 import { FoodQuantityPicker, type PickedFood } from '../foods/FoodQuantityPicker';
 import { EquivalentFoods } from '../foods/EquivalentFoods';
 import { PlanItemRow } from './PlanItemRow';
-import { PlanTemplatesPanel } from './PlanTemplatesPanel';
+import { PlanTemplatesPanel, type TemplateApplication } from './PlanTemplatesPanel';
+import { PlanPendingPanel } from './PlanPendingPanel';
 import { cn } from '../../lib/utils';
 import { useOwnPremium, usePremiumStore } from '../../store/premium';
 import { useFoodsStore } from '../../store/foods';
@@ -334,15 +337,31 @@ export function MealPlanEditor({
     showToast(t.plan.scaled.replace('{before}', String(before)).replace('{after}', String(after)).replace('{kcal}', goal), 'success');
   };
 
-  const applyTemplate = async (input: { meals: PlanMeal[]; items: MealPlanItem[]; title: string; notes: string }) => {
-    if (items.length && !(await confirmDialog(t.plan.templateReplaceConfirm))) return;
-    setMeals(input.meals);
-    setItems(input.items);
+  // Modelos aplicados neste rascunho: acrescentar o mesmo de novo pede confirmação (duplicaria).
+  const appliedTemplates = useRef(new Set<string>());
+  const applyTemplate = (input: TemplateApplication): boolean => {
+    const next = mergeIntoDraft({ meals, items }, input, input.mode);
+    if (!next) return false;
+    setMeals(next.meals);
+    setItems(next.items);
     setTitle((current) => current || input.title);
     setNotes((current) => current || input.notes);
+    if (input.mode === 'replace') appliedTemplates.current = new Set([input.key]);
+    else appliedTemplates.current.add(input.key);
     setAdder(null);
     setShowTemplates(false);
+    return true;
   };
+
+  // Antes de publicar: itens indisponíveis (saem) e itens que batem com alergia ou restrição do paciente.
+  const blocked = useMemo(() => blockedTerms(allergies, preferences), [allergies, preferences]);
+  const pending = useMemo(
+    () =>
+      pendingItems(items, byId, (item, recipe) =>
+        recipe ? recipeHasBlocked(recipe, blocked) : item.food ? blocked.length > 0 && textHasBlocked(item.food.name, blocked) : false,
+      ),
+    [items, byId, blocked],
+  );
 
   const recipeItem = (target: Adder, recipeId: string): MealPlanItem => ({ ...emptyItem(day, target.mealId, target.group), recipe_id: recipeId, food_id: null });
 
@@ -460,6 +479,12 @@ export function MealPlanEditor({
 
   const save = async (publish: boolean) => {
     if (!user || saving) return;
+    // Publicar com pendência: a pessoa confirma vendo o que acontece (nada sai calado).
+    if (publish && pending.length) {
+      const unavailable = pending.filter((p) => p.reason === 'unavailable').length;
+      const restricted = pending.length - unavailable;
+      if (!(await confirmDialog(t.plan.pendingPublishConfirm.replace('{unavailable}', String(unavailable)).replace('{restricted}', String(restricted))))) return;
+    }
     setSaving(true);
     const payload = { title: title || t.plan.title, notes, meals, items: items.filter((i) => isItemAvailable(i, byId)), publish };
     const key = JSON.stringify(payload);
@@ -754,7 +779,15 @@ export function MealPlanEditor({
               {t.plan.closeTemplates}
             </button>
           </div>
-          <PlanTemplatesPanel meals={meals} items={items} title={title} notes={notes} onApply={applyTemplate} />
+          <PlanTemplatesPanel
+            meals={meals}
+            items={items}
+            title={title}
+            notes={notes}
+            day={day}
+            appliedKeys={appliedTemplates.current}
+            onApply={applyTemplate}
+          />
         </div>
       )}
 
@@ -955,6 +988,8 @@ export function MealPlanEditor({
         {dayMeals.length >= MEAL_LIMITS.mealsPerDay ? t.plan.mealLimitDay.replace('{n}', String(MEAL_LIMITS.mealsPerDay)) : t.plan.addMeal}
       </button>
 
+
+      <PlanPendingPanel pending={pending} meals={meals} recipesById={byId} onShowDay={setDay} />
 
       <div className="sticky bottom-[calc(var(--mobile-nav-h)+env(safe-area-inset-bottom))] z-10 -mx-4 -mb-4 flex items-center justify-end gap-2 rounded-b-2xl border-t border-slate-100 bg-white/95 px-4 py-3 backdrop-blur sm:-mx-5 sm:-mb-5 sm:px-5 md:bottom-0 dark:border-slate-800 dark:bg-slate-900/95">
         {dirty && <span className="mr-auto text-xs font-medium text-amber-600 dark:text-amber-400">{t.plan.unsaved}</span>}

@@ -38,7 +38,18 @@ test.describe('tempo real', () => {
     await expect(swaps).toBeVisible();
 
     await patient.page.goto('/perfil?tab=plan');
-    await patient.page.getByRole('button', { name: 'Trocar' }).first().click();
+    // A demonstração é reaproveitada entre rodadas: se o dia já tem troca pedida em tudo, usa outro dia.
+    const trocar = patient.page.getByRole('button', { name: 'Trocar' });
+    await patient.page.getByText('Total do dia').waitFor();
+    for (const day of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']) {
+      if (await trocar.count()) break;
+      const tab = patient.page.getByRole('button', { name: day, exact: true });
+      if (await tab.count()) {
+        await tab.first().click();
+        await patient.page.waitForTimeout(300);
+      }
+    }
+    await trocar.first().click();
     const dialog = patient.page.getByRole('dialog').last();
     const reason = `E2E troca ${Date.now()}`;
     await dialog.locator('textarea').last().fill(reason);
