@@ -6,7 +6,8 @@ import { openAs, toast } from './helpers';
 test.describe('agendamento', () => {
   test('horários de atendimento; paciente pede; nutricionista aceita (AGEN B)', async ({ browser }) => {
     const nutri = await openAs(browser, 'nutri');
-    await nutri.page.goto('/perfil?tab=professional');
+    // Horários de atendimento ficam na Agenda (Painel → Agenda).
+    await nutri.page.goto('/perfil?tab=agenda');
     const settings = nutri.page.locator('#horarios-atendimento');
     await expect(settings.getByRole('heading', { name: 'Horários de atendimento' })).toBeVisible();
 
@@ -49,6 +50,10 @@ test.describe('agendamento', () => {
     await expect(requests).toBeVisible();
     await requests.getByText('Teste automático').first().locator('xpath=ancestor::li[1]').getByRole('button', { name: 'Aceitar' }).click();
     await expect(toast(nutri.page).filter({ hasText: 'Consulta marcada' })).toBeVisible();
+    // Do Painel para a Agenda: a semana aparece com o contador de consultas.
+    await nutri.page.getByRole('link', { name: 'Ver agenda' }).first().click();
+    await expect(nutri.page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+    await expect(nutri.page.getByText(/^\d+ consultas?$/).first()).toBeVisible();
     expect(nutri.errors).toEqual([]);
     await nutri.context.close();
 

@@ -2,7 +2,7 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { lazyNamed } from '../../lib/stale-build';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, NotebookPen, HeartPulse, Heart, Settings, BookOpen, Briefcase, Users, CalendarRange, ShoppingCart, Carrot, MessageCircle, Plus, Library } from 'lucide-react';
+import { LayoutDashboard, NotebookPen, HeartPulse, Heart, Settings, BookOpen, Briefcase, Users, CalendarRange, CalendarClock, ShoppingCart, Carrot, MessageCircle, Plus, Library } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { usePremiumStore } from '../../store/premium';
 import { useRecipesStore } from '../../store/recipes';
@@ -24,7 +24,7 @@ const ActiveGoalsSelector = lazyNamed(() => import('../nutrition/ActiveGoalsSele
 const NutritionDiary = lazyNamed(() => import('../nutrition/NutritionDiary'), 'NutritionDiary');
 const EditProfessionalProfile = lazyNamed(() => import('./EditProfessionalProfile'), 'EditProfessionalProfile');
 const AIAssistantSettings = lazyNamed(() => import('./AIAssistantSettings'), 'AIAssistantSettings');
-const AvailabilitySettingsCard = lazyNamed(() => import('../care/Booking'), 'AvailabilitySettingsCard');
+const AgendaView = lazyNamed(() => import('../care/Agenda'), 'AgendaView');
 const ClientDashboard = lazyNamed(() => import('./ClientDashboard'), 'ClientDashboard');
 const NutritionistDashboard = lazyNamed(() => import('./NutritionistDashboard'), 'NutritionistDashboard');
 const ProfileStrengthCard = lazyNamed(() => import('./NutritionistInsights'), 'ProfileStrengthCard');
@@ -50,6 +50,7 @@ const ICONS: Record<TabKey, React.ComponentType<{ className?: string }>> = {
   recipes: BookOpen,
   foods: Carrot,
   professional: Briefcase,
+  agenda: CalendarClock,
   favorites: Heart,
   account: Settings,
 };
@@ -309,9 +310,9 @@ export function ProfileTabs() {
             <AIAssistantSettings />
           </div>
         )}
-        {activeTab === 'professional' && (
-          <div className="mt-6 max-w-4xl">
-            <AvailabilitySettingsCard />
+        {activeTab === 'agenda' && isNutritionist && (
+          <div className="max-w-4xl">
+            <AgendaView />
           </div>
         )}
 

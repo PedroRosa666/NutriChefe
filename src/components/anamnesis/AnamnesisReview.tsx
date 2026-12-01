@@ -15,7 +15,8 @@ const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:bo
 const NOTE_MAX = 4000;
 
 /** Aba "Anamnese" da ficha: respostas do paciente (só leitura), revisão e nota interna. */
-export function AnamnesisReview({ clientId }: { clientId: string }) {
+/** `onChanged`: revisou (o número da aba muda). */
+export function AnamnesisReview({ clientId, onChanged }: { clientId: string; onChanged?: () => void }) {
   const user = useAuthStore((s) => s.user);
   const { showToast } = useToastStore();
   const t = useTranslation();
@@ -64,6 +65,7 @@ export function AnamnesisReview({ clientId }: { clientId: string }) {
     try {
       await reviewAnamnesis(anamnesis.id, anamnesis.revision);
       showToast(a.reviewedToast, 'success');
+      onChanged?.();
     } catch (error) {
       if (errorCode(error) === 'version_conflict') showToast(a.reviewConflict, 'warning');
       else showToast(t.account.saveError, 'error');

@@ -5,6 +5,7 @@ import { useAuthStore } from '../store/auth';
 import { useTranslation } from '../hooks/useTranslation';
 import { canAnswer, listMyCheckins, type Checkin } from '../services/checkins';
 import { CheckinForm } from '../components/checkins/CheckinForm';
+import { PushPrompt } from '../components/common/PushPrompt';
 import { CheckinAnswersView, CheckinStatusBadge } from '../components/checkins/CheckinParts';
 import { fmtCivilDate, usePeriodLabel } from '../components/checkins/checkin-text';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
@@ -59,6 +60,12 @@ export function CheckinPage() {
         {c.pageTitle}
       </h1>
       <p className="mb-6 mt-2 text-sm text-slate-600 dark:text-slate-300">{c.pageIntro}</p>
+      {/* Quem tem check-ins: avisar no celular quando abrir o próximo e quando vier a revisão. */}
+      {!!list?.length && (
+        <div className="mb-6">
+          <PushPrompt text={t.pushPrompt.checkin} />
+        </div>
+      )}
 
       {stale && (
         <p role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">

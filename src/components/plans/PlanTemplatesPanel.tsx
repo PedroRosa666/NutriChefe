@@ -60,6 +60,8 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  // Dois passos separados: usar um modelo ou salvar o cardápio como modelo (antes era tudo junto).
+  const [step, setStep] = useState<'use' | 'save'>('use');
   const [week, setWeek] = useState<(string | '')[]>(() => ALL_DAYS.map(() => ''));
 
   useEffect(() => {
@@ -147,6 +149,7 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
       const created = await createTemplate(user.id, name, content);
       setTemplates((prev) => [created, ...(prev ?? [])]);
       showToast(s.saved, 'success');
+      setStep('use');
     } catch (error) {
       console.error('Error saving template:', error);
       showToast(s.error, 'error');
@@ -230,6 +233,24 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
         </div>
       )}
 
+      <div role="group" aria-label={s.stepsLabel} className="inline-flex gap-1 rounded-lg bg-white p-1 dark:bg-slate-900">
+        {(['use', 'save'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={step === key}
+            onClick={() => setStep(key)}
+            className={cn(
+              'tap-target rounded-md px-3 py-1.5 text-sm font-semibold',
+              step === key ? 'bg-sky-600 text-white' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+            )}
+          >
+            {key === 'use' ? s.stepUse : s.stepSave}
+          </button>
+        ))}
+      </div>
+
+      {step === 'use' && (
       <div className="space-y-2">
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.useTitle}</p>
         {templates === null ? (
@@ -256,8 +277,17 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
         )}
         <p className="text-xs text-slate-500 dark:text-slate-400">{s.applyHint}</p>
       </div>
+      )}
 
-      {dayTemplates.length > 0 && (
+      {/* Sem modelos de dia ainda: diz que existem e para que servem. */}
+      {step === 'use' && templates !== null && dayTemplates.length === 0 && (
+        <p className="rounded-lg bg-white p-2.5 text-xs text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+          <CalendarDays className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
+          {s.dayTemplatesTip}
+        </p>
+      )}
+
+      {step === 'use' && dayTemplates.length > 0 && (
         <fieldset className="space-y-2 border-t border-sky-200 pt-3 dark:border-sky-900/40">
           <legend className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
             <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -296,7 +326,8 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
         </fieldset>
       )}
 
-      <div className="space-y-2 border-t border-sky-200 pt-3 dark:border-sky-900/40">
+      {step === 'save' && (
+      <div className="space-y-2">
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{s.saveTitle}</p>
         <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-700 dark:text-slate-200">
           <legend className="sr-only">{s.scopeLabel}</legend>
@@ -309,6 +340,7 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
             {s.scopeDay.replace('{day}', t.plan.daysLong[day])}
           </label>
         </fieldset>
+        {scope === 'day' && <p className="text-xs text-slate-500 dark:text-slate-400">{s.scopeDayHint}</p>}
         {/* Observações podem ter dado do paciente: ficam de fora, a não ser que a pessoa revise e marque. */}
         {texts.length > 0 && (
           <div className="space-y-1.5 rounded-lg bg-white p-2.5 text-sm dark:bg-slate-900">
@@ -350,6 +382,7 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 

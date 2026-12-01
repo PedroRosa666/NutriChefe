@@ -12,6 +12,7 @@ import { confirmDialog } from '../../store/confirm';
 import { useTranslation } from '../../hooks/useTranslation';
 import { errorCode, errorText } from '../../lib/app-errors';
 import { cn } from '../../lib/utils';
+import { PushPrompt } from '../common/PushPrompt';
 import type { AppointmentMode } from '../../services/appointments';
 import {
   answerAppointmentRequest,
@@ -747,6 +748,7 @@ export function BookAppointment() {
               <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3 text-sm dark:border-violet-800/40 dark:bg-violet-900/10">
                 <p className="font-semibold text-slate-900 dark:text-white">{b.pending.replace('{when}', when).replace('{name}', name)}</p>
                 <p className="text-xs text-slate-600 dark:text-slate-300">{b.pendingNote}</p>
+                <PushPrompt text={t.pushPrompt.reply.replace('{name}', name)} />
                 <button type="button" onClick={() => withdraw(r)} disabled={busy} className={smallButton}>
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                   {b.withdraw}

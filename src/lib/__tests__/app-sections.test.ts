@@ -48,6 +48,8 @@ describe('app sections', () => {
       expect(new Set(tabs).size).toBe(tabs.length);
     }
     expect(tabsFor('client')).toHaveLength(8);
-    expect(tabsFor('nutritionist')).toHaveLength(8);
+    expect(tabsFor('nutritionist')).toHaveLength(9);
+    // Agenda fica junto do Painel.
+    expect(sectionOfTab('nutritionist', 'agenda').key).toBe('home');
   });
 });

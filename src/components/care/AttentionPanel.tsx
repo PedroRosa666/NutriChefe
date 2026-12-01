@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowLeftRight, CheckCircle2, ChevronRight, Crown, Flame, ListChecks, MessageCircle, MoonStar, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, Crown, Flame, ListChecks, MessageCircle, MoonStar, ShieldAlert } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePremiumStore } from '../../store/premium';
@@ -15,6 +15,10 @@ interface AttentionRow {
   unread_messages: number;
   /** Check-ins enviados e ainda não revisados nesta versão. */
   checkins_to_review: number;
+  /** Anamnese enviada e ainda não revisada. */
+  anamnesis_to_review: number;
+  /** Pedidos de consulta abertos + remarcações esperando o nutricionista. */
+  scheduling_requests: number;
 }
 
 export interface FlaggedPatient extends AttentionRow {
@@ -53,13 +57,15 @@ export function usePatientsAttention() {
           const last = lastActivity(r.last_log, r.last_check);
           return { ...r, idle: daysSince(last), inactive: isInactive(last) };
         })
-        .map((r) => ({ ...r, checkins_to_review: Number(r.checkins_to_review) || 0 }))
-        .filter((r) => needsAttention(r.unread_messages, r.pending_swaps, r.inactive, r.checkins_to_review))
-        .sort(
-          (x, y) =>
-            y.pending_swaps + y.unread_messages + y.checkins_to_review - (x.pending_swaps + x.unread_messages + x.checkins_to_review) ||
-            (y.idle ?? 99) - (x.idle ?? 99)
-        );
+        .map((r) => ({
+          ...r,
+          checkins_to_review: Number(r.checkins_to_review) || 0,
+          // App novo com banco antigo (coluna ainda não existe): conta zero.
+          anamnesis_to_review: Number(r.anamnesis_to_review) || 0,
+          scheduling_requests: Number(r.scheduling_requests) || 0,
+        }))
+        .filter((r) => needsAttention(rowStatus(r)))
+        .sort((x, y) => pendingTotal(rowStatus(y)) - pendingTotal(rowStatus(x)) || (y.idle ?? 99) - (x.idle ?? 99));
       setFlagged(rows);
     });
     return () => {
@@ -70,22 +76,42 @@ export function usePatientsAttention() {
   return { flagged, failed, retry: () => setAttempt((n) => n + 1) };
 }
 
+/** Linha da fila no formato dos selos. */
+const rowStatus = (r: FlaggedPatient): PatientStatus => ({
+  unread: r.unread_messages,
+  swaps: r.pending_swaps,
+  checkins: r.checkins_to_review,
+  anamnesis: r.anamnesis_to_review,
+  scheduling: r.scheduling_requests,
+  inactive: r.inactive,
+});
+
+const pendingTotal = (s: PatientStatus) => s.unread + s.swaps + (s.checkins ?? 0) + (s.anamnesis ?? 0) + (s.scheduling ?? 0);
+
+/** Aba da ficha onde um assunto se resolve. */
+export type StatusTab = 'messages' | 'plan' | 'checkins' | 'anamnesis' | 'appointments';
+
 /**
  * Quem entra em "Precisa de atenção" — a mesma regra no Painel e no filtro da lista de
- * pacientes, para os números baterem: mensagem não lida, troca pendente, check-in para revisar ou
- * sem registrar há dias.
+ * pacientes, para os números baterem: mensagem não lida, pedido de agenda, troca pendente,
+ * check-in ou anamnese para revisar, ou sem registrar há dias.
  */
-export function needsAttention(unread: number, swaps: number, inactive: boolean, checkins = 0) {
-  return unread > 0 || swaps > 0 || checkins > 0 || inactive;
+export function needsAttention(s: PatientStatus) {
+  return pendingTotal(s) > 0 || s.inactive;
 }
 
-/** Aba da ficha onde o motivo se resolve: conversa, pedido de troca, check-in ou (sem motivo) resumo. */
-export function reasonTab(unread: number, swaps: number, checkins = 0): 'messages' | 'plan' | 'checkins' | null {
-  return unread > 0 ? 'messages' : swaps > 0 ? 'plan' : checkins > 0 ? 'checkins' : null;
+/** Aba da ficha onde o motivo mais urgente se resolve; sem motivo (só inatividade), o resumo. */
+export function reasonTab(s: PatientStatus): StatusTab | null {
+  if (s.unread > 0) return 'messages';
+  if ((s.scheduling ?? 0) > 0) return 'appointments';
+  if (s.swaps > 0) return 'plan';
+  if ((s.checkins ?? 0) > 0) return 'checkins';
+  if ((s.anamnesis ?? 0) > 0) return 'anamnesis';
+  return null;
 }
 
 function patientLink(r: FlaggedPatient) {
-  const tab = reasonTab(r.unread_messages, r.pending_swaps, r.checkins_to_review);
+  const tab = reasonTab(rowStatus(r));
   return `/perfil?tab=patients&paciente=${r.client_id}${tab ? `&ver=${tab}` : ''}`;
 }
 
@@ -137,7 +163,7 @@ export function AttentionPanel({ flagged, failed, onRetry, hasPatients }: { flag
                     <span className="block truncate text-sm font-medium text-slate-900 dark:text-white">{r.full_name || a.noName}</span>
                     <PatientStatusChips
                       className="mt-1"
-                      status={{ unread: r.unread_messages, swaps: r.pending_swaps, inactive: r.inactive, checkins: r.checkins_to_review }}
+                      status={rowStatus(r)}
                       inactiveLabel={r.idle === null ? a.neverLogged : a.idleDays.replace('{n}', String(r.idle))}
                     />
                   </span>
@@ -170,6 +196,8 @@ const CHIP = {
   messages: { icon: MessageCircle, className: 'bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200' },
   swaps: { icon: ArrowLeftRight, className: 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200' },
   checkins: { icon: ListChecks, className: 'bg-violet-100 text-violet-800 dark:bg-violet-900/40 dark:text-violet-200' },
+  anamnesis: { icon: ClipboardList, className: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/40 dark:text-indigo-200' },
+  scheduling: { icon: CalendarClock, className: 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200' },
   inactive: { icon: MoonStar, className: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200' },
   adherence: { icon: AlertTriangle, className: 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200' },
   kcal: { icon: Flame, className: 'bg-orange-100 text-orange-800 dark:bg-orange-900/40 dark:text-orange-200' },
@@ -178,7 +206,8 @@ const CHIP = {
 
 /**
  * Selo de situação do paciente, com a mesma cor e ícone em todas as telas (Painel, lista de
- * pacientes, ficha): mensagens = azul, trocas = âmbar, check-ins = violeta, sem registrar = cinza, adesão baixa = rosa,
+ * pacientes, ficha): mensagens = azul, trocas = âmbar, check-ins = violeta, anamnese = anil, pedidos de
+ * agenda = verde-azulado, sem registrar = cinza, adesão baixa = rosa,
  * calorias longe da meta = laranja, alergias = vermelho.
  */
 export function StatusChip({ kind, children }: { kind: keyof typeof CHIP; children: ReactNode }) {
@@ -197,6 +226,10 @@ export interface PatientStatus {
   swaps: number;
   /** Check-ins para revisar. */
   checkins?: number;
+  /** Anamnese enviada e não revisada. */
+  anamnesis?: number;
+  /** Pedidos de consulta e de remarcação esperando o nutricionista. */
+  scheduling?: number;
   inactive: boolean;
   /** Adesão ao plano em %, só quando está baixa. */
   lowAdherence?: number | null;
@@ -205,7 +238,7 @@ export interface PatientStatus {
 
 /**
  * Os selos de um paciente, iguais no Painel, na lista e no topo da ficha. Com `onOpen`, os de
- * mensagem, de troca e de check-in viram botões que levam à aba onde o assunto se resolve.
+ * mensagem, agenda, troca, check-in e anamnese viram botões que levam à aba onde o assunto se resolve.
  */
 export function PatientStatusChips({
   status,
@@ -216,15 +249,15 @@ export function PatientStatusChips({
   status: PatientStatus;
   /** Texto do selo de inatividade (o Painel diz há quantos dias). */
   inactiveLabel?: string;
-  onOpen?: (tab: 'messages' | 'plan' | 'checkins') => void;
+  onOpen?: (tab: StatusTab) => void;
   className?: string;
 }) {
   const t = useTranslation();
-  const { unread, swaps, checkins = 0, inactive, lowAdherence = null, kcal = null } = status;
+  const { unread, swaps, checkins = 0, anamnesis = 0, scheduling = 0, inactive, lowAdherence = null, kcal = null } = status;
   // Calorias da semana não dizem nada de quem parou de registrar.
   const kcalShown = inactive ? null : kcal;
-  if (!unread && !swaps && !checkins && !inactive && lowAdherence === null && !kcalShown) return null;
-  const link = (tab: 'messages' | 'plan' | 'checkins', chip: ReactNode) =>
+  if (!unread && !swaps && !checkins && !anamnesis && !scheduling && !inactive && lowAdherence === null && !kcalShown) return null;
+  const link = (tab: StatusTab, chip: ReactNode) =>
     onOpen ? (
       <button type="button" onClick={() => onOpen(tab)} className="tap-target inline-flex min-h-[24px] items-center rounded-full underline-offset-2 hover:underline">
         {chip}
@@ -236,10 +269,16 @@ export function PatientStatusChips({
     <span className={`flex flex-wrap gap-1.5 ${className}`}>
       {unread > 0 &&
         link('messages', <StatusChip kind="messages">{(unread === 1 ? t.attention.messagesOne : t.attention.messagesMany).replace('{n}', String(unread))}</StatusChip>)}
+      {scheduling > 0 &&
+        link(
+          'appointments',
+          <StatusChip kind="scheduling">{(scheduling === 1 ? t.attention.schedulingOne : t.attention.schedulingMany).replace('{n}', String(scheduling))}</StatusChip>,
+        )}
       {swaps > 0 &&
         link('plan', <StatusChip kind="swaps">{(swaps === 1 ? t.attention.swapsOne : t.attention.swapsMany).replace('{n}', String(swaps))}</StatusChip>)}
       {checkins > 0 &&
         link('checkins', <StatusChip kind="checkins">{(checkins === 1 ? t.attention.checkinsOne : t.attention.checkinsMany).replace('{n}', String(checkins))}</StatusChip>)}
+      {anamnesis > 0 && link('anamnesis', <StatusChip kind="anamnesis">{t.attention.anamnesisToReview}</StatusChip>)}
       {inactive && <StatusChip kind="inactive">{inactiveLabel ?? t.care.inactiveAlert}</StatusChip>}
       {/* Adesão baixa: só com refeições suficientes para a % fazer sentido (quem chama decide). */}
       {lowAdherence !== null && <StatusChip kind="adherence">{t.adherence.lowAlert.replace('{percent}', String(lowAdherence))}</StatusChip>}

@@ -27,6 +27,9 @@ import { fmtNum, appLocale } from '../../lib/format';
 import { confirmDialog } from '../../store/confirm';
 import { useCanUseAI } from '../../store/premium';
 import { useToday } from '../../hooks/useToday';
+import { useHealthProfileStore } from '../../store/health-profile';
+import { useEntryAllergens } from '../../hooks/useEntryAllergens';
+import { AllergenFlag } from '../common/AllergenFlag';
 
 type AddMode = 'recipe' | 'food' | 'custom';
 
@@ -96,6 +99,8 @@ function ProgressRow({
 
 export function NutritionDiary() {
   const t = useTranslation();
+  // Registro que bate com alergia informada no perfil de saúde: selo vermelho no item.
+  const myAllergies = useHealthProfileStore((st) => st.profile.allergies);
   const { recipes } = useRecipeIndex();
   const { showToast } = useToastStore();
   const { goals, activeGoals } = useNutritionGoalsStore();
@@ -153,6 +158,7 @@ export function NutritionDiary() {
   const isToday = date === today;
 
   const entries = useMemo(() => allEntries.filter((e) => e.date === date), [allEntries, date]);
+  const allergens = useEntryAllergens(entries, myAllergies);
   // `allEntries` força o recálculo quando o diário muda (o getter lê o estado direto).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const totals = useMemo(() => getTotalsForDate(date), [getTotalsForDate, date, allEntries]);
@@ -303,7 +309,10 @@ export function NutritionDiary() {
         className="flex items-start justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"
       >
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{e.recipeTitle}</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white">
+            <span className="truncate">{e.recipeTitle}</span>
+            {allergens.has(e.id) && <AllergenFlag allergen={allergens.get(e.id)!} />}
+          </p>
           <p className="text-xs text-slate-600 dark:text-slate-300">
             {t.profile.servings}: <span className="font-medium">{fmtNum(e.servings)}</span> • {Math.round(e.perServing.calories * e.servings)} kcal
           </p>

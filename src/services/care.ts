@@ -140,6 +140,8 @@ export interface PatientOverview {
   pendingSwaps: number;
   unread: number;
   checkinsToReview: number;
+  anamnesisToReview: number;
+  schedulingRequests: number;
 }
 
 export async function patientsOverview(): Promise<PatientOverview[]> {
@@ -155,7 +157,31 @@ export async function patientsOverview(): Promise<PatientOverview[]> {
     pendingSwaps: Number(r.pending_swaps) || 0,
     unread: Number(r.unread_messages) || 0,
     checkinsToReview: Number(r.checkins_to_review) || 0,
+    anamnesisToReview: Number(r.anamnesis_to_review) || 0,
+    schedulingRequests: Number(r.scheduling_requests) || 0,
   }));
+}
+
+/**
+ * Pendências de um paciente que mudam enquanto a ficha está aberta (números das abas Anamnese e
+ * Consultas): anamnese enviada e não revisada; pedidos de consulta abertos e remarcações esperando
+ * o nutricionista.
+ */
+export async function patientPendingCounts(clientId: string, nutritionistId: string): Promise<{ anamnesis: number; scheduling: number }> {
+  const head = { count: 'exact', head: true } as const;
+  const [anamnesis, requests, reschedules] = await Promise.all([
+    supabase.from('anamnesis_responses').select('id', head).eq('client_id', clientId).eq('nutritionist_id', nutritionistId).eq('status', 'submitted'),
+    supabase.from('appointment_requests').select('id', head).eq('client_id', clientId).eq('nutritionist_id', nutritionistId).eq('status', 'pending'),
+    supabase
+      .from('reschedule_requests')
+      .select('id', head)
+      .eq('client_id', clientId)
+      .eq('nutritionist_id', nutritionistId)
+      .eq('status', 'pending')
+      .is('proposed_starts_at', null),
+  ]);
+  for (const r of [anamnesis, requests, reschedules]) if (r.error) throw r.error;
+  return { anamnesis: anamnesis.count ?? 0, scheduling: (requests.count ?? 0) + (reschedules.count ?? 0) };
 }
 
 export async function listMyPatients(nutritionistId: string): Promise<CareLink[]> {

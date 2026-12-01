@@ -26,7 +26,7 @@ test.describe('evolução', () => {
 
     const patient = await openAs(browser, 'patient', { width: 390, height: 844 });
     await patient.page.goto('/evolucao');
-    await expect(patient.page.getByRole('heading', { name: 'Seu acompanhamento' })).toBeVisible();
+    await expect(patient.page.getByRole('heading', { name: 'Sua evolução' })).toBeVisible();
     await expect(patient.page.getByText(shared)).toBeVisible();
     await expect(patient.page.getByText(internal)).toHaveCount(0);
     expect(patient.errors).toEqual([]);

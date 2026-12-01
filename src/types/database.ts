@@ -3448,6 +3448,8 @@ export type Database = {
           last_log: string
           pending_swaps: number
           checkins_to_review: number
+          anamnesis_to_review: number
+          scheduling_requests: number
           unread_messages: number
         }[]
       }
@@ -3462,6 +3464,8 @@ export type Database = {
           last_log: string
           pending_swaps: number
           checkins_to_review: number
+          anamnesis_to_review: number
+          scheduling_requests: number
           unread_messages: number
         }[]
       }

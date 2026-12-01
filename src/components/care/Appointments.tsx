@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, CalendarPlus, Loader2, MapPin, MessageCircle, Pencil, Video, X } from 'lucide-react';
+import { CalendarClock, CalendarPlus, ChevronDown, Loader2, MapPin, MessageCircle, Pencil, Video, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useSettingsStore } from '../../store/settings';
@@ -20,6 +20,7 @@ import { errorCode } from '../../lib/app-errors';
 import { RescheduleBox } from './Reschedule';
 import { AppointmentRequestsPanel } from './Booking';
 import { browserTimezone } from '../../services/availability';
+import { awaitingClient } from '../../services/reschedule';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -294,8 +295,11 @@ function AppointmentForm({ clientId, editing, onDone, onCancel }: FormProps) {
   );
 }
 
-/** Consultas de um paciente, no detalhe do paciente (nutricionista agenda, remarca e cancela). */
-export function AppointmentsSection({ clientId }: { clientId: string }) {
+/**
+ * Consultas de um paciente, no detalhe do paciente (nutricionista agenda, remarca e cancela).
+ * `onChanged`: algo mudou (pedido respondido, consulta mexida): a ficha reconta as pendências.
+ */
+export function AppointmentsSection({ clientId, onChanged }: { clientId: string; onChanged?: () => void }) {
   const t = useTranslation();
   const s = t.appointments;
   const signal = useAppointmentSignal();
@@ -303,13 +307,14 @@ export function AppointmentsSection({ clientId }: { clientId: string }) {
   const [form, setForm] = useState<{ editing: Appointment | null } | null>(null);
 
   const load = useCallback(() => {
+    onChanged?.();
     listAppointments({ clientId, fromDays: 30 })
       .then(setList)
       .catch((error) => {
         console.error('Error loading appointments:', error);
         setList([]);
       });
-  }, [clientId]);
+  }, [clientId, onChanged]);
 
   useEffect(() => {
     load();
@@ -378,7 +383,9 @@ export function UpcomingAppointments() {
   const t = useTranslation();
   const s = t.appointments;
   const signal = useAppointmentSignal();
+  const locale = useLocale();
   const [list, setList] = useState<Appointment[] | null>(null);
+  const [opened, setOpened] = useState<Set<string>>(new Set());
 
   const load = useCallback(() => {
     listAppointments({ onlyScheduled: true })
@@ -395,31 +402,62 @@ export function UpcomingAppointments() {
 
   if (!user || list === null) return null;
   const isNutritionist = user.type === 'Nutritionist';
-  // Sem consultas: uma linha só, dizendo onde elas aparecem (o painel já tem bastante coisa).
   const requests = isNutritionist ? <AppointmentRequestsPanel onChanged={load} /> : null;
+  const agendaLink = isNutritionist && (
+    <Link to="/perfil?tab=agenda" className="ml-auto text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+      {t.agenda.seeAgenda}
+    </Link>
+  );
+  // Sem consultas: uma linha só, dizendo onde elas aparecem (o painel já tem bastante coisa).
   if (!list.length) {
     return (
       <div className="space-y-3">
         {requests}
-      <p className="flex items-center gap-2 rounded-2xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-        <CalendarClock className="h-4 w-4 flex-shrink-0 text-slate-400" />
-        {isNutritionist ? s.emptyNutritionist : s.emptyClient}
-      </p>
+        <p className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-slate-200 px-4 py-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <CalendarClock className="h-4 w-4 flex-shrink-0 text-slate-400" />
+          <span className="min-w-0 flex-1">{isNutritionist ? s.emptyNutritionist : s.emptyClient}</span>
+          {agendaLink}
+        </p>
       </div>
     );
   }
+  // Só a próxima aparece inteira (e as que pedem resposta do paciente); as outras viram uma linha que abre
+  // ao tocar: com várias consultas, os cartões completos empurravam o resto do painel para longe.
+  const isOpen = (a: Appointment, i: number) => i === 0 || awaitingClient(a.request) || opened.has(a.id);
 
   return (
     <section id="proximas-consultas" className={cn(cardClass, 'scroll-mt-24')}>
-      <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
+      <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
         <CalendarClock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
         {s.upcomingTitle}
+        {agendaLink}
       </h3>
       {requests}
       <ul className="space-y-2">
-        {list.map((a) => (
-          <AppointmentRow key={a.id} a={a} otherName={isNutritionist ? a.clientName : a.nutritionistName} onChanged={load} linked />
-        ))}
+        {list.map((a, i) => {
+          const other = isNutritionist ? a.clientName : a.nutritionistName;
+          if (isOpen(a, i)) return <AppointmentRow key={a.id} a={a} otherName={other} onChanged={load} linked />;
+          const start = new Date(a.starts_at);
+          return (
+            <li key={a.id}>
+              <button
+                type="button"
+                aria-expanded={false}
+                onClick={() => setOpened((prev) => new Set(prev).add(a.id))}
+                className="flex w-full items-center gap-2 rounded-xl border border-slate-100 px-3 py-2.5 text-left text-sm hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/60"
+              >
+                <span className="font-semibold text-slate-900 first-letter:uppercase dark:text-white">
+                  {start.toLocaleDateString(locale, { weekday: 'short', day: '2-digit', month: '2-digit' })}
+                </span>
+                <span className="text-slate-600 dark:text-slate-300">
+                  {start.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} • {other}
+                </span>
+                <ChevronDown className="ml-auto h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
+                <span className="sr-only">{s.showDetails}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

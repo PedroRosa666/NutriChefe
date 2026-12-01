@@ -12,6 +12,7 @@ export type TabKey =
   | 'recipes'
   | 'foods'
   | 'professional'
+  | 'agenda'
   | 'favorites'
   | 'account';
 
@@ -48,7 +49,8 @@ const CLIENT_SECTIONS: Section[] = [
 ];
 
 const NUTRITIONIST_SECTIONS: Section[] = [
-  { key: 'home', items: [one('overview')] },
+  // Agenda fica junto do Painel (consultas, pedidos e horários de atendimento num lugar só).
+  { key: 'home', items: [one('overview'), one('agenda')] },
   { key: 'patients', items: [one('patients')] },
   { key: 'messages', items: [one('messages')] },
   {

@@ -516,12 +516,11 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
       <button
         type="button"
         onClick={() => setSwapping({ item, label: itemLabel(item) })}
-        className="tap-target inline-flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
-        aria-label={t.swaps.swapButton}
-        title={t.swaps.swapButton}
+        className="tap-target inline-flex flex-shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100"
       >
-        <ArrowLeftRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-        <span className="hidden sm:inline">{t.swaps.swapButton}</span>
+        {/* Com o texto sempre à vista: só o ícone passava despercebido no celular. */}
+        <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+        {t.swaps.swapButton}
       </button>
     );
   };

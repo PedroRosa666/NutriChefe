@@ -4,6 +4,7 @@ import { useToastStore } from '../../store/toast';
 import { useSettingsStore } from '../../store/settings';
 import { useTranslation } from '../../hooks/useTranslation';
 import { errorCode } from '../../lib/app-errors';
+import { PushPrompt } from '../common/PushPrompt';
 import { cn } from '../../lib/utils';
 import type { Appointment } from '../../services/appointments';
 import {
@@ -210,6 +211,7 @@ export function RescheduleBox({
     return (
       <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm dark:border-amber-800/40 dark:bg-amber-900/10">
         <p className="text-slate-700 dark:text-slate-200">{r.pendingPatient.replace('{when}', when(a.starts_at)).replace('{name}', name)}</p>
+        <PushPrompt text={t.pushPrompt.reply.replace('{name}', name)} />
         <button
           type="button"
           disabled={busy !== null}

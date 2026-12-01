@@ -51,6 +51,30 @@ describe('patients_overview', () => {
     expect(row.last_log).not.toBeNull();
   });
 
+  it('conta anamnese para revisar e pedidos de agenda que esperam o nutricionista (fila e lista)', async () => {
+    await db.exec(`
+      -- O vínculo já cria a anamnese (rascunho): passa a enviada.
+      INSERT INTO anamnesis_responses (client_id, nutritionist_id, form_version, status) VALUES ('${PATIENT}', '${NUTRI}', 1, 'submitted')
+        ON CONFLICT (client_id, nutritionist_id) DO UPDATE SET status = 'submitted', submitted_revision = anamnesis_responses.revision, submitted_at = now();
+      INSERT INTO appointments (id, nutritionist_id, client_id, starts_at) VALUES
+        ('00000000-0000-4000-8000-0000000006b1', '${NUTRI}', '${PATIENT}', now() + interval '3 days'),
+        ('00000000-0000-4000-8000-0000000006b2', '${NUTRI}', '${PATIENT}', now() + interval '4 days');
+      -- Remarcação esperando o nutricionista (conta) e outra com proposta dele em aberto (a vez é do paciente: não conta).
+      INSERT INTO reschedule_requests (appointment_id, client_id, nutritionist_id, appointment_starts_at, proposed_starts_at)
+        SELECT id, client_id, nutritionist_id, starts_at,
+               CASE WHEN id = '00000000-0000-4000-8000-0000000006b2' THEN now() + interval '5 days' END
+        FROM appointments WHERE nutritionist_id = '${NUTRI}';
+      INSERT INTO appointment_requests (nutritionist_id, client_id, starts_at, duration_min)
+        VALUES ('${NUTRI}', '${PATIENT}', now() + interval '6 days', 60);
+    `);
+    const [attention, overview] = await asUser(db, NUTRI, async (tx) => [
+      (await tx.query<{ anamnesis_to_review: number; scheduling_requests: number }>('SELECT anamnesis_to_review, scheduling_requests FROM patients_attention()')).rows[0],
+      (await tx.query<{ anamnesis_to_review: number; scheduling_requests: number }>('SELECT anamnesis_to_review, scheduling_requests FROM patients_overview()')).rows[0],
+    ]);
+    expect(attention).toEqual({ anamnesis_to_review: 1, scheduling_requests: 2 });
+    expect(overview).toEqual({ anamnesis_to_review: 1, scheduling_requests: 2 });
+  });
+
   it('outro nutricionista não vê os pacientes de ninguém', async () => {
     const rows = await asUser(db, STRANGER, async (tx) => (await tx.query('SELECT * FROM patients_overview()')).rows);
     expect(rows).toHaveLength(0);

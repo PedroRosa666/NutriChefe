@@ -5,7 +5,10 @@ import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useDialog } from '../../hooks/useDialog';
 import { useTranslation } from '../../hooks/useTranslation';
-import { endLink, getPatientData, setPatientGoals, type CareLink, type PatientData } from '../../services/care';
+import { endLink, getPatientData, patientPendingCounts, setPatientGoals, type CareLink, type PatientData } from '../../services/care';
+import { useNotificationSignal } from '../../store/notifications';
+import { useEntryAllergens } from '../../hooks/useEntryAllergens';
+import { AllergenFlag } from '../common/AllergenFlag';
 import { sumEntries, toISODate } from '../../store/nutrition-tracking';
 import { DEFAULT_GOALS, GOAL_KEYS, type NutritionGoals } from '../../store/nutrition-goals';
 import { ageFromBirthDate, bmi, suggestGoals } from '../../lib/nutrition-calculator';
@@ -50,6 +53,7 @@ const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:bo
 const fmt = (n: number, digits = 0) => n.toLocaleString(appLocale(), { maximumFractionDigits: digits });
 
 const NO_STATUS: PatientStatus = { unread: 0, swaps: 0, inactive: false };
+const NO_ENTRIES: never[] = [];
 
 export function PatientDetail({ link, onBack, onEnded, openChat = false, status = NO_STATUS }: PatientDetailProps) {
   const { swaps: pendingSwaps, unread } = status;
@@ -128,6 +132,23 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     countCheckinsToReview(patientId, user.id).then(setCheckinsToReview).catch(() => setCheckinsToReview(0));
   }, [patientId, user]);
 
+  // Anamnese para revisar e pedidos de agenda: contados aqui (a lista pode estar velha) e de novo quando
+  // chega aviso do paciente ou quando o nutricionista resolve algo nas abas.
+  const [pendingLive, setPendingLive] = useState({ anamnesis: status.anamnesis ?? 0, scheduling: status.scheduling ?? 0 });
+  const pendingSignal = useNotificationSignal((n) =>
+    ['anamnesis_submitted', 'appointment_requested', 'reschedule_requested', 'reschedule_answered'].includes(n.kind),
+  );
+  const refreshPending = useCallback(() => {
+    if (!user) return;
+    patientPendingCounts(patientId, user.id)
+      .then(setPendingLive)
+      .catch((error) => console.error('Error counting patient pending items:', error));
+  }, [patientId, user]);
+  useEffect(() => {
+    refreshPending();
+  }, [refreshPending, pendingSignal]);
+  const liveStatus: PatientStatus = { ...status, checkins: checkinsToReview, anamnesis: pendingLive.anamnesis, scheduling: pendingLive.scheduling };
+
   const week = useMemo(() => {
     if (!data) return null;
     const since = new Date();
@@ -173,6 +194,9 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     const entries = data.entries.filter((e) => e.date === selectedDay);
     return { date: selectedDay, entries, totals: sumEntries(entries) };
   }, [data, selectedDay]);
+
+  // Registros que batem com alergia do paciente (selo nos registros recentes).
+  const entryAllergens = useEntryAllergens(data?.entries ?? NO_ENTRIES, data?.health?.allergies);
 
   if (failed && !data) {
     return (
@@ -302,10 +326,18 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       </div>
 
       {/* Antes de qualquer aba: por que este paciente pede atenção e o que ele não pode comer. */}
-      {(h?.allergies?.length || unread > 0 || pendingSwaps > 0 || (status.checkins ?? 0) > 0 || status.inactive || status.lowAdherence != null || status.kcal) && (
+      {(h?.allergies?.length ||
+        unread > 0 ||
+        pendingSwaps > 0 ||
+        checkinsToReview > 0 ||
+        pendingLive.anamnesis > 0 ||
+        pendingLive.scheduling > 0 ||
+        status.inactive ||
+        status.lowAdherence != null ||
+        status.kcal) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {!!h?.allergies?.length && <StatusChip kind="allergy">{t.care.allergiesAlert.replace('{list}', h.allergies.join(', '))}</StatusChip>}
-          <PatientStatusChips status={status} onOpen={selectTab} />
+          <PatientStatusChips status={liveStatus} onOpen={selectTab} />
         </div>
       )}
 
@@ -316,7 +348,13 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
         <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-4 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 lg:inline-flex lg:min-w-max">
           {DETAIL_TABS.map((key) => {
             const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, history: NotebookPen, checkins: ListChecks, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
-            const count = key === 'plan' ? pendingSwaps : key === 'messages' ? unread : key === 'checkins' ? checkinsToReview : 0;
+            const count = {
+              plan: pendingSwaps,
+              messages: unread,
+              checkins: checkinsToReview,
+              anamnesis: pendingLive.anamnesis,
+              appointments: pendingLive.scheduling,
+            }[key as string] ?? 0;
             return (
               <button
                 key={key}
@@ -423,6 +461,11 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
                       <span className="mr-2 text-xs text-slate-400">{new Date(`${e.date}T12:00:00`).toLocaleDateString(appLocale(), { day: '2-digit', month: '2-digit' })}</span>
                       {e.recipeTitle}
                       {e.servings !== 1 && <span className="text-slate-400"> ×{fmtNum(e.servings)}</span>}
+                      {entryAllergens.has(e.id) && (
+                        <span className="ml-2 align-middle">
+                          <AllergenFlag allergen={entryAllergens.get(e.id)!} />
+                        </span>
+                      )}
                     </span>
                     <span className="flex-shrink-0 font-medium text-slate-600 dark:text-slate-300">
                       {fmt(e.perServing.calories * e.servings)} kcal
@@ -556,7 +599,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
         </section>
       )}
 
-      {tab === 'anamnesis' && <AnamnesisReview clientId={patientId} />}
+      {tab === 'anamnesis' && <AnamnesisReview clientId={patientId} onChanged={refreshPending} />}
 
       {tab === 'history' && user && (
         <CareTimeline
@@ -570,7 +613,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
       {tab === 'checkins' && <CheckinsSection clientId={patientId} onCountChange={setCheckinsToReview} />}
 
-      {tab === 'appointments' && <AppointmentsSection clientId={patientId} />}
+      {tab === 'appointments' && <AppointmentsSection clientId={patientId} onChanged={refreshPending} />}
 
       {tab === 'messages' && user && (
         <ChatThread nutritionistId={user.id} clientId={patientId} otherName={link.person.full_name ?? ''} tall />

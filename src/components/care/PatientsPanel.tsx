@@ -28,7 +28,7 @@ import { LoadError } from '../common/LoadError';
 import { appLocale } from '../../lib/format';
 import { getMyCrnStatus, type CrnStatus } from '../../services/verification';
 import { matchesSearch } from '../../lib/search';
-import { PatientStatusChips, needsAttention, reasonTab, type PatientStatus } from './AttentionPanel';
+import { PatientStatusChips, needsAttention, reasonTab, type PatientStatus, type StatusTab } from './AttentionPanel';
 import { cn } from '../../lib/utils';
 
 interface PatientSummary {
@@ -98,6 +98,8 @@ export function PatientsPanel() {
   const [crnStatus, setCrnStatus] = useState<CrnStatus | null>(null);
   const [unread, setUnread] = useState<Map<string, number>>(new Map());
   const [checkinsToReview, setCheckinsToReview] = useState<Map<string, number>>(new Map());
+  const [anamnesisToReview, setAnamnesisToReview] = useState<Map<string, number>>(new Map());
+  const [schedulingRequests, setSchedulingRequests] = useState<Map<string, number>>(new Map());
   const [overviewFailed, setOverviewFailed] = useState(false);
   const careSignal = useNotificationSignal((n) => n.kind === 'swap_requested' || n.kind === 'patient_joined' || n.kind === 'link_ended' || n.kind === 'message');
 
@@ -115,6 +117,8 @@ export function PatientsPanel() {
           setPendingSwaps(new Map(rows.map((r) => [r.clientId, r.pendingSwaps])));
           setUnread(new Map(rows.map((r) => [r.clientId, r.unread])));
           setCheckinsToReview(new Map(rows.map((r) => [r.clientId, r.checkinsToReview])));
+          setAnamnesisToReview(new Map(rows.map((r) => [r.clientId, r.anamnesisToReview])));
+          setSchedulingRequests(new Map(rows.map((r) => [r.clientId, r.schedulingRequests])));
           setOverviewFailed(false);
         })
         .catch((e) => {
@@ -162,7 +166,7 @@ export function PatientsPanel() {
     setSearchParams(next, { replace: true });
   }, [requestedPatient, loading, selected, searchParams, setSearchParams]);
 
-  const openPatient = (link: CareLink | null, tab: 'messages' | 'plan' | 'checkins' | null = null) => {
+  const openPatient = (link: CareLink | null, tab: StatusTab | null = null) => {
     const next = new URLSearchParams(searchParams);
     next.delete('chat');
     next.delete('ver');
@@ -185,6 +189,8 @@ export function PatientsPanel() {
       unread: unread.get(id) ?? 0,
       swaps: pendingSwaps.get(id) ?? 0,
       checkins: checkinsToReview.get(id) ?? 0,
+      anamnesis: anamnesisToReview.get(id) ?? 0,
+      scheduling: schedulingRequests.get(id) ?? 0,
       inactive: !!s && isInactive(s.lastActive),
       lowAdherence: a != null && a < 50 ? a : null,
       kcal: s ? kcalStatus(s.avgKcal7, s.goalKcal, s.days7) : null,
@@ -196,7 +202,7 @@ export function PatientsPanel() {
       const status = statusOf(link);
       // A ordem usa só o resumo (não a adesão, que chega aos poucos): a lista não pula sob o dedo.
       const score = (status.unread + status.swaps + (status.checkins ?? 0)) * 100 + (status.inactive ? 10 : 0) + (status.kcal === 'over' ? 1 : 0);
-      const needs = needsAttention(status.unread, status.swaps, status.inactive, status.checkins);
+      const needs = needsAttention(status);
       return { link, s: summaries[link.person.id], status, score, needs };
     })
     .sort((x, y) => comparePatients(sort, x, y));
@@ -505,7 +511,7 @@ export function PatientsPanel() {
                 <li key={p.id}>
                   <button
                     type="button"
-                    onClick={() => openPatient(p, reasonTab(status.unread, status.swaps, status.checkins))}
+                    onClick={() => openPatient(p, reasonTab(status))}
                     className="glass-card flex h-full w-full items-center gap-3 rounded-2xl border p-4 text-left transition-shadow duration-200 hover:shadow-lg"
                   >
                     <Avatar name={p.person.full_name} url={p.person.avatar_url} className="h-12 w-12" />

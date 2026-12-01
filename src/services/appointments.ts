@@ -42,11 +42,15 @@ const toAppointment = ({ nutritionist, client, ...row }: Row): Appointment => ({
 
 /**
  * Consultas visíveis ao usuário (as regras do banco já filtram por acompanhamento ativo).
- * `clientId` restringe a um paciente; `fromDays` volta alguns dias para mostrar as recentes.
+ * `clientId` restringe a um paciente; `fromDays` volta alguns dias para mostrar as recentes;
+ * `from`/`to` pedem um intervalo (a semana da Agenda).
  */
-export async function listAppointments(opts: { clientId?: string; fromDays?: number; onlyScheduled?: boolean } = {}): Promise<Appointment[]> {
-  const from = new Date(Date.now() - (opts.fromDays ?? 0) * 86400000).toISOString();
+export async function listAppointments(
+  opts: { clientId?: string; fromDays?: number; onlyScheduled?: boolean; from?: Date; to?: Date } = {}
+): Promise<Appointment[]> {
+  const from = (opts.from ?? new Date(Date.now() - (opts.fromDays ?? 0) * 86400000)).toISOString();
   let query = supabase.from('appointments').select(COLUMNS).gte('starts_at', from).order('starts_at', { ascending: true }).limit(100);
+  if (opts.to) query = query.lt('starts_at', opts.to.toISOString());
   if (opts.clientId) query = query.eq('client_id', opts.clientId);
   if (opts.onlyScheduled) query = query.eq('status', 'scheduled');
   const { data, error } = await query;

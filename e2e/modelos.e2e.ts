@@ -25,6 +25,7 @@ test.describe('modelos de plano', () => {
 
     // Salva o dia aberto como modelo de dia, sem as observações (padrão).
     const name = `E2E dia ${Date.now()}`;
+    await page.getByRole('button', { name: 'Salvar como modelo' }).click();
     await page.getByRole('radio', { name: /modelo de dia/ }).check();
     const notes = page.getByRole('checkbox', { name: /Levar as observações/ });
     if (await notes.count()) await expect(notes).not.toBeChecked();
