@@ -35,6 +35,10 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
   { key: 'anamnesis_notes', table: 'anamnesis_notes', columns: ['nutritionist_id'] },
   // Notas de evolução: o autor exporta as dele; o paciente, as compartilhadas com ele (a política filtra).
   { key: 'care_notes', table: 'care_notes', columns: ['nutritionist_id', 'client_id'] },
+  // Check-ins: as respostas são do paciente (com as versões enviadas); a programação, dos dois.
+  { key: 'checkin_schedules', table: 'checkin_schedules', columns: ['client_id', 'nutritionist_id'] },
+  { key: 'checkins', table: 'checkin_occurrences', columns: ['client_id'], select: '*, checkin_versions(*)' },
+  { key: 'checkin_drafts', table: 'checkin_drafts', columns: ['client_id'] },
   { key: 'my_recipes', table: 'recipes', columns: ['author_id'], select: '*, recipe_ingredients(*)' },
   { key: 'my_foods', table: 'foods', columns: ['owner_id'] },
   { key: 'plan_templates', table: 'meal_plan_templates', columns: ['owner_id'] },

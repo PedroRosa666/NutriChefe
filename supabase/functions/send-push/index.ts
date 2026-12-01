@@ -31,6 +31,8 @@ type Data = {
   approved?: boolean;
   reason?: string;
   body?: string;
+  updated?: boolean;
+  guidance?: boolean;
 };
 
 // Data da consulta no horário de Brasília (ex.: "qui., 23/10, 14:30").
@@ -106,6 +108,22 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
       return { title: "Anamnese revisada", body: `${name} revisou sua anamnese`, url: "/anamnese" };
     case "care_note_shared":
       return { title: "Nova orientação", body: `${name} deixou uma orientação para você`, url: "/evolucao" };
+    case "checkin_available":
+      return { title: "Check-in disponível", body: `${name} pediu um check-in. Responda quando puder.`, url: "/checkin" };
+    case "checkin_reminder":
+      return { title: "Lembrete de check-in", body: "Hoje é o último dia para responder o check-in.", url: "/checkin" };
+    case "checkin_submitted":
+      return {
+        title: d.updated ? "Check-in atualizado" : "Check-in recebido",
+        body: d.updated ? `${name} corrigiu o check-in` : `${name} respondeu o check-in`,
+        url: d.client_id ? `${patientUrl}&ver=checkins` : patientUrl,
+      };
+    case "checkin_reviewed":
+      return {
+        title: "Check-in revisado",
+        body: d.guidance ? `${name} revisou seu check-in e deixou uma orientação` : `${name} revisou seu check-in`,
+        url: "/checkin",
+      };
     case "goals_updated":
       return { title: "Metas atualizadas", body: `${name} definiu novas metas diárias para você`, url: "/perfil?tab=nutrition" };
     default:

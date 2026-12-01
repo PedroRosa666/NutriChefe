@@ -4,6 +4,7 @@ import {
   CalendarRange,
   ClipboardList,
   Link2,
+  ListChecks,
   Loader2,
   NotebookPen,
   Target,
@@ -30,7 +31,7 @@ import { LoadError } from '../common/LoadError';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 
 /** Para onde cada tipo de item leva (a ficha usa abas; o paciente, páginas). */
-export type TimelineTarget = 'plan' | 'goals' | 'appointments' | 'anamnesis';
+export type TimelineTarget = 'plan' | 'goals' | 'appointments' | 'anamnesis' | 'checkins';
 
 interface CareTimelineProps {
   clientId: string;
@@ -51,6 +52,8 @@ const ICONS: Record<string, LucideIcon> = {
   appointment_canceled: CalendarClock,
   anamnesis_submitted: ClipboardList,
   anamnesis_reviewed: ClipboardList,
+  checkin_submitted: ListChecks,
+  checkin_reviewed: ListChecks,
   note: NotebookPen,
 };
 
@@ -62,6 +65,8 @@ const TARGETS: Partial<Record<string, TimelineTarget>> = {
   appointment_canceled: 'appointments',
   anamnesis_submitted: 'anamnesis',
   anamnesis_reviewed: 'anamnesis',
+  checkin_submitted: 'checkins',
+  checkin_reviewed: 'checkins',
 };
 
 const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
@@ -133,7 +138,9 @@ export function CareTimeline({ clientId, mode, names, currentUserId, onOpen }: C
       .replace('{date}', fmtDate(s.valid_from))
       .replace('{kcal}', String(s.calories ?? '—'))
       .replace('{when}', fmtDateTime(s.starts_at))
-      .replace('{from}', fmtDateTime(s.previous_starts_at));
+      .replace('{from}', fmtDateTime(s.previous_starts_at))
+      .replace('{start}', fmtDate(s.period_start))
+      .replace('{end}', fmtDate(s.period_end));
   };
 
   const actorName = (id: string | null) => (!id ? null : id === currentUserId ? tl.you : names[id] ?? null);

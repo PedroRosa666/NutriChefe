@@ -116,6 +116,14 @@ export function notificationText(n: AppNotification, t: Translations): string {
         return s.anamnesisReviewed;
       case 'care_note_shared':
         return s.careNoteShared;
+      case 'checkin_available':
+        return s.checkinAvailable;
+      case 'checkin_reminder':
+        return s.checkinReminder;
+      case 'checkin_submitted':
+        return n.data.updated ? s.checkinUpdated : s.checkinSubmitted;
+      case 'checkin_reviewed':
+        return n.data.guidance ? s.checkinReviewedGuidance : s.checkinReviewed;
       case 'link_ended':
         return s.linkEnded;
       case 'plan_updated':

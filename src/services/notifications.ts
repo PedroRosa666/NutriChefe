@@ -20,7 +20,11 @@ export type NotificationKind =
   | 'plan_item_removed'
   | 'anamnesis_submitted'
   | 'anamnesis_reviewed'
-  | 'care_note_shared';
+  | 'care_note_shared'
+  | 'checkin_available'
+  | 'checkin_reminder'
+  | 'checkin_submitted'
+  | 'checkin_reviewed';
 
 export interface AppNotification {
   id: string;
@@ -42,6 +46,9 @@ export interface AppNotification {
     approved?: boolean;
     reason?: string;
     body?: string;
+    updated?: boolean;
+    guidance?: boolean;
+    period_end?: string;
   };
   read_at: string | null;
   created_at: string;
@@ -117,6 +124,12 @@ export function notificationTarget(n: AppNotification): string {
       return '/anamnese';
     case 'care_note_shared':
       return '/evolucao';
+    case 'checkin_available':
+    case 'checkin_reminder':
+    case 'checkin_reviewed':
+      return n.ref_id ? `/checkin?id=${n.ref_id}` : '/checkin';
+    case 'checkin_submitted':
+      return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=checkins` : '/perfil?tab=patients';
     case 'announcement':
       return '/';
     case 'message':

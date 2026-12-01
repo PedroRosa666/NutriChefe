@@ -14,6 +14,216 @@ export type Database = {
   }
   public: {
     Tables: {
+      checkin_schedules: {
+        Row: {
+          active: boolean
+          client_id: string
+          created_at: string
+          frequency: string
+          id: string
+          next_period_start: string
+          nutritionist_id: string
+          questions: string[]
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          client_id: string
+          created_at?: string
+          frequency: string
+          id?: string
+          next_period_start: string
+          nutritionist_id: string
+          questions: string[]
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          client_id?: string
+          created_at?: string
+          frequency?: string
+          id?: string
+          next_period_start?: string
+          nutritionist_id?: string
+          questions?: string[]
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_schedules_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_schedules_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkin_occurrences: {
+        Row: {
+          answers: Json
+          client_id: string
+          created_at: string
+          guidance: string | null
+          id: string
+          nutritionist_id: string
+          period_end: string
+          period_start: string
+          questions: string[]
+          read_at: string | null
+          read_revision: number | null
+          reminded_at: string | null
+          reviewed_at: string | null
+          reviewed_revision: number | null
+          revision: number
+          schedule_id: string
+          status: string
+          submitted_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          answers?: Json
+          client_id: string
+          created_at?: string
+          guidance?: string | null
+          id?: string
+          nutritionist_id: string
+          period_end: string
+          period_start: string
+          questions: string[]
+          read_at?: string | null
+          read_revision?: number | null
+          reminded_at?: string | null
+          reviewed_at?: string | null
+          reviewed_revision?: number | null
+          revision?: number
+          schedule_id: string
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          client_id?: string
+          created_at?: string
+          guidance?: string | null
+          id?: string
+          nutritionist_id?: string
+          period_end?: string
+          period_start?: string
+          questions?: string[]
+          read_at?: string | null
+          read_revision?: number | null
+          reminded_at?: string | null
+          reviewed_at?: string | null
+          reviewed_revision?: number | null
+          revision?: number
+          schedule_id?: string
+          status?: string
+          submitted_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_occurrences_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_occurrences_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_occurrences_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "checkin_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkin_versions: {
+        Row: {
+          answers: Json
+          id: string
+          occurrence_id: string
+          revision: number
+          submitted_at: string
+        }
+        Insert: {
+          answers: Json
+          id?: string
+          occurrence_id: string
+          revision: number
+          submitted_at?: string
+        }
+        Update: {
+          answers?: Json
+          id?: string
+          occurrence_id?: string
+          revision?: number
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_versions_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: false
+            referencedRelation: "checkin_occurrences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkin_drafts: {
+        Row: {
+          answers: Json
+          client_id: string
+          occurrence_id: string
+          updated_at: string
+        }
+        Insert: {
+          answers: Json
+          client_id: string
+          occurrence_id: string
+          updated_at?: string
+        }
+        Update: {
+          answers?: Json
+          client_id?: string
+          occurrence_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_drafts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "checkin_drafts_occurrence_id_fkey"
+            columns: ["occurrence_id"]
+            isOneToOne: true
+            referencedRelation: "checkin_occurrences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       care_notes: {
         Row: {
           amends_note_id: string | null
@@ -2681,6 +2891,16 @@ export type Database = {
       }
     }
     Functions: {
+      mark_checkin_read: { Args: { p_occurrence: string }; Returns: undefined }
+      review_checkin: { Args: { p_expected_revision: number; p_guidance?: string | null; p_occurrence: string }; Returns: Json }
+      save_checkin: {
+        Args: { p_answers: Json; p_expected_revision: number; p_occurrence: string; p_submit?: boolean }
+        Returns: Json
+      }
+      save_checkin_schedule: {
+        Args: { p_active: boolean; p_client: string; p_frequency: string; p_questions: string[] }
+        Returns: Json
+      }
       add_care_note_addendum: { Args: { p_body: string; p_note: string }; Returns: Json }
       care_timeline: {
         Args: { p_before?: string; p_before_id?: string; p_client: string; p_kinds?: string[]; p_limit?: number }

@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 02/12/2026 (EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 03/12/2026 (CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,6 +90,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 03/12 | CHECK + migration + `send-push` | **CHECK (check-ins periódicos, Premium Nutricionista)**: aba Check-in na ficha (ligar/desligar, semanal/quinzenal/mensal, perguntas: plano, fome, disposição, rotina, dificuldades, o que deu certo, peso desligado por padrão; respostas, "Lido", revisão com orientação opcional e número de pendentes na aba); job `run_checkins()` no pg_cron a cada 15 min abre 1 tarefa por período (`checkin_occurrences`, UNIQUE por período), expira as não respondidas e manda 1 lembrete no último dia; paciente vê a tarefa no Meu dia e responde em `/checkin` (rascunho só dele, envio parcial, correção = nova versão e "Atualizado após revisão"); peso do check-in grava na mesma série do perfil; fim do vínculo cancela as tarefas abertas; eventos na linha do tempo. Migration `20261203120000` |
 | 02/12 | EVO + migration + `send-push` | **EVO (evolução)**: aba Evolução na ficha com linha do tempo (`care_timeline()`: eventos + notas, filtros, "carregar mais" por (occurred_at, id)); eventos novos de consulta (marcada, remarcada, cancelada; sem as observações) e de anamnese (enviada, revisada); notas de evolução (`care_notes`): rascunho → finalizada (imutável), correção = adendo, interna (só o autor) ou compartilhada (paciente vê finalizada e recebe aviso `care_note_shared`); página `/evolucao` do paciente. Migration `20261202120000` |
 | 01/12 | `14fcb7f` | `package-lock.json` restaurado de `b929b31`: os commits de 30/11 tinham rebaixado sem querer o supabase-js (2.118 → 2.49) e o React (18.3.1 → 18.2.0), e a mensagem do paciente não chegava ao vivo para o nutricionista. E2E no site: 12 de 12 |
 | 01/12 | `c178c87` + migration + `send-push` | **ANA (anamnese)**: formulário fixo v1 (21 perguntas em 6 seções, `src/lib/anamnesis-form.ts` = `anamnesis_forms`), criada ao aceitar o convite; paciente salva rascunho (`anamnesis_drafts`, só ele lê) e envia (versão fixa em `anamnesis_versions`); nutricionista com vínculo ativo vê só o enviado na aba Anamnese da ficha, marca como revisada e escreve nota interna (`anamnesis_notes`); fim do vínculo tira o acesso do nutricionista e o paciente fica com tudo. Grátis. Avisos `anamnesis_submitted`/`anamnesis_reviewed`. Página `/anamnese`. Migration `20261201120000` |
@@ -131,7 +132,7 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); próximas CHECK → DIA e
+11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); CHECK publicada em 03/12 (`e2e/checkin.e2e.ts`); próximas DIA e
     AGEN A → AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
     `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
     não existem check-ins periódicos, disponibilidade nem variantes de modelo.
@@ -176,6 +177,10 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Notas de evolução (02/12): o autor continua lendo as próprias notas depois do fim do vínculo (registro
   profissional; regra de 25/10 "o nutricionista fica com o que criou"), mas não cria nem finaliza nota nova.
   Nota interna nunca vira evento em `care_events` (o paciente lê todos os eventos dele).
+- Check-ins (03/12, escolhas da implementação, confirmar com o Pedro): Premium Nutricionista para ligar (sem Premium a
+  programação para de abrir períodos, nada some); prazo = fim do período + 1 dia (data no fuso `America/Sao_Paulo`;
+  o app não guarda fuso do paciente); lembrete: 1 aviso ao abrir e 1 no último dia, a partir das 9h; aviso e push nunca
+  levam texto das respostas nem da orientação. A fila "Precisa de atenção" ainda não conta check-ins (só o número da aba).
 - Tirar a aprovação de um CRN encerra os vínculos e não tem volta automática (decisão de 11/11: encerrar,
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do

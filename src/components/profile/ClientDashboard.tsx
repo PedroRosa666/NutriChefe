@@ -14,6 +14,7 @@ import { DashboardHero, ProgressRing } from './DashboardHero';
 import { useGreeting } from '../../hooks/useGreeting';
 import { firstNameOf } from '../../lib/format';
 import { MyNutritionistCard } from '../care/MyNutritionistCard';
+import { CheckinTaskCard } from '../checkins/CheckinTaskCard';
 import { WeeklyReport } from './WeeklyReport';
 import { UpcomingAppointments } from '../care/Appointments';
 import { ProgressPanel } from './ProgressPanel';
@@ -119,6 +120,9 @@ export function ClientDashboard() {
 
       {/* Logo no topo: quem ainda não tem nutricionista vê onde pôr o código do convite. */}
       <MyNutritionistCard />
+
+      {/* Check-in pedido pelo nutricionista: tarefa do dia até o prazo. */}
+      <CheckinTaskCard />
 
       <UpcomingAppointments />
 

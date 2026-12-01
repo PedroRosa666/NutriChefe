@@ -48,6 +48,7 @@ const MIGRATIONS = [
   '20261130120000_security_low_findings.sql',
   '20261201120000_anamnesis.sql',
   '20261202120000_care_timeline.sql',
+  '20261203120000_checkins.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
@@ -115,7 +116,7 @@ const BASE = `
     user_id uuid PRIMARY KEY, birth_date date, sex text, height_cm numeric, weight_kg numeric, target_weight_kg numeric,
     activity_level text, goal text, dietary_preferences text[], allergies text[], notes text, updated_at timestamptz
   );
-  CREATE TABLE weight_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, logged_on date, weight_kg numeric);
+  CREATE TABLE weight_logs (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, logged_on date, weight_kg numeric, UNIQUE (user_id, logged_on));
   CREATE TABLE nutrition_goals (user_id uuid PRIMARY KEY, calories int, protein int, carbs int, fat int, fiber int, set_by uuid);
   -- Mentoria IA como criada em 2025 (20250908130344), com as políticas antigas.
   CREATE TABLE ai_configurations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), nutritionist_id uuid REFERENCES profiles(id) ON DELETE CASCADE);

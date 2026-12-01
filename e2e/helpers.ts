@@ -34,7 +34,7 @@ export function watchConsole(page: Page) {
 export const toast = (page: Page) => page.locator('[role=status],[role=alert]');
 
 /** Id do paciente da demonstração (o nutricionista abre a lista e entra na ficha). */
-export async function openPatient(page: Page, tab: 'summary' | 'plan' | 'anamnesis' | 'history' = 'summary') {
+export async function openPatient(page: Page, tab: 'summary' | 'plan' | 'anamnesis' | 'history' | 'checkins' = 'summary') {
   await page.goto('/perfil?tab=patients');
   await page.getByText('Paciente Demo').first().click();
   await expect(page).toHaveURL(/paciente=/);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Stethoscope, Loader2, ShieldCheck, UserMinus, ArrowRight, ClipboardList, NotebookPen } from 'lucide-react';
+import { Stethoscope, Loader2, ShieldCheck, UserMinus, ArrowRight, ClipboardList, NotebookPen, ListChecks } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useNutritionGoalsStore } from '../../store/nutrition-goals';
@@ -164,6 +164,15 @@ export function MyNutritionistCard() {
         >
           <NotebookPen className="h-4 w-4" aria-hidden="true" />
           {t.timeline.historyLink}
+        </Link>
+      )}
+      {links.length > 0 && (
+        <Link
+          to="/checkin"
+          className="mb-3 ml-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
+        >
+          <ListChecks className="h-4 w-4" aria-hidden="true" />
+          {t.checkin.pageTitle}
         </Link>
       )}
 

@@ -13,6 +13,8 @@ export type TimelineKind =
   | 'appointment_canceled'
   | 'anamnesis_submitted'
   | 'anamnesis_reviewed'
+  | 'checkin_submitted'
+  | 'checkin_reviewed'
   | 'note';
 
 export interface TimelineItem {
@@ -33,6 +35,10 @@ export interface TimelineItem {
     // consultas
     starts_at?: string;
     previous_starts_at?: string;
+    // check-ins
+    period_start?: string;
+    period_end?: string;
+    updated?: boolean;
     // note
     status?: 'draft' | 'final';
     visibility?: 'internal' | 'shared';
@@ -49,6 +55,7 @@ export const TIMELINE_FILTERS = {
   goals: ['goals_changed'],
   appointments: ['appointment_scheduled', 'appointment_rescheduled', 'appointment_canceled'],
   anamnesis: ['anamnesis_submitted', 'anamnesis_reviewed'],
+  checkins: ['checkin_submitted', 'checkin_reviewed'],
   link: ['link_started', 'link_ended'],
 } as const satisfies Record<string, readonly TimelineKind[] | null>;
 

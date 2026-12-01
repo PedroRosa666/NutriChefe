@@ -11,6 +11,7 @@ const PATIENT_TARGETS: Record<TimelineTarget, string> = {
   goals: '/perfil?tab=nutrition',
   appointments: '/perfil',
   anamnesis: '/anamnese',
+  checkins: '/checkin',
 };
 
 /** Histórico do acompanhamento do paciente (/evolucao): eventos e orientações compartilhadas. */

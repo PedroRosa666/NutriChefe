@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { blockedTerms } from '../../../supabase/functions/_shared/recipe-search';
-import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, NotebookPen, MessageCircle, LayoutDashboard, MoreVertical, X } from 'lucide-react';
+import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, NotebookPen, ListChecks, MessageCircle, LayoutDashboard, MoreVertical, X } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useDialog } from '../../hooks/useDialog';
@@ -23,6 +23,8 @@ import { confirmDialog } from '../../store/confirm';
 import { AppointmentsSection } from './Appointments';
 import { AnamnesisReview } from '../anamnesis/AnamnesisReview';
 import { CareTimeline } from '../timeline/CareTimeline';
+import { CheckinsSection } from '../checkins/CheckinsSection';
+import { countCheckinsToReview } from '../../services/checkins';
 import { PatientReportView } from './PatientReportView';
 import { usePremiumStore } from '../../store/premium';
 import { loadAdherence, type AdherenceResult } from '../../services/adherence';
@@ -41,8 +43,8 @@ interface PatientDetailProps {
   status?: PatientStatus;
 }
 
-type DetailTab = 'summary' | 'anamnesis' | 'history' | 'plan' | 'goals' | 'appointments' | 'messages';
-const DETAIL_TABS: DetailTab[] = ['summary', 'anamnesis', 'history', 'plan', 'goals', 'appointments', 'messages'];
+type DetailTab = 'summary' | 'anamnesis' | 'history' | 'checkins' | 'plan' | 'goals' | 'appointments' | 'messages';
+const DETAIL_TABS: DetailTab[] = ['summary', 'anamnesis', 'history', 'checkins', 'plan', 'goals', 'appointments', 'messages'];
 
 const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
 const fmt = (n: number, digits = 0) => n.toLocaleString(appLocale(), { maximumFractionDigits: digits });
@@ -118,6 +120,13 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
   useEffect(() => {
     load();
   }, [load]);
+
+  // Check-ins enviados que ainda pedem revisão (o número da aba).
+  const [checkinsToReview, setCheckinsToReview] = useState(0);
+  useEffect(() => {
+    if (!user) return;
+    countCheckinsToReview(patientId, user.id).then(setCheckinsToReview).catch(() => setCheckinsToReview(0));
+  }, [patientId, user]);
 
   const week = useMemo(() => {
     if (!data) return null;
@@ -301,12 +310,12 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       )}
 
       {/* Atalhos da ficha: o que o nutricionista faz com mais frequência fica a um toque.
-          No celular as 7 cabem na tela (ícone sobre o nome), sem esconder a aba com aviso. */}
+          No celular as 8 cabem na tela (ícone sobre o nome), sem esconder a aba com aviso. */}
       <div>
-        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-7 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 sm:inline-flex sm:min-w-max">
+        <nav aria-label={t.care.detailTabsLabel} className="grid grid-cols-8 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800 sm:inline-flex sm:min-w-max">
           {DETAIL_TABS.map((key) => {
-            const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, history: NotebookPen, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
-            const count = key === 'plan' ? pendingSwaps : key === 'messages' ? unread : 0;
+            const Icon = { summary: LayoutDashboard, anamnesis: ClipboardList, history: NotebookPen, checkins: ListChecks, plan: CalendarRange, goals: Target, appointments: CalendarClock, messages: MessageCircle }[key];
+            const count = key === 'plan' ? pendingSwaps : key === 'messages' ? unread : key === 'checkins' ? checkinsToReview : 0;
             return (
               <button
                 key={key}
@@ -557,6 +566,8 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
           onOpen={(target) => selectTab(target)}
         />
       )}
+
+      {tab === 'checkins' && <CheckinsSection clientId={patientId} onCountChange={setCheckinsToReview} />}
 
       {tab === 'appointments' && <AppointmentsSection clientId={patientId} />}
 
