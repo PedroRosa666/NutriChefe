@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Scale, Crown, ArrowRight, HeartPulse, Bot, BellRing, Stethoscope, UtensilsCrossed, Heart, ShoppingCart } from 'lucide-react';
+import { Scale, Crown, Bot, Stethoscope, UtensilsCrossed, Heart, ShoppingCart } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useFavoriteRecipes } from '../../hooks/useFavoriteRecipes';
 import { useNutritionGoalsStore } from '../../store/nutrition-goals';
@@ -14,14 +14,11 @@ import { DashboardHero, ProgressRing } from './DashboardHero';
 import { useGreeting } from '../../hooks/useGreeting';
 import { firstNameOf } from '../../lib/format';
 import { MyNutritionistCard } from '../care/MyNutritionistCard';
-import { CheckinTaskCard } from '../checkins/CheckinTaskCard';
 import { WeeklyReport } from './WeeklyReport';
 import { UpcomingAppointments } from '../care/Appointments';
 import { ProgressPanel } from './ProgressPanel';
 import { SelfReportCard } from './SelfReportCard';
-import { GettingStarted } from './GettingStarted';
-import { isGettingStartedHidden } from '../../lib/getting-started';
-import { listMyNutritionists } from '../../services/care';
+import { NextActions } from './NextActions';
 
 export function ClientDashboard() {
   const { user } = useAuthStore();
@@ -33,16 +30,6 @@ export function ClientDashboard() {
   const greeting = useGreeting();
   // Premium pago ou liberado pelo servidor (ex.: demonstração): nos dois casos, sem convite a assinar.
   const isPremiumUser = useOwnPremium();
-  // Para os primeiros passos: já tem nutricionista? (null enquanto carrega)
-  const [hasNutritionist, setHasNutritionist] = useState<boolean | null>(null);
-  const [guideHidden, setGuideHidden] = useState(() => !!user && isGettingStartedHidden(user.id));
-  useEffect(() => {
-    if (!user) return;
-    listMyNutritionists(user.id)
-      .then((links) => setHasNutritionist(links.length > 0))
-      .catch(() => setHasNutritionist(null));
-  }, [user]);
-
   const today = useToday();
   const todayTotals = useMemo(() => sumEntries(entries.filter((e) => e.date === today)), [entries, today]);
   const daysLogged30 = useMemo(() => {
@@ -55,15 +42,11 @@ export function ClientDashboard() {
   if (!user || user.type !== 'Client') return null;
 
   const currentBmi = health.height_cm && health.weight_kg ? bmi(health.height_cm, health.weight_kg) : null;
-  const healthIncomplete = !health.height_cm || !health.weight_kg || !health.goal || !health.activity_level;
   const goalLabels = t.profile.nutritionGoalsnames;
   const categoryLabel = (key: string) => t.categories[key as keyof typeof t.categories] ?? key;
   const caloriePct = goals.calories > 0 ? Math.round((todayTotals.calories / goals.calories) * 100) : 0;
   const kcalLeft = Math.round(goals.calories - todayTotals.calories);
   const firstName = firstNameOf(user.name, t.recipe.authorFallbackName);
-
-  // Lembrete a partir das 11h, se nada foi registrado hoje.
-  const showReminder = new Date().getHours() >= 11 && !entries.some((e) => e.date === today);
 
   return (
     <div className="space-y-6">
@@ -106,57 +89,13 @@ export function ClientDashboard() {
         ]}
       />
 
-      {hasNutritionist !== null && (
-        <GettingStarted
-          userId={user.id}
-          onHide={() => setGuideHidden(true)}
-          steps={[
-            { key: 'health', label: t.profileUi.stepHealth, hint: t.profileUi.stepHealthHint, done: !healthIncomplete, to: '/perfil?tab=health' },
-            { key: 'meal', label: t.profileUi.stepMeal, hint: t.profileUi.stepMealHint, done: entries.length > 0, to: '/perfil?tab=nutrition&adicionar=1' },
-            { key: 'nutritionist', label: t.profileUi.stepNutritionist, hint: t.profileUi.stepNutritionistHint, done: hasNutritionist, to: '/perfil?conectar=1' },
-          ]}
-        />
-      )}
+      {/* O que fazer agora: check-in, pedidos do nutricionista, configuração e rotina (DIA). */}
+      <NextActions userId={user.id} />
 
       {/* Logo no topo: quem ainda não tem nutricionista vê onde pôr o código do convite. */}
       <MyNutritionistCard />
 
-      {/* Check-in pedido pelo nutricionista: tarefa do dia até o prazo. */}
-      <CheckinTaskCard />
-
       <UpcomingAppointments />
-
-      {/* Avisos que levam à próxima ação */}
-      {showReminder && (
-        <Link
-          to="/perfil?tab=nutrition"
-          className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 transition hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-900/20 dark:hover:bg-emerald-900/30"
-        >
-          <BellRing className="h-6 w-6 flex-shrink-0 text-emerald-600 dark:text-emerald-400" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{t.report.reminderTitle}</p>
-            <p className="text-sm text-emerald-800/80 dark:text-emerald-200/80">{t.report.reminderText}</p>
-          </div>
-          <span className="hidden text-sm font-semibold text-emerald-700 sm:inline dark:text-emerald-300">{t.report.reminderAction}</span>
-          <ArrowRight className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-        </Link>
-      )}
-
-      {/* Com os primeiros passos à vista, o perfil de saúde já está na lista deles. */}
-      {healthIncomplete && guideHidden && (
-        <Link
-          to="/perfil?tab=health"
-          className="flex items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 transition hover:bg-sky-100 dark:border-sky-900/50 dark:bg-sky-900/20 dark:hover:bg-sky-900/30"
-        >
-          <HeartPulse className="h-6 w-6 flex-shrink-0 text-sky-600 dark:text-sky-400" />
-          <div className="flex-1">
-            <p className="text-sm font-semibold text-sky-900 dark:text-sky-100">{t.health.completeTitle}</p>
-            <p className="text-sm text-sky-800/80 dark:text-sky-200/80">{t.health.completeDescription}</p>
-          </div>
-          <ArrowRight className="h-4 w-4 text-sky-600 dark:text-sky-400" />
-        </Link>
-      )}
-
 
       {/* Progresso do dia */}
       {activeGoals.length > 0 && (

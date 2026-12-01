@@ -170,6 +170,26 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
       .catch((error) => console.error('Error loading meal checks:', error));
   }, [clientId, mode, planSignal, today]);
 
+  // Link de uma ação do Meu dia (?refeicao=<bloco>): mostra hoje e leva o foco ao bloco daquela refeição.
+  const focusMeal = mode === 'client' ? searchParams.get('refeicao') : null;
+  useEffect(() => {
+    if (!focusMeal || loading) return;
+    setDay(todayIndex);
+    // Espera o dia de hoje aparecer na tela antes de procurar o bloco.
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`refeicao-${focusMeal}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus({ preventScroll: true });
+      }
+      const params = new URLSearchParams(window.location.search);
+      params.delete('refeicao');
+      setSearchParams(params, { replace: true });
+    }, 100);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusMeal, loading]);
+
   const view = views.find((p) => p.id === selectedId) ?? null;
   const viewId = view?.id;
   const currentVersionId = view?.current?.id;
@@ -670,7 +690,12 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
           const guidance = mealGuidanceOn(meal, day);
           const check = checks.find((c) => c.plan_id === plan.id && c.check_date === dayDate && c.meal_id === meal.id);
           return (
-            <div key={meal.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div
+              key={meal.id}
+              id={`refeicao-${meal.id}`}
+              tabIndex={-1}
+              className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-800 dark:bg-slate-900"
+            >
               <div className="mb-3">
                 <p className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   <span className="min-w-0 break-words">{meal.name}</span>

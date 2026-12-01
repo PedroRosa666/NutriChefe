@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ListChecks, MessageSquareQuote } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Info, ListChecks, MessageSquareQuote } from 'lucide-react';
 import { useAuthStore } from '../store/auth';
 import { useTranslation } from '../hooks/useTranslation';
 import { canAnswer, listMyCheckins, type Checkin } from '../services/checkins';
@@ -44,6 +44,8 @@ export function CheckinPage() {
 
   const open = (list ?? []).filter((x) => x.status === 'available' && canAnswer(x));
   const past = (list ?? []).filter((x) => !open.includes(x));
+  // Link antigo (aviso, ação): a origem fechou ou não é mais deste paciente. Explica em vez de abrir nada.
+  const stale = !!focusId && !!list && !list.some((x) => x.id === focusId && canAnswer(x));
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:py-10">
@@ -58,6 +60,12 @@ export function CheckinPage() {
       </h1>
       <p className="mb-6 mt-2 text-sm text-slate-600 dark:text-slate-300">{c.pageIntro}</p>
 
+      {stale && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
+          <Info className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
+          {c.staleLink}
+        </p>
+      )}
       {failed ? (
         <LoadError onRetry={load} />
       ) : !list ? (

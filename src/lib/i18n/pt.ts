@@ -2090,6 +2090,7 @@ export const pt = {
   },
   checkin: {
     pageTitle: 'Check-ins',
+    staleLink: 'Este check-in não está mais aberto (o prazo passou ou o acompanhamento mudou). Veja abaixo o que está disponível.',
     pageIntro: 'Perguntas rápidas do seu nutricionista sobre como foi o período. Responda o que quiser: só o envio chega a ele.',
     taskTitle: 'Check-in disponível',
     taskHint: 'Responda até {date}. Leva um minuto.',
@@ -2159,6 +2160,29 @@ export const pt = {
     read: 'Lido',
     open: 'Abrir',
     close: 'Fechar',
+  },
+  nextActions: {
+    title: 'Próximas ações',
+    more: 'Ver mais {n}',
+    less: 'Ver menos',
+    notNow: 'Agora não',
+    loading: 'Carregando próximas ações',
+    unavailable: 'Não foi possível verificar agora: {list}. O resto do painel funciona normalmente.',
+    sources: { checkins: 'check-ins', anamnesis: 'anamnese', links: 'nutricionista', plan: 'plano', profile: 'perfil de saúde', diary: 'diário' },
+    fields: { height: 'altura', weight: 'peso', goal: 'objetivo', activity: 'nível de atividade' },
+    due: 'Prazo: {date}',
+    yourNutritionist: 'Seu nutricionista',
+    kinds: {
+      checkin: { title: 'Responder o check-in', why: '{name} pediu algumas perguntas rápidas sobre o período.' },
+      anamnesis: { title: 'Preencher a anamnese', why: '{name} usa suas respostas para montar o acompanhamento.' },
+      plan_version: { title: 'Ver o plano atualizado', why: 'Seu nutricionista publicou uma versão nova do plano.' },
+      guidance: { title: 'Ler a nova orientação', why: 'Seu nutricionista deixou uma orientação no seu acompanhamento.' },
+      profile: { title: 'Completar o perfil de saúde', why: 'Falta: {fields}. As metas do dia são calculadas com esses dados.' },
+      connect: { title: 'Conectar a um nutricionista', why: 'Com o código de convite, vocês compartilham plano, mensagens e consultas.' },
+      meal: { title: 'Marcar {meal} no plano', why: 'Estava prevista para {time}. Se já comeu, marque como feita; se não, tudo bem.' },
+      first_meal: { title: 'Registrar sua primeira refeição', why: 'O progresso do dia aparece assim que houver um registro.' },
+      log_today: { title: 'Registrar o que comeu hoje', why: 'Nada registrado hoje ainda. Registrar leva segundos e mantém sua sequência.' },
+    },
   },
 };
 

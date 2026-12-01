@@ -19,11 +19,11 @@ test.describe('check-in', () => {
     }
     expect(nutri.errors).toEqual([]);
 
-    // Paciente: a tarefa aparece no Meu dia. Se a demonstração foi reaproveitada e o check-in do
+    // Paciente: a tarefa aparece nas próximas ações do Meu dia. Se a demonstração foi reaproveitada e o check-in do
     // período já foi enviado, abre o enviado e manda uma correção (mesmo caminho de revisão).
     const patient = await openAs(browser, 'patient', { width: 390, height: 844 });
     await patient.page.goto('/perfil');
-    const task = patient.page.getByRole('link', { name: /Check-in disponível/ }).first();
+    const task = patient.page.getByRole('link', { name: /Responder o check-in/ }).first();
     if (await task.waitFor({ timeout: 8000 }).then(() => true, () => false)) {
       await task.click();
     } else {
