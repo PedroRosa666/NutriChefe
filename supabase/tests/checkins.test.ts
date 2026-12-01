@@ -166,6 +166,17 @@ describe('revisão do nutricionista', () => {
     expect(list.find((x) => x.id === older.id)?.status).toBe('submitted');
   });
 
+  it('a fila do nutricionista conta só os check-ins enviados que pedem revisão', async () => {
+    const pending = await one<{ n: number }>(db, 'SELECT count(*)::int AS n FROM checkin_occurrences WHERE client_id = $1 AND status = $2', [PATIENT, 'submitted']);
+    const [attention, overview] = await asUser(db, NUTRI, async (tx) => [
+      await one<{ checkins_to_review: number }>(tx, 'SELECT checkins_to_review FROM patients_attention() WHERE client_id = $1', [PATIENT]),
+      await one<{ checkins_to_review: number }>(tx, 'SELECT checkins_to_review FROM patients_overview() WHERE client_id = $1', [PATIENT]),
+    ]);
+    expect(pending.n).toBeGreaterThan(0);
+    expect(attention.checkins_to_review).toBe(pending.n);
+    expect(overview.checkins_to_review).toBe(pending.n);
+  });
+
   it('envio e revisão viram eventos da linha do tempo, sem as respostas', async () => {
     const events = await asUser(db, PATIENT, async (tx) =>
       (await tx.query<{ kind: string; summary: unknown }>(`SELECT kind, summary FROM care_events WHERE client_id = $1 AND kind LIKE 'checkin%'`, [PATIENT])).rows);

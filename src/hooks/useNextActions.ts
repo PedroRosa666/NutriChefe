@@ -11,6 +11,9 @@ import { listMyAnamneses } from '../services/anamnesis';
 import { listMyNutritionists, planDayOf } from '../services/care';
 import { listPlanViews, versionAsPlan } from '../services/plans';
 import { listChecks } from '../services/adherence';
+import { listAppointments } from '../services/appointments';
+import { awaitingClient } from '../services/reschedule';
+import { useSettingsStore } from '../store/settings';
 
 type Loaded = Omit<NextActionsInput, 'nowTime' | 'missingHealth' | 'notifications'>;
 
@@ -37,6 +40,7 @@ export function useNextActions() {
   const healthLoaded = useHealthProfileStore((s) => s.loaded);
   const healthFailed = useHealthProfileStore((s) => s.loadError);
   const notifications = useNotificationsStore((s) => s.items);
+  const locale = useSettingsStore((s) => (s.language === 'pt' ? 'pt-BR' : 'en-US'));
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
   const newestNotification = notifications[0]?.id ?? '';
@@ -76,15 +80,35 @@ export function useNextActions() {
       return { any: last !== null, today: last !== null && last >= today };
     };
 
+    const proposals = async () => {
+      const list = await listAppointments({ onlyScheduled: true });
+      // Pedido sem carregar (undefined): fonte indisponível, não "nada pendente".
+      if (list.some((a) => a.request === undefined)) throw new Error('reschedule requests unavailable');
+      return list
+        .filter((a) => a.client_id === userId && awaitingClient(a.request))
+        .map((a) => {
+          const iso = a.request!.proposed_starts_at!;
+          const d = new Date(iso);
+          return {
+            id: a.request!.id,
+            date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+            whenLabel: d.toLocaleString(locale, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+            nutritionistName: a.nutritionistName || null,
+          };
+        });
+    };
+
     Promise.all([
+      settle(proposals()),
       settle(listMyCheckins(userId)),
       settle(listMyAnamneses(userId)),
       settle(listMyNutritionists(userId)),
       settle(plan()),
       settle(diary()),
-    ]).then(([checkins, anamneses, links, planToday, diaryState]) => {
+    ]).then(([proposalList, checkins, anamneses, links, planToday, diaryState]) => {
       if (cancelled) return;
       setLoaded({
+        proposals: proposalList,
         checkins: checkins?.map((c) => ({
           id: c.id, status: c.status, period_end: c.period_end, open: canAnswer(c), nutritionistName: c.nutritionist?.full_name ?? null,
         })) ?? null,
@@ -99,7 +123,7 @@ export function useNextActions() {
     return () => {
       cancelled = true;
     };
-  }, [user, today, attempt, newestNotification]);
+  }, [user, today, attempt, newestNotification, locale]);
 
   // Voltou para esta aba (pode ter concluído algo em outra): recarrega.
   useEffect(() => {

@@ -31,6 +31,8 @@ const ICONS = {
   checkin_reminder: ListChecks,
   checkin_submitted: ListChecks,
   checkin_reviewed: ListChecks,
+  reschedule_requested: CalendarClock,
+  reschedule_answered: CalendarClock,
 } as const;
 
 function timeAgo(iso: string, locale: string): string {

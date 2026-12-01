@@ -5,6 +5,7 @@
 
 export type NextActionKind =
   | 'checkin'
+  | 'reschedule_proposal'
   | 'anamnesis'
   | 'plan_version'
   | 'guidance'
@@ -15,7 +16,7 @@ export type NextActionKind =
   | 'log_today';
 
 /** Fontes consultadas; cada uma pode falhar sozinha. */
-export type NextActionSource = 'checkins' | 'anamnesis' | 'links' | 'plan' | 'profile' | 'diary';
+export type NextActionSource = 'appointments' | 'checkins' | 'anamnesis' | 'links' | 'plan' | 'profile' | 'diary';
 
 /** 0 = prazo, 1 = pedido do nutricionista, 2 = configuração inicial, 3 = rotina (opcional). */
 export type NextActionPriority = 0 | 1 | 2 | 3;
@@ -39,6 +40,8 @@ export interface NextAction {
 export interface NextActionsInput {
   /** Hora local "HH:MM" agora. */
   nowTime: string;
+  /** Propostas de novo horário esperando o paciente (pedido de remarcação). */
+  proposals: { id: string; whenLabel: string; date: string; nutritionistName: string | null }[] | null;
   checkins: { id: string; status: string; period_end: string; open: boolean; nutritionistName: string | null }[] | null;
   anamneses: { id: string; status: string; nutritionist_id: string; nutritionistName: string | null }[] | null;
   /** Ids dos nutricionistas com vínculo ativo. */
@@ -66,6 +69,17 @@ export const MAX_ACTIONS = 5;
 export function buildNextActions(input: NextActionsInput): NextActionsResult {
   const actions: NextAction[] = [];
   const unavailable: NextActionSource[] = [];
+
+  // Prazo: nutricionista propôs outro horário; a consulta só muda com o aceite.
+  if (input.proposals === null) unavailable.push('appointments');
+  else {
+    for (const p of input.proposals) {
+      actions.push({
+        id: `reschedule:${p.id}`, kind: 'reschedule_proposal', priority: 0, due: p.date,
+        to: '/perfil#proximas-consultas', params: { name: p.nutritionistName ?? '', time: p.whenLabel }, dismissible: false,
+      });
+    }
+  }
 
   // Prazo: check-in aberto.
   if (input.checkins === null) unavailable.push('checkins');

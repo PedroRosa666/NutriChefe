@@ -139,6 +139,7 @@ export interface PatientOverview {
   goalKcal: number | null;
   pendingSwaps: number;
   unread: number;
+  checkinsToReview: number;
 }
 
 export async function patientsOverview(): Promise<PatientOverview[]> {
@@ -153,6 +154,7 @@ export async function patientsOverview(): Promise<PatientOverview[]> {
     goalKcal: r.goal_kcal === null ? null : Number(r.goal_kcal),
     pendingSwaps: Number(r.pending_swaps) || 0,
     unread: Number(r.unread_messages) || 0,
+    checkinsToReview: Number(r.checkins_to_review) || 0,
   }));
 }
 

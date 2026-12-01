@@ -1,6 +1,7 @@
 // Agenda de consultas (supabase/migrations/20261026140000_appointments.sql).
 // O nutricionista agenda e remarca; qualquer um dos dois cancela. Tudo pelas funções do banco.
 import { sqlArg, supabase } from '../lib/supabase';
+import { latestRequests, type RescheduleRequest } from './reschedule';
 
 export type AppointmentMode = 'in_person' | 'online';
 
@@ -17,6 +18,8 @@ export interface Appointment {
   canceled_by: string | null;
   nutritionistName: string;
   clientName: string;
+  /** Último pedido de remarcação (aberto ou resolvido há pouco); undefined se não carregou. */
+  request?: RescheduleRequest | null;
 }
 
 const COLUMNS =
@@ -24,7 +27,7 @@ const COLUMNS =
   'nutritionist:profiles!appointments_nutritionist_id_fkey(full_name), client:profiles!appointments_client_id_fkey(full_name)';
 
 type Named = { full_name: string | null } | { full_name: string | null }[] | null;
-type Row = Omit<Appointment, 'nutritionistName' | 'clientName'> & { nutritionist: Named; client: Named };
+type Row = Omit<Appointment, 'nutritionistName' | 'clientName' | 'request'> & { nutritionist: Named; client: Named };
 const nameOf = (v: Named) => (Array.isArray(v) ? v[0]?.full_name : v?.full_name) ?? '';
 
 const toAppointment = ({ nutritionist, client, ...row }: Row): Appointment => ({
@@ -44,7 +47,15 @@ export async function listAppointments(opts: { clientId?: string; fromDays?: num
   if (opts.onlyScheduled) query = query.eq('status', 'scheduled');
   const { data, error } = await query;
   if (error) throw error;
-  return ((data ?? []) as unknown as Row[]).map(toAppointment);
+  const list = ((data ?? []) as unknown as Row[]).map(toAppointment);
+  // Pedidos de remarcação: complemento. Se falharem, a agenda aparece sem eles (e sem o botão de pedir).
+  try {
+    const requests = await latestRequests(list.filter((a) => a.status === 'scheduled').map((a) => a.id));
+    return list.map((a) => ({ ...a, request: requests.get(a.id) ?? null }));
+  } catch (e) {
+    console.error('Error loading reschedule requests:', e);
+    return list;
+  }
 }
 
 export async function saveAppointment(input: {

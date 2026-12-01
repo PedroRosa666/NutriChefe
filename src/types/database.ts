@@ -14,6 +14,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      reschedule_requests: {
+        Row: {
+          appointment_id: string
+          appointment_starts_at: string
+          client_id: string
+          created_at: string
+          id: string
+          note: string
+          nutritionist_id: string
+          preferred_times: string[]
+          proposed_starts_at: string | null
+          reason: string | null
+          resolution: string | null
+          resolved_at: string | null
+          revision: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          appointment_id: string
+          appointment_starts_at: string
+          client_id: string
+          created_at?: string
+          id?: string
+          note?: string
+          nutritionist_id: string
+          preferred_times?: string[]
+          proposed_starts_at?: string | null
+          reason?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          revision?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          appointment_starts_at?: string
+          client_id?: string
+          created_at?: string
+          id?: string
+          note?: string
+          nutritionist_id?: string
+          preferred_times?: string[]
+          proposed_starts_at?: string | null
+          reason?: string | null
+          resolution?: string | null
+          resolved_at?: string | null
+          revision?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reschedule_requests_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reschedule_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reschedule_requests_nutritionist_id_fkey"
+            columns: ["nutritionist_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkin_schedules: {
         Row: {
           active: boolean
@@ -2891,6 +2967,9 @@ export type Database = {
       }
     }
     Functions: {
+      answer_reschedule: { Args: { p_action: string; p_expected_revision: number; p_request: string; p_starts_at: string | null }; Returns: Json }
+      request_reschedule: { Args: { p_appointment: string; p_note: string; p_preferred: string[]; p_reason: string | null }; Returns: string }
+      respond_reschedule: { Args: { p_action: string; p_expected_revision: number; p_request: string }; Returns: Json }
       mark_checkin_read: { Args: { p_occurrence: string }; Returns: undefined }
       review_checkin: { Args: { p_expected_revision: number; p_guidance?: string | null; p_occurrence: string }; Returns: Json }
       save_checkin: {
@@ -3163,6 +3242,7 @@ export type Database = {
           last_check: string
           last_log: string
           pending_swaps: number
+          checkins_to_review: number
           unread_messages: number
         }[]
       }
@@ -3176,6 +3256,7 @@ export type Database = {
           last_check: string
           last_log: string
           pending_swaps: number
+          checkins_to_review: number
           unread_messages: number
         }[]
       }

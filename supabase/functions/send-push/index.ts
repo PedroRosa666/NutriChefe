@@ -19,7 +19,7 @@ type Data = {
   name?: string;
   client_id?: string;
   item?: string;
-  status?: "approved" | "rejected";
+  status?: "approved" | "rejected" | "accepted" | "declined" | "proposed";
   offered?: boolean;
   title?: string;
   new?: boolean;
@@ -33,6 +33,7 @@ type Data = {
   body?: string;
   updated?: boolean;
   guidance?: boolean;
+  proposed_starts_at?: string;
 };
 
 // Data da consulta no horário de Brasília (ex.: "qui., 23/10, 14:30").
@@ -124,6 +125,18 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
         body: d.guidance ? `${name} revisou seu check-in e deixou uma orientação` : `${name} revisou seu check-in`,
         url: "/checkin",
       };
+    case "reschedule_requested":
+      return { title: "Pedido de remarcação", body: `${name} pediu para remarcar a consulta de ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
+    case "reschedule_answered":
+      if (d.status === "proposed") {
+        return { title: "Novo horário proposto", body: `${name} propôs ${when(d.proposed_starts_at)}. Confirme no app.`, url: "/perfil" };
+      }
+      if (d.status === "accepted") {
+        return { title: "Remarcação confirmada", body: `${name} confirmou a consulta para ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
+      }
+      return d.client_id && d.client_id !== recipient
+        ? { title: "Horário proposto recusado", body: `${name} manteve a consulta de ${when(d.starts_at)}`, url: `${patientUrl}&ver=appointments` }
+        : { title: "Remarcação recusada", body: `${name} manteve a consulta de ${when(d.starts_at)}`, url: "/perfil" };
     case "goals_updated":
       return { title: "Metas atualizadas", body: `${name} definiu novas metas diárias para você`, url: "/perfil?tab=nutrition" };
     default:

@@ -116,6 +116,12 @@ export function notificationText(n: AppNotification, t: Translations): string {
         return s.anamnesisReviewed;
       case 'care_note_shared':
         return s.careNoteShared;
+      case 'reschedule_requested':
+        return s.rescheduleRequested;
+      case 'reschedule_answered':
+        if (n.data.status === 'proposed') return s.rescheduleProposed;
+        if (n.data.status === 'accepted') return s.rescheduleProposalAccepted;
+        return useAuthStore.getState().user?.type === 'Nutritionist' ? s.rescheduleProposalDeclined : s.rescheduleDeclined;
       case 'checkin_available':
         return s.checkinAvailable;
       case 'checkin_reminder':
@@ -154,6 +160,7 @@ export function notificationText(n: AppNotification, t: Translations): string {
     .replace('{title}', n.data.title ?? '')
     .replace('{preview}', n.data.preview ?? '')
     .replace('{when}', n.data.starts_at ? formatWhen(n.data.starts_at) : '')
+    .replace('{proposed}', n.data.proposed_starts_at ? formatWhen(n.data.proposed_starts_at) : '')
     .replace('{crn}', n.data.crn ?? '')
     .replace('{reason}', n.data.reason ?? '');
 }

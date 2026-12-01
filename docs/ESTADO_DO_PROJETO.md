@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 04/12/2026 (DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 05/12/2026 (AGEN A e check-ins na fila publicados, migrations `20261204120000` e `20261205120000` aplicadas, job `reschedule-expiry` no pg_cron; 04/12: DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -90,6 +90,8 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 05/12 | AGEN A + migrations + `send-push` | **AGEN A (pedido de remarcação)**: o paciente pede pela consulta (motivo opcional, até 3 horários, observação); a consulta original vale até o aceite; o nutricionista aceita um horário pedido (consulta e pedido mudam juntos), recusa ou propõe outro, e a proposta só vale com a confirmação do paciente (aparece também nas próximas ações do Meu dia); 1 pedido aberto por consulta; consulta cancelada ou remarcada por outro caminho, fim do vínculo e horário passado encerram o pedido com o motivo na tela; job `reschedule-expiry` a cada 10 min. Avisos `reschedule_requested`/`reschedule_answered`. O link "Conversar" continua. Migration `20261205120000` |
+| 05/12 | AGEN A + migrations + `send-push` | Fila "Precisa de atenção", lista de pacientes e topo da ficha contam check-ins enviados e não revisados (selo violeta, leva à aba Check-in). Migration `20261204120000` (acrescenta `checkins_to_review` a `patients_attention` e `patients_overview`) |
 | 04/12 | DIA | **DIA (próximas ações no Meu dia)**: lista curta "Próximas ações" (`src/lib/next-actions.ts`, função pura testada; fontes em `src/hooks/useNextActions.ts`): check-in com prazo, anamnese pendente, plano novo e orientação não vistos (o aviso não lido é a marca; abrir marca como lido), perfil de saúde incompleto (diz o que falta), sem nutricionista, refeição do plano com horário que já passou e sem marcação (abre o bloco certo: `/perfil?tab=plan&refeicao=<id>`), primeira refeição e diário vazio depois das 11h. Cada fonte falha sozinha e aparece como "não foi possível verificar", nunca como "nada pendente"; recarrega ao voltar para a aba e quando chega aviso; configuração e rotina têm "Agora não". Substitui no Meu dia do paciente os Primeiros passos, o cartão de check-in, o lembrete do diário e o cartão de perfil incompleto. Link antigo de check-in mostra aviso informativo. Sem migration |
 | 03/12 | CHECK + migration + `send-push` | **CHECK (check-ins periódicos, Premium Nutricionista)**: aba Check-in na ficha (ligar/desligar, semanal/quinzenal/mensal, perguntas: plano, fome, disposição, rotina, dificuldades, o que deu certo, peso desligado por padrão; respostas, "Lido", revisão com orientação opcional e número de pendentes na aba); job `run_checkins()` no pg_cron a cada 15 min abre 1 tarefa por período (`checkin_occurrences`, UNIQUE por período), expira as não respondidas e manda 1 lembrete no último dia; paciente vê a tarefa no Meu dia e responde em `/checkin` (rascunho só dele, envio parcial, correção = nova versão e "Atualizado após revisão"); peso do check-in grava na mesma série do perfil; fim do vínculo cancela as tarefas abertas; eventos na linha do tempo. Migration `20261203120000` |
 | 02/12 | EVO + migration + `send-push` | **EVO (evolução)**: aba Evolução na ficha com linha do tempo (`care_timeline()`: eventos + notas, filtros, "carregar mais" por (occurred_at, id)); eventos novos de consulta (marcada, remarcada, cancelada; sem as observações) e de anamnese (enviada, revisada); notas de evolução (`care_notes`): rascunho → finalizada (imutável), correção = adendo, interna (só o autor) ou compartilhada (paciente vê finalizada e recebe aviso `care_note_shared`); página `/evolucao` do paciente. Migration `20261202120000` |
@@ -133,8 +135,8 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
    "secure password change" e limites dos buckets (senha mínima 8 feita em 30/11).
 
 **Produto**
-11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); CHECK publicada em 03/12 (`e2e/checkin.e2e.ts`); DIA publicada em 04/12 (`e2e/meu-dia.e2e.ts`); próximas
-    AGEN A → AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
+11. Plano de implementação (decidido seguir em 30/11): ANA publicada em 01/12 (teste de tela `e2e/anamnese.e2e.ts` passa no site); EVO publicada em 02/12 (`e2e/evolucao.e2e.ts`); CHECK publicada em 03/12 (`e2e/checkin.e2e.ts`); DIA publicada em 04/12 (`e2e/meu-dia.e2e.ts`); AGEN A publicada em 05/12 (`e2e/remarcacao.e2e.ts`); próximas
+    AGEN B, MOD e MET. Especificação em `docs/plano-implementacao-2026-10-23.pdf` (texto em
     `.txt` ao lado; seções 7 a 13). Hoje existem `appointments` (agenda) e `care_events` (eventos do HIST);
     não existem check-ins periódicos, disponibilidade nem variantes de modelo.
 12. Planejar mais recursos Premium para o nutricionista (a página Premium ainda fala com o paciente).
@@ -178,10 +180,10 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
 - Notas de evolução (02/12): o autor continua lendo as próprias notas depois do fim do vínculo (registro
   profissional; regra de 25/10 "o nutricionista fica com o que criou"), mas não cria nem finaliza nota nova.
   Nota interna nunca vira evento em `care_events` (o paciente lê todos os eventos dele).
-- Check-ins (03/12, escolhas da implementação, confirmar com o Pedro): Premium Nutricionista para ligar (sem Premium a
+- Check-ins (03/12, confirmado pelo Pedro em 04/12): Premium Nutricionista para ligar (sem Premium a
   programação para de abrir períodos, nada some); prazo = fim do período + 1 dia (data no fuso `America/Sao_Paulo`;
   o app não guarda fuso do paciente); lembrete: 1 aviso ao abrir e 1 no último dia, a partir das 9h; aviso e push nunca
-  levam texto das respostas nem da orientação. A fila "Precisa de atenção" ainda não conta check-ins (só o número da aba).
+  levam texto das respostas nem da orientação. A fila "Precisa de atenção" conta os check-ins enviados e não revisados (decisão de 04/12).
 - Tirar a aprovação de um CRN encerra os vínculos e não tem volta automática (decisão de 11/11: encerrar,
   em vez de bloquear, porque vale para todas as regras de uma vez).
 - `git push` daqui autentica como `pedrorosa-jpg` (sem permissão): enviar com a conta `PedroRosa666` do

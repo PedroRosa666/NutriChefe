@@ -29,6 +29,7 @@ export const EXPORT_SOURCES: { key: string; table: TableName; columns: string[];
   { key: 'invites', table: 'nutritionist_invites', columns: ['nutritionist_id'] },
   { key: 'care_messages', table: 'care_messages', columns: ['client_id', 'nutritionist_id'] },
   { key: 'appointments', table: 'appointments', columns: ['client_id', 'nutritionist_id'] },
+  { key: 'reschedule_requests', table: 'reschedule_requests', columns: ['client_id', 'nutritionist_id'] },
   // Anamnese: as respostas são do paciente (com o histórico de envios); a nota interna é de quem escreveu.
   { key: 'anamnesis', table: 'anamnesis_responses', columns: ['client_id'], select: '*, anamnesis_versions(*)' },
   { key: 'anamnesis_drafts', table: 'anamnesis_drafts', columns: ['client_id'] },

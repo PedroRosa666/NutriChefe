@@ -49,6 +49,8 @@ const MIGRATIONS = [
   '20261201120000_anamnesis.sql',
   '20261202120000_care_timeline.sql',
   '20261203120000_checkins.sql',
+  '20261204120000_attention_checkins.sql',
+  '20261205120000_reschedule_requests.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as

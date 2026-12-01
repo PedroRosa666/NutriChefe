@@ -302,7 +302,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       </div>
 
       {/* Antes de qualquer aba: por que este paciente pede atenção e o que ele não pode comer. */}
-      {(h?.allergies?.length || unread > 0 || pendingSwaps > 0 || status.inactive || status.lowAdherence != null || status.kcal) && (
+      {(h?.allergies?.length || unread > 0 || pendingSwaps > 0 || (status.checkins ?? 0) > 0 || status.inactive || status.lowAdherence != null || status.kcal) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {!!h?.allergies?.length && <StatusChip kind="allergy">{t.care.allergiesAlert.replace('{list}', h.allergies.join(', '))}</StatusChip>}
           <PatientStatusChips status={status} onOpen={selectTab} />

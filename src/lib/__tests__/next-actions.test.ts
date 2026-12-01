@@ -3,6 +3,7 @@ import { buildNextActions, type NextActionsInput } from '../next-actions';
 
 const base: NextActionsInput = {
   nowTime: '14:00',
+  proposals: [],
   checkins: [],
   anamneses: [],
   activeNutritionists: ['n1'],

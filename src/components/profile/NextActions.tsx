@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  CalendarClock,
   CalendarRange,
   ChevronRight,
   ClipboardList,
@@ -21,6 +22,7 @@ import { fmtCivilDate } from '../checkins/checkin-text';
 
 const ICONS: Record<NextActionKind, LucideIcon> = {
   checkin: ListChecks,
+  reschedule_proposal: CalendarClock,
   anamnesis: ClipboardList,
   plan_version: CalendarRange,
   guidance: NotebookPen,
@@ -111,6 +113,9 @@ export function NextActions({ userId }: { userId: string }) {
                   to={a.to}
                   onClick={() => {
                     if (a.notificationId) markRead(a.notificationId);
+                    // Destino na própria tela (#id): leva até o bloco.
+                    const hash = a.to.split('#')[1];
+                    if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
                   }}
                   className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:hover:bg-slate-800/60"
                 >

@@ -24,7 +24,9 @@ export type NotificationKind =
   | 'checkin_available'
   | 'checkin_reminder'
   | 'checkin_submitted'
-  | 'checkin_reviewed';
+  | 'checkin_reviewed'
+  | 'reschedule_requested'
+  | 'reschedule_answered';
 
 export interface AppNotification {
   id: string;
@@ -34,7 +36,7 @@ export interface AppNotification {
     name?: string;
     client_id?: string;
     item?: string;
-    status?: 'approved' | 'rejected';
+    status?: 'approved' | 'rejected' | 'accepted' | 'declined' | 'proposed';
     offered?: boolean;
     title?: string;
     new?: boolean;
@@ -49,6 +51,7 @@ export interface AppNotification {
     updated?: boolean;
     guidance?: boolean;
     period_end?: string;
+    proposed_starts_at?: string;
   };
   read_at: string | null;
   created_at: string;
@@ -128,6 +131,12 @@ export function notificationTarget(n: AppNotification): string {
     case 'checkin_reminder':
     case 'checkin_reviewed':
       return n.ref_id ? `/checkin?id=${n.ref_id}` : '/checkin';
+    case 'reschedule_requested':
+      return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments` : '/perfil?tab=patients';
+    case 'reschedule_answered':
+      return n.data.client_id && useAuthStore.getState().user?.type === 'Nutritionist'
+        ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments`
+        : '/perfil';
     case 'checkin_submitted':
       return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=checkins` : '/perfil?tab=patients';
     case 'announcement':

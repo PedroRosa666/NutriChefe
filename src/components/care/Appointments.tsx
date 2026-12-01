@@ -16,6 +16,7 @@ import {
   type AppointmentMode,
 } from '../../services/appointments';
 import { cn } from '../../lib/utils';
+import { RescheduleBox } from './Reschedule';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -31,7 +32,7 @@ function useLocale() {
 }
 
 /** Avisos de consulta mudam a lista: recarrega quando chegam. */
-const useAppointmentSignal = () => useNotificationSignal((n) => n.kind.startsWith('appointment_'));
+const useAppointmentSignal = () => useNotificationSignal((n) => n.kind.startsWith('appointment_') || n.kind.startsWith('reschedule_'));
 
 interface RowProps {
   a: Appointment;
@@ -136,14 +137,14 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
               {s.reschedule}
             </button>
           )}
-          {/* O paciente não remarca sozinho: pede ao nutricionista pela conversa. */}
+          {/* O paciente não remarca sozinho: pede pelo pedido de remarcação (abaixo) ou pela conversa. */}
           {linked && !isNutritionist && (
             <Link
               to="/perfil?tab=messages"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               <MessageCircle className="h-3.5 w-3.5" />
-              {s.askReschedule}
+              {s.talk}
             </Link>
           )}
           <button
@@ -156,6 +157,10 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
             {s.cancel}
           </button>
         </div>
+      )}
+      {/* Pedido de remarcação: só com a lista carregada com os pedidos (request !== undefined). */}
+      {!canceled && !past && a.request !== undefined && (isNutritionist || linked) && (
+        <RescheduleBox a={a} isNutritionist={isNutritionist} otherName={otherName ?? ''} onChanged={onChanged} />
       )}
     </li>
   );
@@ -381,7 +386,7 @@ export function UpcomingAppointments() {
   }
 
   return (
-    <section className={cardClass}>
+    <section id="proximas-consultas" className={cn(cardClass, 'scroll-mt-24')}>
       <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
         <CalendarClock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
         {s.upcomingTitle}
