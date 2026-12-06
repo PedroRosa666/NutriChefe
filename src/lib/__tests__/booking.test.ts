@@ -1,7 +1,22 @@
 // AGEN B: partes puras da tela de horários e do .ics (AGEN 06: o mesmo instante em qualquer fuso).
 import { describe, expect, it } from 'vitest';
-import { groupSlotsByDay, rulesProblem } from '../../services/availability';
+import { groupSlotsByDay, rulesProblem, windowSlotTimes } from '../../services/availability';
 import { buildIcs } from '../../services/appointments';
+
+describe('prévia de uma faixa (mesma regra do banco)', () => {
+  it('divide a faixa pela duração + intervalo e só conta consulta que termina até o fim', () => {
+    expect(windowSlotTimes('08:00', '12:00', 60, 0)).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(windowSlotTimes('08:00', '12:00', 50, 10)).toEqual(['08:00', '09:00', '10:00', '11:00']);
+    expect(windowSlotTimes('08:00', '12:00', 60, 15)).toEqual(['08:00', '09:15', '10:30']);
+    // Valores do banco vêm com segundos.
+    expect(windowSlotTimes('14:00:00', '15:30:00', 45, 0)).toEqual(['14:00', '14:45']);
+  });
+  it('faixa curta, invertida ou vazia não vira horário', () => {
+    expect(windowSlotTimes('08:00', '08:30', 60, 0)).toEqual([]);
+    expect(windowSlotTimes('12:00', '08:00', 60, 0)).toEqual([]);
+    expect(windowSlotTimes('', '12:00', 60, 0)).toEqual([]);
+  });
+});
 
 describe('janelas da semana', () => {
   it('fim antes do início ou janelas que se cruzam no mesmo dia são recusadas', () => {

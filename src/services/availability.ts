@@ -204,6 +204,26 @@ export function groupSlotsByDay(slots: string[]): { day: string; slots: string[]
   return groups;
 }
 
+/**
+ * Horários de início que uma faixa vira (prévia da tela de horários). Mesma regra do banco
+ * (availability_slots_for): começa no início da faixa, passo = duração + intervalo, e a consulta
+ * inteira precisa terminar até o fim da faixa. Faixa inválida = nenhum horário.
+ */
+export function windowSlotTimes(start: string, end: string, durationMin: number, bufferMin: number): string[] {
+  const toMin = (s: string) => {
+    const [h, m] = s.split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : NaN;
+  };
+  const from = toMin(start);
+  const to = toMin(end);
+  const step = durationMin + bufferMin;
+  if (!Number.isFinite(from) || !Number.isFinite(to) || durationMin <= 0 || step <= 0) return [];
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const out: string[] = [];
+  for (let t = from; t + durationMin <= to; t += step) out.push(`${pad(Math.floor(t / 60))}:${pad(t % 60)}`);
+  return out;
+}
+
 /** Janelas da semana válidas: fim depois do início e sem cruzar outra janela do mesmo dia. */
 export function rulesProblem(rules: AvailabilityRule[]): 'order' | 'overlap' | null {
   if (rules.some((r) => !r.start_time || !r.end_time || r.end_time <= r.start_time)) return 'order';

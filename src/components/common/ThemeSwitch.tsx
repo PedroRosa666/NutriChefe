@@ -35,7 +35,7 @@ export function AppearanceSettings() {
 
   return (
     <div className="space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-slate-800/60">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{u.appearance}</p>
+      <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{u.appearance}</p>
       <div className="flex gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-900">
         <button type="button" onClick={() => setTheme('light')} className={segment(!isDark)} aria-pressed={!isDark}>
           <Sun className="h-4 w-4" />

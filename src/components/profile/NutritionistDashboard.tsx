@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
-import { useRecipesStore } from '../../store/recipes';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useProfessionalProfile, professionalChecklist } from '../../hooks/useProfessionalProfile';
 import { DashboardHero } from './DashboardHero';
@@ -12,7 +11,7 @@ import { useUnreadMessagesStore } from '../../store/unread-messages';
 import { UpcomingAppointments } from '../care/Appointments';
 import { CrnVerificationCard } from '../care/CrnVerificationCard';
 import { AttentionPanel, usePatientsAttention } from '../care/AttentionPanel';
-import { GettingStarted } from './GettingStarted';
+import { StartHere } from './StartHere';
 import { getMyCrnStatus, type CrnStatus } from '../../services/verification';
 
 /**
@@ -21,7 +20,6 @@ import { getMyCrnStatus, type CrnStatus } from '../../services/verification';
  */
 export function NutritionistDashboard() {
   const { user } = useAuthStore();
-  const recipesCount = useRecipesStore((s) => s.mine.length);
   const t = useTranslation();
   const userId = user?.id;
   const { profile, loading: profileLoading } = useProfessionalProfile(userId);
@@ -37,14 +35,24 @@ export function NutritionistDashboard() {
   const { flagged, failed: attentionFailed, retry: retryAttention } = usePatientsAttention();
   const unread = useUnreadMessagesStore((s) => s.count);
   const greeting = useGreeting();
-  const { nutritionistPro, activePatients, freePatientLimit, isVisitor } = usePremiumStore();
+  const { nutritionistPro, activePatients, freePatientLimit, isVisitor, loaded: premiumLoaded } = usePremiumStore();
+  const checklist = professionalChecklist(profile ? { ...profile, avatar_url: user?.avatar_url ?? profile.avatar_url } : null);
+  const completeness = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
+  // Sinais do "Comece por aqui": objeto estável (o cartão não recalcula a cada render do Painel) e o
+  // número de pacientes só depois de carregado (0 inicial não quer dizer "sem paciente").
+  const startSignals = useMemo(
+    () => ({
+      crnApproved: crnStatus === 'approved' || crnStatus === 'pending',
+      profileComplete: completeness >= 75,
+      patients: premiumLoaded ? activePatients : undefined,
+    }),
+    [crnStatus, completeness, premiumLoaded, activePatients],
+  );
 
   // Hooks acima precisam rodar sempre, antes de qualquer retorno antecipado.
   if (!user || user.type !== 'Nutritionist') return null;
   const firstName = firstNameOf(user.name, t.recipe.authorFallbackName);
 
-  const checklist = professionalChecklist(profile ? { ...profile, avatar_url: user.avatar_url ?? profile.avatar_url } : null);
-  const completeness = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
 
   // Enquanto carrega, blocos cinzas no lugar de "0".
   if (profileLoading || flagged === null) {
@@ -92,15 +100,11 @@ export function NutritionistDashboard() {
       ) : (
         <UpcomingAppointments />
       )}
-      {crnStatus !== null && !isVisitor && (
-        <GettingStarted
-          userId={user.id}
-          steps={[
-            { key: 'crn', label: t.profileUi.stepCrn, hint: t.profileUi.stepCrnHint, done: crnStatus === 'approved' || crnStatus === 'pending', to: '/perfil' },
-            { key: 'profile', label: t.profileUi.stepProfile, hint: t.profileUi.stepProfileHint, done: completeness >= 75, to: '/perfil?tab=professional' },
-            { key: 'patient', label: t.profileUi.stepPatient, hint: t.profileUi.stepPatientHint, done: activePatients > 0, to: '/perfil?tab=patients&convidar=1' },
-            { key: 'recipe', label: t.profileUi.stepRecipe, hint: t.profileUi.stepRecipeHint, done: recipesCount > 0, to: '/perfil?tab=recipes&nova=1' },
-          ]}
+      {/* "Comece por aqui": também na demonstração (é a vitrine do que o app faz). */}
+      {crnStatus !== null && (
+        <StartHere
+          role="nutritionist"
+          signals={startSignals}
         />
       )}
     </div>

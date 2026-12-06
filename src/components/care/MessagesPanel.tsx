@@ -6,12 +6,16 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { listMyNutritionists, type CareLink } from '../../services/care';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { ChatThread } from './ChatThread';
+import { FeatureTip } from '../common/FeatureTip';
+import { useBookable } from '../../hooks/useBookable';
+import { bookingTipTarget } from '../../lib/feature-tips';
 
 /** Aba Mensagens do paciente: uma conversa com cada nutricionista que o acompanha. */
 export function MessagesPanel() {
   const user = useAuthStore((s) => s.user);
   const t = useTranslation();
   const [links, setLinks] = useState<CareLink[] | null>(null);
+  const bookable = useBookable();
 
   useEffect(() => {
     if (!user) return;
@@ -43,10 +47,27 @@ export function MessagesPanel() {
     );
   }
 
+  // Uma dica por tela: só a primeira conversa com quem aceita pedidos (e sem pedido aberto).
+  const tipFor = bookingTipTarget(
+    links.map((l) => l.person.id),
+    new Set(bookable.options.map((o) => o.nutritionist_id)),
+    bookable.pending,
+  );
+
   return (
     <div className="space-y-6">
       {links.map((l) => (
-        <ChatThread key={l.id} nutritionistId={l.person.id} clientId={user.id} otherName={l.person.full_name ?? ''} tall={links.length === 1} />
+        <div key={l.id} className="space-y-3">
+          {/* Dica: o nutricionista aceita pedidos de consulta. */}
+          {tipFor === l.person.id && (
+            <FeatureTip
+              tip="chat_booking"
+              text={t.tips.chatBooking}
+              action={{ label: t.tips.chatBookingAction, to: `/perfil?agendar=${l.person.id}#pedir-consulta` }}
+            />
+          )}
+          <ChatThread nutritionistId={l.person.id} clientId={user.id} otherName={l.person.full_name ?? ''} tall={links.length === 1} />
+        </div>
       ))}
     </div>
   );

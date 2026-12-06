@@ -1,6 +1,6 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { lazyNamed } from '../../lib/stale-build';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutDashboard, NotebookPen, HeartPulse, Heart, Settings, BookOpen, Briefcase, Users, CalendarRange, CalendarClock, ShoppingCart, Carrot, MessageCircle, Plus, Library } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
@@ -119,10 +119,16 @@ export function ProfileTabs() {
   };
 
 
-  const empty = (text: string) => (
-    <p className="col-span-full rounded-2xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
-      {text}
-    </p>
+  // Tela vazia: o texto e, quando houver, o próximo passo.
+  const empty = (text: string, action?: { label: string; to: string }) => (
+    <div className="col-span-full rounded-2xl border border-dashed border-slate-200 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      <p>{text}</p>
+      {action && (
+        <Link to={action.to} className="mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
+          {action.label}
+        </Link>
+      )}
+    </div>
   );
 
   return (
@@ -311,7 +317,7 @@ export function ProfileTabs() {
           </div>
         )}
         {activeTab === 'agenda' && isNutritionist && (
-          <div className="max-w-4xl">
+          <div className="max-w-6xl">
             <AgendaView />
           </div>
         )}
@@ -321,7 +327,7 @@ export function ProfileTabs() {
             {userFavorites.map((recipe) => (
               <RecipeCard key={recipe.id} recipe={recipe} />
             ))}
-            {userFavorites.length === 0 && empty(t.profile.noFavorites)}
+            {userFavorites.length === 0 && empty(t.profile.noFavorites, { label: t.emptyActions.seeRecipes, to: '/' })}
           </div>
         )}
 

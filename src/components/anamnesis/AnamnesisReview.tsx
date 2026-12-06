@@ -120,7 +120,7 @@ export function AnamnesisReview({ clientId, onChanged }: { clientId: string; onC
                 if (!questions.length) return null;
                 return (
                   <div key={section}>
-                    <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{a.sections[section]}</h4>
+                    <h4 className="mb-2 text-lg font-semibold text-slate-900 dark:text-white">{a.sections[section]}</h4>
                     <dl className="space-y-2">
                       {questions.map((q) => {
                         const answer = sent.answers[q.key];

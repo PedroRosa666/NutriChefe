@@ -356,7 +356,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
             description={t.recipe.addStep}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-400">
+              <span className="text-xs font-medium text-slate-400">
                 {t.common.add}
               </span>
               <button

@@ -20,6 +20,7 @@ import { BookAppointment } from '../care/Booking';
 import { ProgressPanel } from './ProgressPanel';
 import { SelfReportCard } from './SelfReportCard';
 import { NextActions } from './NextActions';
+import { StartHere } from './StartHere';
 
 export function ClientDashboard() {
   const { user } = useAuthStore();
@@ -91,6 +92,7 @@ export function ClientDashboard() {
       />
 
       {/* O que fazer agora: check-in, pedidos do nutricionista, configuração e rotina (DIA). */}
+      <StartHere role="client" />
       <NextActions userId={user.id} />
 
       {/* Logo no topo: quem ainda não tem nutricionista vê onde pôr o código do convite. */}
@@ -106,7 +108,7 @@ export function ClientDashboard() {
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
                 {t.profile.todayProgress}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t.profile.todayResets}</p>
@@ -181,7 +183,7 @@ export function ClientDashboard() {
       {favoriteRecipesList.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
               {t.profile.recentFavorites}
             </h3>
             <Link

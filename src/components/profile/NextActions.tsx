@@ -98,7 +98,7 @@ export function NextActions({ userId }: { userId: string }) {
       aria-labelledby="next-actions-title"
       className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
     >
-      <h2 id="next-actions-title" className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <h2 id="next-actions-title" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">
         {n.title}
       </h2>
 

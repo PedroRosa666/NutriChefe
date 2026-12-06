@@ -30,6 +30,7 @@ import { getMyCrnStatus, type CrnStatus } from '../../services/verification';
 import { matchesSearch } from '../../lib/search';
 import { PatientStatusChips, needsAttention, reasonTab, type PatientStatus, type StatusTab } from './AttentionPanel';
 import { cn } from '../../lib/utils';
+import { markFeatureUsed } from '../../lib/feature-usage';
 
 interface PatientSummary {
   lastLog: string | null;
@@ -239,6 +240,7 @@ export function PatientsPanel() {
     try {
       const invite = await createInvite();
       setInvites((prev) => [invite, ...prev]);
+      markFeatureUsed(user?.id, 'invite');
       showToast(t.care.inviteCreated, 'success');
       // No celular, abre na hora o compartilhar do sistema (WhatsApp, SMS, e-mail...).
       if (canShare && window.matchMedia('(pointer: coarse)').matches) shareInvite(invite.code);
@@ -382,7 +384,7 @@ export function PatientsPanel() {
 
       {invites.length > 0 && (
         <section className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t.care.openInvites}</h3>
+          <h3 className="text-xs font-semibold text-slate-500 dark:text-slate-400">{t.care.openInvites}</h3>
           {invites.map((invite) => (
             <div
               key={invite.code}

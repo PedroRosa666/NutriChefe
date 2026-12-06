@@ -81,7 +81,7 @@ export function DemoPage() {
       <p className="mx-auto mt-6 max-w-prose text-center text-sm leading-relaxed text-gray-500 dark:text-gray-400">{d.notes}</p>
 
       <div className="mt-10 rounded-2xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-700 dark:bg-gray-800/60">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{d.techTitle}</h2>
+        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{d.techTitle}</h2>
         <ul className="mt-3 space-y-2">
           {d.tech.map((item) => (
             <li key={item} className="flex items-start gap-2 text-sm text-gray-700 dark:text-gray-300">

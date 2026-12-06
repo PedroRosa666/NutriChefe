@@ -207,7 +207,7 @@ function RecipeStatsTable({ stats, recipes }: { stats: RecipeStats[] | null; rec
 
   return (
     <section className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t.stats.title}</h2>
+      <h2 className="mb-4 text-lg font-semibold text-slate-900 dark:text-white">{t.stats.title}</h2>
       {!rows.length ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">{t.stats.empty}</p>
       ) : (

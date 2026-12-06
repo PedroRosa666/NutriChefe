@@ -6,20 +6,25 @@ import { openAs, toast } from './helpers';
 test.describe('agendamento', () => {
   test('horários de atendimento; paciente pede; nutricionista aceita (AGEN B)', async ({ browser }) => {
     const nutri = await openAs(browser, 'nutri');
-    // Horários de atendimento ficam na Agenda (Painel → Agenda).
+    // Horários de atendimento ficam na Agenda (Painel → Agenda → aba Horários de atendimento).
     await nutri.page.goto('/perfil?tab=agenda');
+    await nutri.page.getByRole('tab', { name: /Horários de atendimento/ }).click();
+    await expect(nutri.page).toHaveURL(/secao=horarios/);
     const settings = nutri.page.locator('#horarios-atendimento');
     await expect(settings.getByRole('heading', { name: 'Horários de atendimento' })).toBeVisible();
 
-    const accepting = settings.getByRole('checkbox', { name: /Receber pedidos de consulta/ });
+    const accepting = settings.getByRole('switch', { name: /Receber pedidos de consulta/ });
     if (!(await accepting.isChecked())) await accepting.check();
     // Dias sem atendimento ganham 09:00–12:00.
     for (let i = 0; i < 7 && (await settings.getByText('Sem atendimento').count()) > 0; i++) {
       const row = settings.getByText('Sem atendimento').first().locator('xpath=ancestor::li[1]');
       await row.getByRole('button', { name: /Adicionar horário/ }).click();
     }
+    // Cada faixa mostra o que vira (prévia igual à regra do banco) e a mudança fica marcada até salvar.
+    await expect(settings.getByText(/\d+ consultas?: \d{2}:\d{2}/).first()).toBeVisible();
     await settings.getByRole('button', { name: 'Salvar horários' }).click();
     await expect(toast(nutri.page).filter({ hasText: 'Horários salvos' })).toBeVisible();
+    // Salvo: sem "Alterações não salvas" e o paciente já vê os horários.
     await expect(settings.getByText(/horários livres para pedir agora/)).toBeVisible();
     expect(nutri.errors).toEqual([]);
 
@@ -34,7 +39,7 @@ test.describe('agendamento', () => {
       await patient.page.locator('[role=alertdialog]').getByRole('button', { name: 'Confirmar' }).click();
       await expect(toast(patient.page).filter({ hasText: 'Pedido cancelado' })).toBeVisible();
     }
-    await card.getByRole('button', { name: /Pedir consulta com/ }).click();
+    await card.getByRole('button', { name: 'Escolher horário' }).click();
     const firstTime = card.getByRole('group', { name: 'Horário' }).getByRole('button').first();
     await firstTime.click();
     await expect(firstTime).toHaveAttribute('aria-pressed', 'true');

@@ -11,6 +11,7 @@ import { composeWeek, draftSummary, instantiateTemplate, templateContent, templa
 import { ALL_DAYS } from '../../lib/plan-meals';
 import { confirmDialog } from '../../store/confirm';
 import { cn } from '../../lib/utils';
+import { markFeatureUsed } from '../../lib/feature-usage';
 
 export interface TemplateApplication {
   meals: PlanMeal[];
@@ -92,6 +93,7 @@ export function PlanTemplatesPanel({ meals, items, title, notes, day, appliedKey
       return;
     }
     setPending(null);
+    markFeatureUsed(user?.id, 'plan_builder');
     showToast(p.missing ? s.appliedMissing.replace('{n}', String(p.missing)) : s.applied, p.missing ? 'warning' : 'success');
   };
 

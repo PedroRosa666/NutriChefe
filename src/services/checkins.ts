@@ -91,6 +91,17 @@ export async function listMyCheckins(clientId: string): Promise<Checkin[]> {
   return (data ?? []).map((row) => ({ ...toCheckin(row as Record<string, unknown>), draft: byId.get(row.id) ?? null }));
 }
 
+/** Nutricionista: os check-ins deste paciente estão ligados? (dica da ficha; falha = não sabe, null). */
+export async function hasActiveCheckins(clientId: string, nutritionistId: string): Promise<boolean | null> {
+  const { count, error } = await supabase
+    .from('checkin_schedules')
+    .select('id', { count: 'exact', head: true })
+    .eq('client_id', clientId)
+    .eq('nutritionist_id', nutritionistId)
+    .eq('active', true);
+  return error ? null : (count ?? 0) > 0;
+}
+
 /** Nutricionista: programação e check-ins de um paciente (a política exige vínculo ativo). */
 export async function getPatientCheckins(clientId: string, nutritionistId: string) {
   const [schedule, list] = await Promise.all([

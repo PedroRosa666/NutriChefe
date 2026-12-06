@@ -34,6 +34,8 @@ import { useSettingsStore } from '../store/settings';
 import { useAuthStore } from '../store/auth';
 import { SMOOTH } from '../lib/motion';
 import { RECIPE_PLACEHOLDER } from '../components/RecipeCard';
+import { BookButton } from '../components/care/Booking';
+import { useBookable } from '../hooks/useBookable';
 
 interface RecipePreview {
   id: string;
@@ -130,6 +132,10 @@ export function NutritionistProfilePage() {
   // O próprio nutricionista vê a página mesmo privada ou antes do CRN aprovado (como pré-visualização).
   const isOwner = useAuthStore((s) => s.user?.id) === id;
   const [preview, setPreview] = useState<'private' | 'pending' | null>(null);
+  // Paciente deste nutricionista (vínculo ativo, pedidos abertos): agenda daqui mesmo.
+  const bookable = useBookable();
+  const bookOption = bookable.options.find((o) => o.nutritionist_id === id);
+  const bookPending = !!id && bookable.pending.has(id);
 
   useEffect(() => {
     if (!id) return;
@@ -289,7 +295,7 @@ export function NutritionistProfilePage() {
 
       {profile.consultation_types.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{pg.types}</p>
+          <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{pg.types}</p>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100 dark:divide-slate-800 dark:border-slate-800">
             {profile.consultation_types.map((ct, idx) => (
               <li key={idx} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
@@ -303,7 +309,7 @@ export function NutritionistProfilePage() {
 
       {profile.accepts_health_insurance && profile.health_insurances.length > 0 && (
         <div className="mt-4">
-          <p className="mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <p className="mb-2 flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
             <ShieldCheck className="h-3.5 w-3.5" />
             {pg.insurance}
           </p>
@@ -495,8 +501,23 @@ export function NutritionistProfilePage() {
                 )}
               </div>
             )}
+            {(bookOption || bookPending) && (
+              <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft/60 p-4 dark:bg-accent-soft/30">
+                <p className="min-w-0 flex-1 text-sm font-medium text-slate-800 dark:text-slate-100">{t.booking.yourNutritionist}</p>
+                {bookOption ? (
+                  <BookButton option={bookOption} pending={bookPending} onBooked={bookable.reload} />
+                ) : (
+                  <Link
+                    to="/perfil#pedir-consulta"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent-ink dark:bg-accent-soft/30"
+                  >
+                    {t.booking.pendingShort}
+                  </Link>
+                )}
+              </div>
+            )}
             {/* O vínculo no app é por código: quem já marcou consulta sabe o que pedir. */}
-            {!isOwner && (
+            {!isOwner && !bookOption && !bookPending && (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.profileUi.alreadyPatient}</p>
             )}
           </div>

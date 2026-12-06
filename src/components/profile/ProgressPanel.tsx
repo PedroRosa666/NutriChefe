@@ -61,7 +61,7 @@ export function ProgressPanel() {
     <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-slate-900 dark:text-white">
             <Award className="h-4 w-4 text-emerald-600" />
             {c.progressTitle}
           </h3>
@@ -115,7 +115,7 @@ export function ProgressPanel() {
       </div>
 
       <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <h3 className="flex items-center gap-1.5 text-lg font-semibold text-slate-900 dark:text-white">
           <Target className="h-4 w-4 text-amber-500" />
           {c.challengesTitle}
         </h3>

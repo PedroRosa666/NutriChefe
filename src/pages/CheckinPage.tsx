@@ -101,7 +101,7 @@ export function CheckinPage() {
 
           {past.length > 0 && (
             <section aria-labelledby="checkin-history">
-              <h2 id="checkin-history" className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{c.history}</h2>
+              <h2 id="checkin-history" className="mb-3 text-lg font-semibold text-slate-900 dark:text-white">{c.history}</h2>
               <ul className="space-y-3">
                 {past.map((item) => {
                   const isOpen = expanded === item.id;

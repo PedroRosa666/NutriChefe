@@ -2,6 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fontes hospedadas no próprio site (o CSP só aceita font-src 'self'). Arquivos variáveis:
+   Young Serif nos títulos (h1, h2, .font-display; só peso 400, sem negrito falso), Figtree no texto. */
+@font-face {
+  font-family: 'Young Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/young-serif-400-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Young Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/young-serif-400-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/figtree-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Figtree';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/figtree-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @layer base {
   /* Paleta de fundos (usada pelo tailwind.config.js). Valores em "R G B". */
   :root {
@@ -32,6 +67,13 @@
     --nc-text-blue: 29 78 216;
     --nc-text-lime: 63 104 12;
     --nc-text-pink: 190 24 93;
+    /* Destaque quente (tangerina): marcações de "hoje", pontos de disponibilidade, detalhes vivos.
+       --nc-accent só em marcas e fundos; texto usa --nc-accent-ink (4,5:1 no creme). */
+    --nc-accent: 240 112 58;
+    --nc-accent-soft: 253 234 222;
+    --nc-accent-ink: 166 60 18;
+    /* Sombra das superfícies: tom quente do creme, não cinza. */
+    --nc-shadow: 52 44 30;
     color-scheme: light;
   }
 
@@ -54,6 +96,10 @@
     --nc-text-blue: 96 165 250;
     --nc-text-lime: 163 230 53;
     --nc-text-pink: 244 114 182;
+    --nc-accent: 251 146 90;
+    --nc-accent-soft: 90 52 40;
+    --nc-accent-ink: 253 186 140;
+    --nc-shadow: 0 0 0;
     color-scheme: dark;
   }
 
@@ -70,7 +116,7 @@
   }
 
   body {
-    @apply antialiased text-gray-900 dark:text-gray-100;
+    @apply antialiased text-gray-900 dark:text-gray-100 font-sans;
     min-height: 100vh;
     min-height: 100dvh;
     /* clip (e não hidden) para não quebrar o cabeçalho sticky. */
@@ -97,6 +143,41 @@
   /* Títulos sem uma palavra sozinha na última linha; parágrafos evitam a palavra órfã. */
   h1, h2, h3, h4 {
     text-wrap: balance;
+  }
+
+  /* Títulos de página e de seção com a voz da marca (serifa macia); h3/h4 seguem no texto. */
+  h1, h2,
+  .font-display {
+    font-family: 'Young Serif', Georgia, ui-serif, serif;
+    /* A fonte só tem um peso: font-semibold/bold não engrossam (sem negrito sintético). */
+    font-weight: 400 !important;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+  }
+  /* Números dentro de um título (contadores, selos) ficam na fonte do texto: o "1" da serifa parece "I". */
+  :is(h1, h2) :is(span, small) {
+    font-family: theme('fontFamily.sans');
+    font-weight: 600 !important;
+    letter-spacing: normal;
+  }
+
+  /* Partes que o navegador desenha também seguem a marca. */
+  ::selection {
+    background: rgb(16 185 129 / 0.22);
+  }
+  .dark ::selection {
+    background: rgb(52 211 153 / 0.3);
+  }
+  input,
+  textarea {
+    caret-color: rgb(var(--nc-text-emerald));
+  }
+  :focus-visible {
+    outline: 2px solid rgb(16 185 129 / 0.8);
+    outline-offset: 2px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 
   p, li {
@@ -128,6 +209,64 @@
 }
 
 @layer components {
+  /* Superfície única do app: uma camada sobre o creme, sem borda, sombra quente e macia.
+     Dentro dela, agrupar por espaço e linhas finas (.hairline), nunca outro cartão. */
+  .surface {
+    @apply rounded-3xl bg-white dark:bg-slate-900;
+    box-shadow:
+      0 1px 2px rgb(var(--nc-shadow) / 0.05),
+      0 14px 36px -22px rgb(var(--nc-shadow) / 0.28);
+  }
+  .dark .surface {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 18px 40px -26px rgb(0 0 0 / 0.7);
+  }
+  /* Cartões escritos no padrão antigo (borda clara + bg-white + sombra) ganham o desenho da superfície
+     sem mexer em cada tela: sem borda, sombra quente. Seletor composto (mais forte que as utilidades). */
+  :is(div, section, article, aside, form, li).bg-white.border.shadow-sm:is(.rounded-2xl, .rounded-3xl):is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200) {
+    border-color: transparent;
+    box-shadow:
+      0 1px 2px rgb(var(--nc-shadow) / 0.05),
+      0 14px 36px -22px rgb(var(--nc-shadow) / 0.28);
+  }
+  .dark :is(div, section, article, aside, form, li).bg-white.border.shadow-sm:is(.rounded-2xl, .rounded-3xl) {
+    border-color: transparent;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.05),
+      0 18px 40px -26px rgb(0 0 0 / 0.7);
+  }
+  /* Dentro de uma superfície, caixa neutra com borda vira bloco de tom (sem retângulo dentro de
+     retângulo). Caixas coloridas (seleção, alerta) e tracejadas (vazio) continuam como estão. */
+  :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200):not(.border-dashed):not(.border-2) {
+    border-color: transparent;
+    background-color: rgb(var(--nc-muted) / 0.5);
+  }
+  .dark :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.dark\:border-slate-800, .dark\:border-slate-700, .dark\:border-gray-700, .dark\:border-gray-800):not(.border-dashed):not(.border-2) {
+    border-color: transparent;
+    background-color: rgb(54 64 92 / 0.45);
+  }
+
+  /* Área de destaque dentro de uma superfície (escolha em andamento, aviso): só um tom, sem borda. */
+  .tint {
+    @apply rounded-2xl bg-gray-100/70 dark:bg-slate-800/60;
+  }
+  .hairline {
+    @apply border-slate-200/70 dark:border-slate-700/60;
+  }
+
+  /* Entrada das seções: sobe 8 px e aparece; quem pediu menos movimento vê tudo parado.
+     O estado final é o visível: se a animação não rodar, nada fica escondido. */
+  .rise-in {
+    animation: nc-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise-in {
+      animation: none;
+    }
+  }
+
   /* Vidro leve: translúcido sobre o degradê da página, com brilho na borda superior. */
   .glass-card {
     background: linear-gradient(150deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.5));
@@ -344,6 +483,13 @@
   -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
   transition: --fade-l 0.3s ease-out, --fade-r 0.3s ease-out;
+}
+
+@keyframes nc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* Campo aberto por um link (?campo=...): um anel que some sozinho. */

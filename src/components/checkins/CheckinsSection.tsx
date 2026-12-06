@@ -21,6 +21,7 @@ import { CheckinAnswersView, CheckinStatusBadge } from './CheckinParts';
 import { usePeriodLabel } from './checkin-text';
 import { LoadError } from '../common/LoadError';
 import { LoadingSpinner } from '../common/LoadingSpinner';
+import { markFeatureUsed } from '../../lib/feature-usage';
 
 const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
 const FREQUENCIES: CheckinFrequency[] = ['weekly', 'biweekly', 'monthly'];
@@ -88,6 +89,7 @@ export function CheckinsSection({ clientId, onCountChange }: { clientId: string;
     try {
       await saveCheckinSchedule(clientId, frequency, questions.length ? questions : DEFAULT_CHECKIN_QUESTIONS, nextActive);
       showToast(nextActive ? c.scheduleSaved : c.scheduleOff, 'success');
+      if (nextActive) markFeatureUsed(user?.id, 'checkins');
       await load();
     } catch (error) {
       const code = errorCode(error);

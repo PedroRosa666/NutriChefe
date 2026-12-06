@@ -16,6 +16,7 @@ import { useAIUserContext } from '../../hooks/useAIUserContext';
 import { confirmDialog } from '../../store/confirm';
 import { usePremiumStore } from '../../store/premium';
 import { appLocale } from '../../lib/format';
+import { markFeatureUsed } from '../../lib/feature-usage';
 
 type RecipeCardData = NonNullable<AIResponse['recipes']>[number];
 
@@ -111,6 +112,7 @@ export function AIChatInterface() {
         }
       }
       await sendMessage(conversationId, msg, buildContext());
+      markFeatureUsed(user.id, 'nutribot');
     } catch (error) {
       console.error('Error sending message:', error);
       if (!overrideMsg) setInputMessage(msg);
@@ -274,7 +276,7 @@ export function AIChatInterface() {
           {t.aiChat.newConversation}
         </button>
       </div>
-      <div className="px-3 pb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+      <div className="px-3 pb-2 flex items-center gap-1.5 text-xs font-semibold text-gray-400">
         <History className="w-3.5 h-3.5" />
         <span className="flex-1">{t.aiChat.history}</span>
         {conversations.length > 1 && (
@@ -402,7 +404,7 @@ export function AIChatInterface() {
 
           {conversations.length > 0 && (
             <div className="mt-6 md:hidden">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">{t.aiChat.history}</p>
+              <p className="mb-2 text-xs font-semibold text-gray-400">{t.aiChat.history}</p>
               <div className="space-y-1.5">
                 {conversations.slice(0, 5).map((c) => (
                   <button

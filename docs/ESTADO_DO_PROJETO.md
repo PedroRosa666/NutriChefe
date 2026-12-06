@@ -7,7 +7,7 @@
 > tarefa por encerrada. Item feito sai de "Próximos passos" e entra em "Últimas entregas".
 > Mantenha curto: detalhe técnico fica no código, nos commits e no README.
 
-Última atualização: 08/12/2026 (8 melhorias de usabilidade, migration `20261208120000`; skill `testar-nutrichef` instalada em `.claude/skills/`; 07/12: MOD publicada: migration `20261207120000` aplicada; 06/12: achados da varredura com Playwright corrigidos; AGEN B publicada: migration `20261206120000` aplicada, job `appointment-request-expiry` no pg_cron, `send-push` v19; 05/12: AGEN A e check-ins na fila publicados, migrations `20261204120000` e `20261205120000` aplicadas, job `reschedule-expiry` no pg_cron; 04/12: DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
+Última atualização: 10/12/2026 (descoberta de recursos: "Comece por aqui", dicas no momento certo, telas vazias com ação; sem migration, não publicada; 09/12: repaginação visual e agenda: fontes próprias, superfícies sem borda, Agenda em abas, horários em faixas com prévia, calendário de semana para pedir consulta, "Agendar consulta" em Encontrar nutricionistas; sem migration, ainda não publicada; 08/12: 8 melhorias de usabilidade, migration `20261208120000`; skill `testar-nutrichef` instalada em `.claude/skills/`; 07/12: MOD publicada: migration `20261207120000` aplicada; 06/12: achados da varredura com Playwright corrigidos; AGEN B publicada: migration `20261206120000` aplicada, job `appointment-request-expiry` no pg_cron, `send-push` v19; 05/12: AGEN A e check-ins na fila publicados, migrations `20261204120000` e `20261205120000` aplicadas, job `reschedule-expiry` no pg_cron; 04/12: DIA publicada, sem migration; 03/12: CHECK publicada, migration `20261203120000` aplicada, job `checkins` no pg_cron; 02/12: EVO publicada, migration `20261202120000` aplicada; `db.mjs` não põe mais a senha na linha de comando; 01/12: ANA publicada; lock restaurado em `14fcb7f`; antes: lote de segurança publicado e migration `20261130120000` aplicada, contrato 7; todas as imagens do catálogo funcionando; 55 receitas, 22 de café da manhã; antes, em 12/11: 47 receitas no catálogo; migrations `20261118120000` e `20261119120000` aplicadas e função `ai-chat`
 publicada: só o servidor grava em `ai_messages`, receita e perfil público só com CRN aprovado; lote de segurança:
 migrations `20261116120000` e `20261117120000` aplicadas, funções `demo`, `send-push`, `admin` e
 `ai-chat` publicadas, "Serve para" marcado nas 24 receitas).
@@ -39,6 +39,18 @@ O nutricionista é o usuário principal. Tem Premium para os dois e um painel de
 | Testes | `npx vitest run` (lógica + banco em PGlite), `npx playwright test` (tela, headless; o servidor local usa os cabeçalhos de `worker/security-headers.ts`, então o CSP vale nos testes), `npm run test:e2e:prod` (os mesmos contra o site no ar), skill local `testar-nutrichef` |
 
 ## 3. O que já existe
+
+**Visual (09/12):** títulos em Young Serif (um peso só, sem negrito) e texto em Figtree (arquivos em `public/fonts`, guardados offline
+pelo service worker); superfície única `.surface` (sem borda, sombra quente) e destaque tangerina, também nos pedidos de consulta (antes violeta)
+(`accent`, `accent-soft`, `accent-ink` no Tailwind) para "hoje", disponibilidade e pendências; cartões
+antigos com borda e caixas internas neutras são redesenhados pelo CSS (`src/index.css`); entrada `.rise-in`
+que respeita "menos movimento".
+
+**Descoberta de recursos (10/12):** cartão "Comece por aqui" no Meu dia (6 recursos) e no Painel (6 passos;
+substituiu "Primeiros passos"), para contas novas e antigas, por 30 dias a partir da primeira exibição;
+"feito" pelo uso registrado (`src/lib/feature-usage.ts`, localStorage) ou por contagens leves no banco
+(`src/services/start-here.ts`); 7 dicas no momento certo (`FeatureTip`, regra em `src/lib/feature-tips.ts`);
+telas vazias com o próximo passo. Desenho e plano em `docs/superpowers/`.
 
 **Para todos:** conta com confirmação de e-mail; catálogo paginado com filtros e busca sem acento;
 dietas conferidas pelos ingredientes; avaliações e favoritos; "O que tem em casa?"; receita com
@@ -90,6 +102,8 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 
 | Data | Commit | O quê |
 |---|---|---|
+| 10/12 | (não publicado) | **Descoberta de recursos** (frente 1 de 6; Superpowers: brainstorming → desenho → plano → execução; decisões do Pedro: lista + dicas (A + C), cartão para todos uma vez). "Comece por aqui": paciente (ver o plano, lista de compras, NutriBot, foto do prato, "O que tem em casa?", modo cozinha) e nutricionista (CRN, perfil, convite, plano, horários, check-ins), com "Experimentar"; 13 pontos marcam o uso; dicas no diário, plano, receita, mensagens, editor vazio, ficha e Agenda (uma por tela, some ao usar ou com "Entendi"); telas vazias com ação (diário, favoritos, ficha, chat, consultas). Testes: 3 arquivos novos de lógica (22 testes) e `e2e/descoberta.e2e.ts`; vitest 422/422, e2e 22/22 |
+| 09/12 | (não publicado) | **Repaginação visual e agenda** (pedido do Pedro; decisões: evoluir o visual atual, tom "fresco e vivo", horários em faixas, "Agendar consulta" só com o próprio nutricionista): fontes Young Serif/Figtree hospedadas no site (Fraunces descartada: fonte batida, alerta do Impeccable); cartões sem borda e sem caixa dentro de caixa; títulos de seção em caixa alta viraram títulos normais; topo do Painel/Meu dia com números em linha (sem caixinhas); cartão de receita com uma linha de informações e o número de avaliações ("2.7 (3 avaliações)"); cartão "Relatório de evolução" refeito (no celular, períodos lado a lado embaixo). **Agenda** com abas Semana / Horários de atendimento (`?secao=horarios`), semana em 7 colunas no computador e lista no celular, aviso "pedidos fechados" com botão. **Horários de atendimento**: estado "Pedidos abertos/fechados" com interruptor no topo, faixas por dia ("08:00 até 12:00") com a prévia do que viram ("3 consultas: 09:00 · 10:00 · 11:00", `windowSlotTimes`, mesma regra do banco), copiar para os dias úteis, total da semana, barra de salvar fixa com "Alterações não salvas". **Pedir consulta**: calendário de uma semana com setas (o vazamento era o `<fieldset>` sem `min-w-0`), horários por manhã/tarde/noite. **Encontrar nutricionistas** e perfil público: selo "Seu nutricionista" e "Agendar consulta" numa janela (`BookButton`, `useBookable`). E2E 19 de 19 local; `sw.js` v5 |
 | 08/12 | usabilidade + migration | **8 itens da análise de usabilidade (decisão do Pedro: todos, com tela de Agenda)**: (1) **Agenda** do nutricionista em Painel → Agenda (semana com setas, pedidos abertos, remarcação pedida, link para a ficha) e os **Horários de atendimento** passam a ficar nela (saíram de Perfil profissional); "Ver agenda" no cartão Próximas consultas; (2) fila "Precisa de atenção", lista e ficha contam **anamnese para revisar** e **pedidos de agenda** (consulta pedida + remarcação esperando o nutricionista), com selos anil/verde-azulado que levam à aba; números das abas Anamnese e Consultas atualizados ao vivo; (3) **Próximas consultas** mostram inteira só a próxima (e as que esperam resposta do paciente), as outras viram linha que abre ao tocar; (4) **convite para ativar avisos** no momento certo (pedido de consulta e de remarcação enviados, página de check-ins), "Agora não" vale 30 dias; (5) botão **"Trocar"** escrito no plano do paciente; (6) painel de modelos em **dois passos** (Usar / Salvar) com dica de modelo de dia; (7) "Evolução" com o mesmo nome dos dois lados ("Sua evolução" para o paciente); (8) **selo de alergênico** nos registros do diário (paciente) e nos registros recentes da ficha, conferindo nome e ingredientes da receita. Migration `20261208120000` (acrescenta `anamnesis_to_review` e `scheduling_requests` a `patients_attention`/`patients_overview`) |
 | 07/12 | MOD + migration | **MOD (modelos e variantes de plano)**: no editor (Preencher plano → Modelos) salvar a semana inteira ou só o dia aberto como **modelo de dia** ("Dia de treino"); **montar a semana com modelos de dia** (um por dia; cada dia recebe só os itens do modelo escolhido); rascunho com cardápio pergunta **substituir ou acrescentar** com o resumo do que existe (acrescentar o mesmo modelo de novo pede confirmação; passar do limite de refeições é recusado); observações do plano, orientações das refeições e notas dos itens ficam **fora do modelo por padrão** (marcar só depois de ver a lista); **pendências antes de publicar** em qualquer plano: item com receita/alimento que não existe mais (sai ao publicar) e item que bate com alergia ou restrição do paciente (fica, com aviso), publicar com pendência pede confirmação. Modelo antigo continua aplicável (adaptador), cópia sempre com ids novos. Banco: `format_version` (preenchida pelo próprio banco a partir do conteúdo) e `kind` (week/day; modelo de dia só no dia 0). Regras em `src/lib/plan-templates.ts`. E2E `e2e/modelos.e2e.ts`; `e2e/tempo-real.e2e.ts` procura um dia com refeição para trocar (a demonstração é reaproveitada). Migration `20261207120000` |
 | 06/12 | (seguinte ao `60428ba`) | Achados da varredura com Playwright no site (77 telas e 13 interações, celular e computador, claro/escuro, pt/en; 0 erros de console e de rede): abas da ficha em 2 linhas de 4 até telas largas (no celular os nomes eram cortados e no tablet "Mensagens" sumia); a duração dos horários de atendimento começa com a do perfil público e cada campo diz onde está o outro; painel do sino com nome para leitor de tela |
@@ -122,6 +136,19 @@ Gemini e do painel não vão mais ao navegador; CLI do Supabase em `3.1.0` e Act
 | 29/10 | `f057c20` e antes | Etapas 1–5 do plano de implementação (BASE, HIST, REF, REC A, REC B); demo pública; domínio próprio |
 
 ## 5. Próximos passos
+
+**Rodada de melhorias (pedido de 05/12, uma frente por vez, com Superpowers):** 1 descoberta de recursos
+(feita em 10/12) · 2 enxugar telas grandes (ficha, editor de plano, diário) · 3 celular · 4 animações ·
+5 auditoria técnica · 6 primeira consulta sem vínculo (migration).
+
+**Repaginação de 09/12 (pendente)**
+- Publicar (commit e push com autorização do Pedro) e rodar `npm run test:e2e:prod`.
+- "Agendar consulta" de paciente **sem vínculo** (primeira consulta pelo Encontrar nutricionistas): decidido
+  deixar para depois; exige migration (pedido sem vínculo, limite contra spam, vínculo criado ao aceitar).
+- A janela de agendamento não tem teste de tela (o nutricionista da demo não é público); foi conferida
+  só por captura com a lista simulada.
+- Continuar a repaginação tela a tela onde o CSS geral não alcança (ficha do paciente, editor de plano,
+  diário) e mostrar melhor os recursos que as pessoas não encontram.
 
 **Conferir depois do lote de 30/11**
 1. Um nutricionista envia foto de receita pelo app (as políticas do `recipe-images` voltaram) e um
@@ -214,4 +241,7 @@ Google Play Billing (opção B), `assetlinks.json`, página pública de exclusã
   botão pequeno de linha ganha a classe `tap-target` (área de toque de 44 px).
 - Acompanhamento novo do gerador cujo nome na TACO engana as regras de dieta (ovo é "de galinha"):
   declarar o que ele é no campo `as` de `SIDE_SPECS`.
+- Visual (09/12): cartão novo usa `.surface` (nunca cartão dentro de cartão: dentro dele, espaço, linha fina
+  ou `.tint`); nada de rótulo em caixa alta acima de título (o kicker "NutriChef" continua); laranja
+  `accent` só em marcas e fundos, texto em `accent-ink`; fonte nova só hospedada em `public/fonts`.
 - Ao mudar formato de dados: subir `CLIENT_CONTRACT` (`src/lib/client-contract.ts`, hoje 7) junto com `app_min_client()`.

@@ -31,6 +31,7 @@ import { generatePlanWithAI } from '../../services/gemini';
 import type { Recipe } from '../../types/recipe';
 import { matchesSearch } from '../../lib/search';
 import { hasUsableNutrition } from '../../lib/recipe-nutrition';
+import { markFeatureUsed } from '../../lib/feature-usage';
 
 interface MealPlanEditorProps {
   clientId: string;
@@ -124,6 +125,7 @@ export function MealPlanEditor({
   const isExtra = (i: MealPlanItem) => Boolean(i.food_id) || i.option_group !== null;
   const generateTracked = () => {
     const result = generate();
+    markFeatureUsed(useAuthStore.getState().user?.id, 'plan_builder');
     generatedExtras.current = new Set(result.items.filter(isExtra));
     return result;
   };
@@ -206,6 +208,7 @@ export function MealPlanEditor({
       else if (gaps.length) showToast(t.plan.aiGaps.replace('{meals}', gaps.slice(0, 6).join(', ') + (gaps.length > 6 ? '…' : '')), 'warning');
       else if (overText) showToast(t.plan.aiOverGoals.replace('{list}', overText), 'warning');
       else showToast(t.plan.aiDone, 'success');
+      markFeatureUsed(user?.id, 'plan_builder');
     } catch (error) {
       showToast(error instanceof Error && error.message && !error.message.includes('_') ? error.message : t.plan.aiError, 'error');
     } finally {

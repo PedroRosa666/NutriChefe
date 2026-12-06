@@ -142,7 +142,7 @@ export function AdherencePanel({ clientId, reloadKey = 0 }: { clientId: string; 
 
       {offPlan.length > 0 && (
         <div className="space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{a.offPlan}</p>
+          <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{a.offPlan}</p>
           <ul className="space-y-1 text-sm">
             {offPlan.map((m) => (
               <li key={m.mealId} className="text-slate-700 dark:text-slate-200">

@@ -7,7 +7,7 @@ import { adminStats, type AdminStats } from '../../services/admin';
 function Tile({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint?: string }) {
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+      <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
         <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
         {label}
       </p>

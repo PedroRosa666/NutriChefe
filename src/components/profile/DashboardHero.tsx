@@ -63,10 +63,16 @@ export function DashboardHero({
   const SingleIcon = single?.icon;
   return (
     <section className="space-y-3">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-700 p-5 text-white shadow-lg shadow-emerald-900/10 sm:p-6">
+      <div className="rise-in relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-700 p-5 text-white shadow-[0_18px_40px_-24px_rgb(6_78_59/0.6)] sm:p-7">
+        {/* Brilho quente no canto: a cor de comida sobre o verde da marca. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full opacity-60 blur-3xl"
+          style={{ background: 'radial-gradient(circle, rgb(var(--nc-accent) / 0.55), transparent 70%)' }}
+        />
         <div className="relative flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="min-w-[12rem] flex-1">
-            <h2 className="text-xl font-bold leading-tight sm:text-2xl">{title}</h2>
+            <h2 className="text-2xl font-semibold leading-tight sm:text-3xl">{title}</h2>
             <p className="mt-1 text-sm text-emerald-50">{subtitle}</p>
           </div>
           {aside}
@@ -81,18 +87,19 @@ export function DashboardHero({
           )}
         </div>
         {stats && stats.length > 0 && (
-          <div className="relative mt-4 grid grid-cols-3 gap-2">
+          // Números lado a lado separados por linhas finas (sem caixinha em volta de cada um).
+          <div className="relative mt-5 grid grid-cols-3 divide-x divide-white/20 border-t border-white/20 pt-4">
             {stats.map((s) => {
               const body = (
                 <>
-                  <p className="line-clamp-2 text-xs font-medium leading-tight text-white/90">{s.label}</p>
-                  <p className="mt-0.5 text-lg font-bold leading-tight">{s.value}</p>
-                  {s.hint && <p className="line-clamp-2 text-xs leading-tight text-emerald-50">{s.hint}</p>}
+                  <p className="tabular text-3xl font-bold leading-none tracking-tight sm:text-4xl">{s.value}</p>
+                  <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-tight text-white/90">{s.label}</p>
+                  {s.hint && <p className="line-clamp-2 text-xs leading-tight text-emerald-50/80">{s.hint}</p>}
                 </>
               );
-              const tile = 'rounded-xl bg-emerald-950/25 px-2.5 py-2';
+              const tile = 'px-3 first:pl-0 sm:px-5';
               return s.to ? (
-                <Link key={s.label} to={s.to} className={cn(tile, 'transition-colors hover:bg-emerald-950/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white')}>
+                <Link key={s.label} to={s.to} className={cn(tile, 'rounded-sm transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white')}>
                   {body}
                 </Link>
               ) : (
@@ -113,7 +120,7 @@ export function DashboardHero({
           <Link
             key={to + label}
             to={to}
-            className="group relative flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 bg-white px-1 py-3 text-center shadow-sm transition-colors hover:border-emerald-300 lg:flex-row lg:gap-2.5 lg:py-2 lg:pl-2 lg:pr-4 lg:text-left dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500/40"
+            className="surface group relative flex flex-col items-center gap-1.5 px-1 py-3 text-center transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 lg:flex-row lg:gap-2.5 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-4 lg:text-left"
           >
             <span className="inline-flex rounded-xl bg-emerald-50 p-2 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/10 dark:text-emerald-400">
               <Icon className="h-5 w-5" />

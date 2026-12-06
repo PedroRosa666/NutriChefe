@@ -191,7 +191,7 @@ export function ShoppingListPanel() {
         <div className="space-y-4">
           {pending.length > 0 && (
             <div>
-              <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t.shopping.toBuy}</p>
+              <p className="mb-1 px-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{t.shopping.toBuy}</p>
               {grouped.map((g) => (
                 <div key={g.section} className="mt-2">
                   <p className="px-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">{sections[g.section]}</p>
@@ -204,7 +204,7 @@ export function ShoppingListPanel() {
           )}
           {done.length > 0 && (
             <div>
-              <p className="mb-1 px-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{t.shopping.inCart}</p>
+              <p className="mb-1 px-2 text-xs font-semibold text-slate-500 dark:text-slate-400">{t.shopping.inCart}</p>
               <ul>
                 <AnimatePresence initial={false}>{done.map(row)}</AnimatePresence>
               </ul>

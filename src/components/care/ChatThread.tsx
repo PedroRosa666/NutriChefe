@@ -114,14 +114,17 @@ export function ChatThread({ nutritionistId, clientId, otherName, tall = false, 
             <Loader2 className="h-5 w-5 animate-spin text-slate-400" />
           </div>
         ) : !messages.length ? (
-          <p className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500 dark:text-slate-400">{m.empty}</p>
+          <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-sm text-slate-500 dark:text-slate-400">
+            <p>{m.empty}</p>
+            <p className="text-slate-600 dark:text-slate-300">{user?.type === 'Nutritionist' ? t.emptyActions.chatHintNutritionist : t.emptyActions.chatHintClient}</p>
+          </div>
         ) : (
           messages.map((msg, i) => {
             const mine = msg.sender_id === user?.id;
             const showDate = i === 0 || !sameDay(messages[i - 1].created_at, msg.created_at);
             return (
               <div key={msg.id}>
-                {showDate && <p className="py-1 text-center text-[11px] font-medium uppercase tracking-wide text-slate-400">{date(msg.created_at)}</p>}
+                {showDate && <p className="py-1 text-center text-[11px] font-medium text-slate-400">{date(msg.created_at)}</p>}
                 <div className={cn('flex', mine ? 'justify-end' : 'justify-start')}>
                   <div
                     className={cn(

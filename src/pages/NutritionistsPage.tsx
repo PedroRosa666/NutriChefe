@@ -10,6 +10,8 @@ import { useSettingsStore } from '../store/settings';
 import { SMOOTH } from '../lib/motion';
 import { averageRating } from '../lib/ratings';
 import { matchesSearch } from '../lib/search';
+import { BookButton } from '../components/care/Booking';
+import { useBookable } from '../hooks/useBookable';
 
 interface NutritionistProfile {
   id: string;
@@ -65,6 +67,10 @@ export function NutritionistsPage() {
   const { language } = useSettingsStore();
   const locale = language === 'pt' ? 'pt-BR' : 'en-US';
   const money = (v: number) => v.toLocaleString(locale, { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
+  // Paciente vinculado: o próprio nutricionista ganha "Agendar consulta" no cartão.
+  const { options: bookOptions, pending, reload } = useBookable();
+  const bookable = useMemo(() => new Map(bookOptions.map((o) => [o.nutritionist_id, o])), [bookOptions]);
+  const mine = useMemo(() => new Set([...bookable.keys(), ...pending]), [bookable, pending]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -170,12 +176,11 @@ export function NutritionistsPage() {
         <section className="relative mt-2 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-700 to-teal-700 px-5 py-7 text-white shadow-lg shadow-emerald-900/10 sm:px-8 sm:py-10">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10" />
           <div className="pointer-events-none absolute -bottom-16 right-16 h-32 w-32 rounded-full bg-white/10" />
-          <span className="relative inline-flex items-center gap-1.5 rounded-full bg-emerald-950/30 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {n.listBadge}
-          </span>
-          <h1 className="relative mt-3 text-2xl font-bold leading-tight sm:text-4xl">{n.title}</h1>
-          <p className="relative mt-2 max-w-xl text-sm text-emerald-50 sm:text-base">{n.subtitle}</p>
+          <h1 className="relative text-3xl font-semibold leading-tight sm:text-5xl">{n.title}</h1>
+          <p className="relative mt-2 flex max-w-xl items-start gap-2 text-sm text-emerald-50 sm:text-base">
+            <ShieldCheck className="mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" aria-hidden="true" />
+            {n.subtitle}
+          </p>
 
           <label className="relative mt-5 block max-w-xl">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -254,13 +259,11 @@ export function NutritionistsPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ ...SMOOTH, delay: Math.min(i, 8) * 0.04 }}
                 >
-                  <Link
-                    to={`/nutricionista/${p.id}`}
+                  {/* O cartão inteiro abre o perfil (link esticado no nome); "Agendar consulta" fica por cima. */}
+                  <article
                     className={cn(
-                      'group flex h-full flex-col rounded-2xl border bg-white p-4 shadow-sm transition-[box-shadow,border-color,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:bg-slate-900',
-                      p.featured
-                        ? 'border-amber-300 ring-1 ring-amber-200 dark:border-amber-500/50 dark:ring-amber-500/20'
-                        : 'border-slate-100 hover:border-emerald-300 dark:border-slate-800 dark:hover:border-emerald-500/40'
+                      'surface group relative flex h-full flex-col p-5 transition-[box-shadow,transform] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1',
+                      p.featured && 'ring-1 ring-amber-300/80 dark:ring-amber-500/40'
                     )}
                   >
                     <div className="flex items-start gap-3">
@@ -291,7 +294,14 @@ export function NutritionistsPage() {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="line-clamp-2 text-[length:clamp(18px,3vw,28px)] font-semibold leading-snug text-slate-900 dark:text-white">{p.full_name}</h2>
+                          <h2 className="line-clamp-2 text-[length:clamp(20px,2.4vw,26px)] font-semibold leading-tight text-slate-900 dark:text-white">
+                            <Link
+                              to={`/nutricionista/${p.id}`}
+                              className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-emerald-500"
+                            >
+                              {p.full_name}
+                            </Link>
+                          </h2>
                           {p.featured && (
                             <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">
                               <Star className="h-3 w-3 fill-current" />
@@ -303,6 +313,12 @@ export function NutritionistsPage() {
                           <BadgeCheck className="h-3.5 w-3.5 flex-shrink-0" />
                           <span className="truncate">{p.crn ?? t.verification.verified}</span>
                         </p>
+                        {mine.has(p.id) && (
+                          <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
+                            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />
+                            {t.booking.yourNutritionist}
+                          </p>
+                        )}
                         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
                           {p.years_of_experience > 0 && (
                             <span className="inline-flex items-center gap-1">
@@ -352,7 +368,7 @@ export function NutritionistsPage() {
 
                     {/* Empurra o rodapé para baixo: cartões da mesma linha ficam alinhados. */}
                     <div className="flex-1" />
-                    <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/70 pt-4 dark:border-slate-700/60">
                       <div>
                         {p.consultation_price > 0 ? (
                           <>
@@ -365,12 +381,20 @@ export function NutritionistsPage() {
                           </p>
                         )}
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/10 dark:text-emerald-300">
-                        {n.viewProfile}
-                        <ChevronRight className="h-4 w-4" />
-                      </span>
+                      {bookable.get(p.id) ? (
+                        <BookButton option={bookable.get(p.id)!} pending={pending.has(p.id)} onBooked={reload} className="relative z-10" />
+                      ) : pending.has(p.id) ? (
+                        <Link to="/perfil#pedir-consulta" className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent-ink dark:bg-accent-soft/30">
+                          {t.booking.pendingShort}
+                        </Link>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/10 dark:text-emerald-300">
+                          {n.viewProfile}
+                          <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </span>
+                      )}
                     </div>
-                  </Link>
+                  </article>
                 </motion.div>
               ))}
             </div>

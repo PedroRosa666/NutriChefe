@@ -30,7 +30,7 @@ export function NutritionFactsTable({ food, grams }: { food: Food; grams: number
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white text-sm dark:border-slate-700 dark:bg-slate-900">
-      <p className="border-b border-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      <p className="border-b border-slate-200 px-3 py-2 text-xs font-semibold text-slate-500 dark:border-slate-700 dark:text-slate-400">
         {n.title} • {fmt(grams, language)} g
       </p>
       <dl className="divide-y divide-slate-100 px-3 dark:divide-slate-800">
@@ -45,7 +45,7 @@ export function NutritionFactsTable({ food, grams }: { food: Food; grams: number
         const rows = EXTRA_NUTRIENTS.filter((info) => info.group === group);
         return (
           <details key={group} className="group border-t border-slate-200 dark:border-slate-700">
-            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
               {n.groups[group]}
               <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
             </summary>

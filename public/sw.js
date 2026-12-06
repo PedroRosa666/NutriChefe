@@ -1,7 +1,8 @@
 // Service worker do NutriChef: abre sem internet e recebe notificações.
 //
 // Cache:
-// - /assets/* (arquivos com hash no nome): do cache primeiro; nunca mudam.
+// - /assets/* (arquivos com hash no nome) e /fonts/*: do cache primeiro; nunca mudam (fonte nova
+//   entra com outro nome de arquivo).
 // - Páginas: da rede primeiro; sem internet, a última versão do app (index.html).
 // - Leituras do Supabase do plano, receitas, alimentos e trocas: da rede primeiro; sem internet,
 //   a última resposta guardada (o plano abre offline), por até DATA_MAX_AGE.
@@ -10,7 +11,7 @@
 //   recebe, offline, o que foi guardado para outra. Sair da conta também apaga tudo.
 //
 // Ao publicar mudanças neste arquivo, aumente VERSION: os caches antigos são descartados.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const APP_CACHE = `nutrichef-app-${VERSION}`;
 const DATA_PREFIX = 'nutrichef-data';
 const DATA_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
@@ -128,7 +129,7 @@ self.addEventListener('fetch', (event) => {
     if (request.mode === 'navigate') {
       // Todas as rotas são o mesmo app: guarda e devolve sempre como "/".
       event.respondWith(networkFirst(request, APP_CACHE, '/'));
-    } else if (url.pathname.startsWith('/assets/')) {
+    } else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/')) {
       event.respondWith(cacheFirst(request));
     }
     return;

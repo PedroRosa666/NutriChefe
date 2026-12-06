@@ -27,7 +27,7 @@ import { AppointmentsSection } from './Appointments';
 import { AnamnesisReview } from '../anamnesis/AnamnesisReview';
 import { CareTimeline } from '../timeline/CareTimeline';
 import { CheckinsSection } from '../checkins/CheckinsSection';
-import { countCheckinsToReview } from '../../services/checkins';
+import { countCheckinsToReview, hasActiveCheckins } from '../../services/checkins';
 import { PatientReportView } from './PatientReportView';
 import { usePremiumStore } from '../../store/premium';
 import { loadAdherence, type AdherenceResult } from '../../services/adherence';
@@ -35,6 +35,8 @@ import { getMyCrnStatus } from '../../services/verification';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { PatientStatusChips, StatusChip, type PatientStatus } from './AttentionPanel';
+import { markFeatureUsed } from '../../lib/feature-usage';
+import { FeatureTip } from '../common/FeatureTip';
 
 interface PatientDetailProps {
   link: CareLink;
@@ -94,6 +96,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
         loadAdherence(patientId, user.id).catch(() => null),
         getMyCrnStatus(user.id).catch(() => null),
       ]);
+      markFeatureUsed(user.id, 'report');
       setReport({ adherence, crn: crn?.number ? `CRN-${crn.region} ${crn.number}` : null });
     } finally {
       setPreparingReport(false);
@@ -127,6 +130,12 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
   // Check-ins enviados que ainda pedem revisão (o número da aba).
   const [checkinsToReview, setCheckinsToReview] = useState(0);
+  // Dica de check-ins só quando estão desligados para este paciente (null = ainda não sabe).
+  const [checkinsOn, setCheckinsOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    hasActiveCheckins(patientId, user.id).then(setCheckinsOn).catch(() => setCheckinsOn(null));
+  }, [patientId, user]);
   useEffect(() => {
     if (!user) return;
     countCheckinsToReview(patientId, user.id).then(setCheckinsToReview).catch(() => setCheckinsToReview(0));
@@ -257,7 +266,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
   const info = (label: string, value: ReactNode) => (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
       <p className="text-sm font-semibold text-slate-900 dark:text-white">{value || '—'}</p>
     </div>
   );
@@ -394,6 +403,9 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
       {tab === 'summary' && (
         <div className="space-y-6">
+          {checkinsOn === false && (
+            <FeatureTip tip="patient_checkins" text={t.tips.patientCheckins} action={{ label: t.tips.patientCheckinsAction, onClick: () => selectTab('checkins') }} />
+          )}
           <section ref={intakeRef} className={card}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
@@ -452,7 +464,12 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
               {dayView ? t.care.dayEntries.replace('{day}', dayLabel(dayView.date)) : t.care.recentEntries}
             </h4>
             {!shownEntries.length ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">{dayView ? t.care.noEntriesDay : t.care.noEntries}</p>
+              <div className="text-sm text-slate-500 dark:text-slate-400">
+              <p>{dayView ? t.care.noEntriesDay : t.care.noEntries}</p>
+              <button type="button" onClick={() => selectTab('messages')} className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
+                {t.emptyActions.sendMessage}
+              </button>
+            </div>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                 {shownEntries.map((e) => (
@@ -484,7 +501,12 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
                 {t.care.health}
               </h3>
               {!h ? (
-                <p className="text-sm text-slate-500 dark:text-slate-400">{t.care.noHealth}</p>
+                <div className="text-sm text-slate-500 dark:text-slate-400">
+              <p>{t.care.noHealth}</p>
+              <button type="button" onClick={() => selectTab('messages')} className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
+                {t.emptyActions.sendMessage}
+              </button>
+            </div>
               ) : (
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">

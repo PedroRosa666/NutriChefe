@@ -12,6 +12,11 @@ export default {
       '2xl': '1536px',
     },
     extend: {
+      // Fontes hospedadas em public/fonts (@font-face em src/index.css).
+      fontFamily: {
+        sans: ['Figtree', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Young Serif', 'Georgia', 'ui-serif', 'serif'],
+      },
       // Tons de fundo e borda do modo claro mais suaves que o branco puro (menos brilho
       // na tela). Só fundos e bordas mudam: texto branco em botões continua branco.
       // Os valores ficam em src/index.css (--nc-*).
@@ -78,6 +83,13 @@ export default {
         white: 'rgb(var(--nc-surface) / <alpha-value>)',
       },
       colors: {
+        // Destaque quente (src/index.css, --nc-accent*): accent em marcas, accent-soft em fundos,
+        // accent-ink em texto.
+        accent: {
+          DEFAULT: 'rgb(var(--nc-accent) / <alpha-value>)',
+          soft: 'rgb(var(--nc-accent-soft) / <alpha-value>)',
+          ink: 'rgb(var(--nc-accent-ink) / <alpha-value>)',
+        },
         green: {
           50: '#f0fdf4',
           100: '#dcfce7',

@@ -40,6 +40,8 @@ import { backdrop, modalPanel } from '../lib/motion';
 import { confirmDialog } from '../store/confirm';
 import { getRecipeAuthorStats } from '../services/care';
 import { appLocale, countText } from '../lib/format';
+import { markFeatureUsed } from '../lib/feature-usage';
+import { FeatureTip } from './common/FeatureTip';
 
 interface RecipeDetailsProps {
   recipe: Recipe;
@@ -392,7 +394,7 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
             <div className="min-h-[100dvh] bg-white dark:bg-gray-800 sm:min-h-0 sm:rounded-2xl shadow-2xl shadow-slate-900/10 sm:border border-gray-200 dark:border-gray-700 overflow-clip">
               {/* Cabeçalho com botão de fechar */}
               <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 pt-3 pb-3 sm:px-6 sm:pt-5 sm:pb-4 md:px-8 border-b border-gray-200 dark:border-gray-800 dark:bg-gray-800">
-                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">
                   {t.recipe.recipe}
                 </span>
                 <button
@@ -450,7 +452,7 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                             )}
                           </div>
                           <div>
-                            <h4 className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-0.5">
+                            <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">
                               {t.recipe.author}
                             </h4>
                             <p className="text-base font-semibold text-gray-900 dark:text-white">
@@ -708,6 +710,19 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                       </div>
                     </div>
 
+                    {recipe.instructions.length > 0 && (
+                      <FeatureTip
+                        tip="recipe_cooking"
+                        text={t.tips.recipeCooking}
+                        action={{
+                          label: t.tips.recipeCookingAction,
+                          onClick: () => {
+                            setCooking(true);
+                            markFeatureUsed(user?.id, 'cooking_mode');
+                          },
+                        }}
+                      />
+                    )}
                     {/* Instruções */}
                     <div className="bg-white dark:bg-gray-800/50 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-700">
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -720,7 +735,10 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                         {recipe.instructions.length > 0 && (
                           <button
                             type="button"
-                            onClick={() => setCooking(true)}
+                            onClick={() => {
+                              setCooking(true);
+                              markFeatureUsed(user?.id, 'cooking_mode');
+                            }}
                             className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
                           >
                             <CookingPot className="h-4 w-4" />

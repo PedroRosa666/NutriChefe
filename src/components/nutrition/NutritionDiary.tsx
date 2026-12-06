@@ -30,6 +30,7 @@ import { useToday } from '../../hooks/useToday';
 import { useHealthProfileStore } from '../../store/health-profile';
 import { useEntryAllergens } from '../../hooks/useEntryAllergens';
 import { AllergenFlag } from '../common/AllergenFlag';
+import { FeatureTip } from '../common/FeatureTip';
 
 type AddMode = 'recipe' | 'food' | 'custom';
 
@@ -410,6 +411,12 @@ export function NutritionDiary() {
           </button>
         ))}
       </div>
+      {/* Dica: registrar pela foto (para quem não tem a IA, o recurso aparece como Premium). */}
+      <FeatureTip
+        tip="diary_photo"
+        text={canUsePhoto ? t.tips.diaryPhoto : t.tips.diaryPhotoPremium}
+        action={canUsePhoto ? { label: t.tips.diaryPhotoAction, onClick: () => setMode('custom') } : { label: t.tips.seePremium, to: '/mentoria-ia' }}
+      />
       {mode === 'food' && <CommonFoodForm date={date} meal={meal} />}
       {mode === 'custom' && (
         <div className="space-y-3">
@@ -500,13 +507,21 @@ export function NutritionDiary() {
               <XCircle className="mt-0.5 h-4 w-4 text-slate-400" />
               <p>{t.profile.noDiaryEntries}</p>
             </div>
+            <button
+              type="button"
+              onClick={() => addRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {t.emptyActions.logMeal}
+            </button>
           </div>
         ) : (
           <div className="space-y-4">
             {groups.map((g) => (
               <div key={g.key} className="space-y-2">
                 <div className="flex items-baseline justify-between px-1">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{g.label}</p>
+                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">{g.label}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     {Math.round(g.list.reduce((sum, e) => sum + e.perServing.calories * e.servings, 0))} kcal
                   </p>

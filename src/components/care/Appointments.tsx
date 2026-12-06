@@ -21,6 +21,7 @@ import { RescheduleBox } from './Reschedule';
 import { AppointmentRequestsPanel } from './Booking';
 import { browserTimezone } from '../../services/availability';
 import { awaitingClient } from '../../services/reschedule';
+import { useBookable } from '../../hooks/useBookable';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -367,7 +368,7 @@ export function AppointmentsSection({ clientId, onChanged }: { clientId: string;
           {upcoming.map((a) => (
             <AppointmentRow key={a.id} a={a} otherName={a.clientName} onEdit={() => setForm({ editing: a })} onChanged={load} />
           ))}
-          {others.length > 0 && <li className="pt-1 text-xs font-semibold uppercase tracking-wide text-slate-400">{s.recent}</li>}
+          {others.length > 0 && <li className="pt-1 text-xs font-semibold text-slate-400">{s.recent}</li>}
           {others.map((a) => (
             <AppointmentRow key={a.id} a={a} otherName={a.clientName} onChanged={load} />
           ))}
@@ -399,15 +400,21 @@ export function UpcomingAppointments() {
   useEffect(() => {
     load();
   }, [load, signal]);
+  const bookable = useBookable();
 
   if (!user || list === null) return null;
   const isNutritionist = user.type === 'Nutritionist';
   const requests = isNutritionist ? <AppointmentRequestsPanel onChanged={load} /> : null;
-  const agendaLink = isNutritionist && (
+  // Sem consultas: o nutricionista vai à Agenda; o paciente, se puder pedir, escolhe um horário.
+  const agendaLink = isNutritionist ? (
     <Link to="/perfil?tab=agenda" className="ml-auto text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
       {t.agenda.seeAgenda}
     </Link>
-  );
+  ) : bookable.options.length > 0 ? (
+    <a href="#pedir-consulta" className="ml-auto text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
+      {t.emptyActions.pickTime}
+    </a>
+  ) : null;
   // Sem consultas: uma linha só, dizendo onde elas aparecem (o painel já tem bastante coisa).
   if (!list.length) {
     return (

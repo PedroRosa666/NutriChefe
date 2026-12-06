@@ -44,6 +44,8 @@ import { fmtNum, appLocale } from '../../lib/format';
 import { confirmDialog } from '../../store/confirm';
 import { useToday } from '../../hooks/useToday';
 import { ingredientFactor } from '../../lib/recipe-nutrition';
+import { markFeatureUsed } from '../../lib/feature-usage';
+import { FeatureTip } from '../common/FeatureTip';
 
 interface PlansSectionProps {
   clientId: string;
@@ -66,6 +68,10 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
   const t = useTranslation();
 
   const [views, setViews] = useState<PlanView[]>([]);
+  // Paciente abriu o plano e há plano para ver: conta como "ver o plano da semana".
+  useEffect(() => {
+    if (mode === 'client' && views.length > 0) markFeatureUsed(user?.id, 'plan_view');
+  }, [mode, views.length, user?.id]);
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Versões do plano escolhido: cada dia da semana mostra a que valia naquela data.
@@ -301,6 +307,7 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
     ];
     try {
       const count = await useShoppingListStore.getState().addSources(sources);
+      markFeatureUsed(user?.id, 'shopping_from_plan');
       showToast(t.plan.shoppingAdded.replace('{count}', String(count)), 'success');
     } catch (error) {
       console.error('Error adding to shopping list:', error);
@@ -442,6 +449,14 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
           )}
         </div>
         {createButtons}
+        {mode === 'nutritionist' && (
+          <FeatureTip
+            tip="editor_generator"
+            className="max-w-xl text-left"
+            text={t.tips.editorGenerator}
+            action={{ label: t.tips.editorGeneratorAction, onClick: () => setEditing({ plan: null, generated: true }) }}
+          />
+        )}
       </div>
     );
   }
@@ -529,6 +544,9 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
 
   return (
     <div className="space-y-5">
+      {mode === 'client' && (
+        <FeatureTip tip="plan_shopping" text={t.tips.planShopping} action={{ label: t.tips.planShoppingAction, onClick: addWeekToShopping }} />
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {views.length > 1 ? (
@@ -696,7 +714,7 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
               className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="mb-3">
-                <p className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                <p className="flex items-baseline justify-between gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
                   <span className="min-w-0 break-words">{meal.name}</span>
                   {time && (
                     <span className="inline-flex flex-shrink-0 items-center gap-1 font-medium normal-case">
