@@ -97,23 +97,24 @@ export function WeeklyReport() {
     <section className="print-area rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">{t.report.title}</h3>
+          <h3 className="font-display text-xl text-slate-900 dark:text-white">{t.report.title}</h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">{t.report.subtitle}</p>
         </div>
         <div className="flex gap-1.5 print:hidden">
-          <button type="button" onClick={copy} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <button type="button" onClick={copy} className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
             <ClipboardCopy className="h-3.5 w-3.5" />
             {t.report.copy}
           </button>
-          <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+          <button type="button" onClick={() => window.print()} className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
             <Printer className="h-3.5 w-3.5" />
             {t.report.print}
           </button>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* Números em linha com divisória fina (sem caixinhas), como no topo do Meu dia. */}
+      <div className="grid grid-cols-2 gap-y-4 lg:grid-cols-4">
         {tiles.map((tile) => (
-          <div key={tile.label} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
+          <div key={tile.label} className="border-l border-slate-200/80 pl-3 dark:border-slate-700/70">
             <p className="text-xs text-slate-500 dark:text-slate-400">{tile.label}</p>
             <p className="mt-0.5 flex items-center gap-1.5 text-lg font-bold text-slate-900 dark:text-white">
               {tile.icon && <tile.icon className="h-4 w-4 text-slate-400" />}

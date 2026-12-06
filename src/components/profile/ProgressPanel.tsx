@@ -12,6 +12,7 @@ import { useAuthStore } from '../../store/auth';
 import { cn } from '../../lib/utils';
 import { appLocale } from '../../lib/format';
 import { useToday } from '../../hooks/useToday';
+import { Collapsible } from '../common/Collapsible';
 
 /** Sequência, conquistas (todos) e desafios da semana (Premium) no painel do cliente. */
 export function ProgressPanel() {
@@ -57,21 +58,23 @@ export function ProgressPanel() {
   // Dias que ainda contam, com hoje (domingo = 1: último dia).
   const daysLeft = weekEnd ? Math.round((weekEnd.getTime() - new Date(`${today}T12:00:00`).getTime()) / 86400000) + 1 : null;
 
-  return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="flex items-center gap-1.5 text-lg font-semibold text-slate-900 dark:text-white">
-            <Award className="h-4 w-4 text-emerald-600" />
-            {c.progressTitle}
-          </h3>
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            {c.unlocked.replace('{n}', String(unlocked)).replace('{total}', String(achievements.length))}
-          </span>
-        </div>
+  const doneCount = challenges.filter((ch) => ch.done).length;
 
-        <div className="mt-3 flex items-center gap-3 rounded-xl bg-orange-50 p-3 dark:bg-orange-900/20">
-          <Flame className={cn('h-8 w-8 flex-shrink-0', progress.streak ? 'text-orange-500' : 'text-slate-300 dark:text-slate-600')} />
+  // Celular (frente 3): conquistas e desafios num bloco só, recolhidos, com o resumo na linha fechada.
+  return (
+    <section aria-label={c.progressTitle} className="surface divide-y divide-slate-200/70 px-5 dark:divide-slate-700/60">
+      <Collapsible
+        icon={<Award className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
+        title={c.progressTitle}
+        summary={[
+          c.unlocked.replace('{n}', String(unlocked)).replace('{total}', String(achievements.length)),
+          progress.streak ? c.streak.replace('{n}', String(progress.streak)) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      >
+        <div className="flex items-center gap-3 py-1">
+          <Flame className={cn('h-7 w-7 flex-shrink-0', progress.streak ? 'text-orange-500' : 'text-slate-300 dark:text-slate-600')} aria-hidden="true" />
           <div>
             <p className="font-semibold text-slate-900 dark:text-white">
               {progress.streak ? c.streak.replace('{n}', String(progress.streak)) : c.streakZero}
@@ -80,53 +83,53 @@ export function ProgressPanel() {
           </div>
         </div>
 
-        <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <ul className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
           {visible.map((a) => {
             const label = c.achievements[a.key];
             return (
-              <li
-                key={a.key}
-                className={cn(
-                  'rounded-xl border p-2.5',
-                  a.unlocked
-                    ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-800/60 dark:bg-emerald-900/20'
-                    : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50'
+              <li key={a.key} className="flex gap-2.5 border-t border-slate-200/70 py-2.5 dark:border-slate-700/60">
+                {a.unlocked ? (
+                  <Award className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-slate-400" aria-hidden="true" />
                 )}
-              >
-                <p className={cn('flex items-center gap-1 text-sm font-semibold', a.unlocked ? 'text-emerald-800 dark:text-emerald-200' : 'text-slate-500 dark:text-slate-400')}>
-                  {a.unlocked ? <Award className="h-4 w-4 flex-shrink-0" /> : <Lock className="h-3.5 w-3.5 flex-shrink-0" />}
-                  <span className="truncate">{label.title}</span>
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{label.text}</p>
-                {!a.unlocked && a.target > 1 && (
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-emerald-500 transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none" style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
-                  </div>
-                )}
+                <div className="min-w-0 flex-1">
+                  <p className={cn('text-sm font-semibold', a.unlocked ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300')}>{label.title}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{label.text}</p>
+                  {!a.unlocked && a.target > 1 && (
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                      <div className="h-full rounded-full bg-emerald-500 transition-[width] duration-500 ease-out-expo motion-reduce:transition-none" style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
         {achievements.length > 6 && (
-          <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-sm font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-400">
+          <button type="button" onClick={() => setShowAll((v) => !v)} className="tap-target mt-1 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
             {showAll ? c.showLess : t.profile.viewAll}
           </button>
         )}
-      </div>
+      </Collapsible>
 
-      <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h3 className="flex items-center gap-1.5 text-lg font-semibold text-slate-900 dark:text-white">
-          <Target className="h-4 w-4 text-amber-500" />
-          {c.challengesTitle}
-        </h3>
+      <Collapsible
+        icon={<Target className="h-5 w-5 text-amber-500" />}
+        title={c.challengesTitle}
+        summary={
+          premium
+            ? [
+                c.challengesSummary.replace('{done}', String(doneCount)).replace('{total}', String(challenges.length)),
+                daysLeft !== null && daysLeft >= 1 ? (daysLeft === 1 ? c.challengesLastDay : c.challengesDaysLeft.replace('{n}', String(daysLeft))) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : c.challengesLocked
+        }
+      >
         {weekStart && weekEnd && (
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {c.challengesHint.replace('{from}', short(weekStart)).replace('{to}', short(weekEnd))}
-            {daysLeft !== null && daysLeft >= 1 && (
-              <span className="ml-1 font-semibold text-amber-600 dark:text-amber-400">
-                · {daysLeft === 1 ? c.challengesLastDay : c.challengesDaysLeft.replace('{n}', String(daysLeft))}
-              </span>
-            )}
           </p>
         )}
 
@@ -136,10 +139,11 @@ export function ProgressPanel() {
               <li key={ch.key}>
                 <div className="flex items-center gap-2 text-sm">
                   {ch.done ? <CheckCircle2 className="h-4 w-4 flex-shrink-0 text-emerald-600" /> : <Circle className="h-4 w-4 flex-shrink-0 text-slate-300 dark:text-slate-600" />}
-                  <span className={cn('flex-1', ch.done ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-800 dark:text-slate-100')}>
+                  {/* Feito: o check verde já diz; texto riscado era difícil de ler. */}
+                  <span className={cn('flex-1', ch.done ? 'text-slate-600 dark:text-slate-300' : 'text-slate-800 dark:text-slate-100')}>
                     {c.challenges[ch.key].replace('{t}', String(ch.target))}
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  <span className="tabular text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {ch.value}/{ch.target}
                   </span>
                 </div>
@@ -160,7 +164,7 @@ export function ProgressPanel() {
             </div>
           )}
         </div>
-      </div>
+      </Collapsible>
     </section>
   );
 }

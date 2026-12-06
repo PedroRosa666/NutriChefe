@@ -21,7 +21,6 @@ import { RescheduleBox } from './Reschedule';
 import { AppointmentRequestsPanel } from './Booking';
 import { browserTimezone } from '../../services/availability';
 import { awaitingClient } from '../../services/reschedule';
-import { useBookable } from '../../hooks/useBookable';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -138,7 +137,7 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
               // O arquivo não acompanha mudanças: remarcou, precisa baixar de novo.
               showToast(s.icsHint, 'info');
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
           >
             <CalendarPlus className="h-3.5 w-3.5" />
             {s.addToCalendar}
@@ -147,7 +146,7 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
             <button
               type="button"
               onClick={onEdit}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
             >
               <Pencil className="h-3.5 w-3.5" />
               {s.reschedule}
@@ -157,7 +156,7 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
           {linked && !isNutritionist && (
             <Link
               to="/perfil?tab=messages"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               {s.talk}
@@ -167,7 +166,7 @@ function AppointmentRow({ a, otherName, onEdit, onChanged, linked = false }: Row
             type="button"
             onClick={cancel}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-60 dark:hover:bg-rose-900/20"
+            className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-60 dark:text-rose-300 dark:hover:bg-rose-900/20"
           >
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}
             {s.cancel}
@@ -399,21 +398,17 @@ export function UpcomingAppointments() {
 
   useEffect(() => {
     load();
-  }, [load, signal]);
-  const bookable = useBookable();
+  }, [load, signal]);
 
   if (!user || list === null) return null;
   const isNutritionist = user.type === 'Nutritionist';
   const requests = isNutritionist ? <AppointmentRequestsPanel onChanged={load} /> : null;
-  // Sem consultas: o nutricionista vai à Agenda; o paciente, se puder pedir, escolhe um horário.
+  // O nutricionista vai à Agenda. O paciente pede consulta no cartão logo abaixo (Meu dia): um botão só,
+  // sem repetir "Escolher horário" aqui (frente 3, 06/12).
   const agendaLink = isNutritionist ? (
     <Link to="/perfil?tab=agenda" className="ml-auto text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
       {t.agenda.seeAgenda}
     </Link>
-  ) : bookable.options.length > 0 ? (
-    <a href="#pedir-consulta" className="ml-auto text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300">
-      {t.emptyActions.pickTime}
-    </a>
   ) : null;
   // Sem consultas: uma linha só, dizendo onde elas aparecem (o painel já tem bastante coisa).
   if (!list.length) {
@@ -434,8 +429,7 @@ export function UpcomingAppointments() {
 
   return (
     <section id="proximas-consultas" className={cn(cardClass, 'scroll-mt-24')}>
-      <h3 className="flex flex-wrap items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-        <CalendarClock className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+      <h3 className="flex flex-wrap items-center gap-2 font-display text-xl text-slate-900 dark:text-white">
         {s.upcomingTitle}
         {agendaLink}
       </h3>

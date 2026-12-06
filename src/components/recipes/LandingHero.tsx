@@ -65,7 +65,7 @@ export function LandingHero() {
 /** Cartão vazio animado enquanto as receitas carregam (no formato do RecipeCard). */
 export function RecipeCardSkeleton() {
   return (
-    <div className="glass-card overflow-hidden rounded-xl border" aria-hidden>
+    <div className="surface overflow-hidden" aria-hidden>
       <div className="h-48 animate-pulse bg-slate-200/70 dark:bg-slate-700/40" />
       <div className="space-y-3 p-4">
         <div className="h-5 w-3/4 animate-pulse rounded bg-slate-200/80 dark:bg-slate-700/50" />

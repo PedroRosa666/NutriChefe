@@ -259,8 +259,8 @@ export function HealthProfileForm() {
               {form.allergies.map((a) => (
                 <span key={a} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">
                   {a}
-                  <button type="button" onClick={() => set('allergies', form.allergies.filter((x) => x !== a))} aria-label={`${t.common.remove} ${a}`}>
-                    <X className="h-3 w-3" />
+                  <button type="button" onClick={() => set('allergies', form.allergies.filter((x) => x !== a))} aria-label={`${t.common.remove} ${a}`} className="tap-target -my-1 -mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full hover:bg-rose-100 dark:hover:bg-rose-900/50">
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </span>
               ))}

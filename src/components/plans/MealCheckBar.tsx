@@ -56,10 +56,10 @@ export function MealCheckBar({ items, check, busy, itemName, onSave, onClear }: 
       disabled={busy}
       aria-pressed={check?.status === status}
       className={cn(
-        'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-2 text-xs font-semibold transition-colors disabled:opacity-60 sm:flex-none sm:gap-1.5 sm:px-2.5',
+        'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-2 text-xs font-semibold transition-colors disabled:opacity-60 sm:flex-none sm:gap-1.5 sm:px-2.5',
         check?.status === status
           ? STYLE[status]
-          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800'
+          : 'border-transparent bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
       )}
     >
       <Icon className="h-3.5 w-3.5" />

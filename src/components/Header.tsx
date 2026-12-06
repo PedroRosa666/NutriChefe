@@ -65,7 +65,7 @@ export function UserDropdown({ user, onProfileClick, onSignOut, t }: UserDropdow
             </span>
           )}
         </div>
-        <span className="hidden lg:block text-sm font-medium text-gray-700 dark:text-gray-200 max-w-[120px] truncate">
+        <span className="hidden lg:block text-sm font-medium text-gray-700 dark:text-gray-200 max-w-[200px] truncate">
           {user?.name}
         </span>
         <ChevronDown className={cn(

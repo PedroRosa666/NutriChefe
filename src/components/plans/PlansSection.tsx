@@ -120,6 +120,11 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
   const today = useToday();
   const todayIndex = planDayOf(new Date(`${today}T12:00:00`));
   const [day, setDay] = useState(todayIndex);
+  // Celular (frente 3): o dia escolhido fica visível na faixa de dias (domingo ficava fora da tela).
+  const activeDayRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    activeDayRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [day, loading]);
   // Virou o dia com o plano aberto em "hoje": acompanha o novo dia.
   const [shownToday, setShownToday] = useState(todayIndex);
   if (shownToday !== todayIndex) {
@@ -544,9 +549,7 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
 
   return (
     <div className="space-y-5">
-      {mode === 'client' && (
-        <FeatureTip tip="plan_shopping" text={t.tips.planShopping} action={{ label: t.tips.planShoppingAction, onClick: addWeekToShopping }} />
-      )}
+      {/* Sem dica de lista de compras aqui (frente 3): o botão "Lista de compras da semana" fica logo abaixo. */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {views.length > 1 ? (
@@ -564,7 +567,7 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
               ))}
             </select>
           ) : (
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{plan.title}</h3>
+            <h3 className="font-display text-xl text-slate-900 dark:text-white">{plan.title}</h3>
           )}
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {plan.created_by === user?.id ? t.plan.byYou : t.plan.byNutritionist.replace('{name}', plan.authorName ?? '')}
@@ -659,22 +662,25 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
       )}
 
       {plan.notes && (
-        <p className="rounded-xl border border-amber-100 bg-amber-50/70 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/40 dark:bg-amber-900/10 dark:text-amber-200">
+        // Orientação do plano como citação (antes, mais uma caixa colorida no topo).
+        <p className="border-l-4 border-accent pl-3 text-sm text-slate-700 dark:text-slate-200">
           {plan.notes}
         </p>
       )}
 
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <div className="scroll-fade-x -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {t.plan.days.map((label, d) => (
           <button
             key={label}
             type="button"
+            ref={d === day ? activeDayRef : undefined}
             onClick={() => setDay(d)}
+            aria-pressed={d === day}
             className={cn(
-              'min-h-[44px] min-w-[56px] rounded-xl border px-3 py-2 text-sm font-semibold transition-colors',
+              'min-h-[44px] min-w-[56px] flex-shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors',
               d === day
-                ? 'border-emerald-500 bg-emerald-600 text-white'
-                : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
             )}
           >
             {d === todayIndex ? t.plan.today : label}

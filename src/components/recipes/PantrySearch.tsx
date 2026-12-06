@@ -56,7 +56,7 @@ export function PantrySearch() {
   };
 
   return (
-    <section id="o-que-tem-em-casa" className="glass-card scroll-mt-24 rounded-2xl border p-4 sm:p-5">
+    <section id="o-que-tem-em-casa" className="surface scroll-mt-24 p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3 sm:w-64 sm:flex-shrink-0">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600 dark:bg-emerald-900/40 dark:text-emerald-300">

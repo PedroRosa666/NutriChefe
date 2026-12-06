@@ -1,8 +1,9 @@
 import { useCallback, useState, memo } from 'react';
-import { UtensilsCrossed, Check, ShoppingCart, Loader2 } from 'lucide-react';
+import { Check, ShoppingCart, Loader2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { scaleIngredient } from '../../lib/ingredients';
 import { cn } from '../../lib/utils';
+import { appLocale } from '../../lib/format';
 
 const FACTORS = [0.5, 1, 2, 3];
 
@@ -89,12 +90,9 @@ export function IngredientChecklist({ ingredients, factor = 1, onFactorChange, o
       : t.recipe.ingredientsCountPlural || 'itens';
 
   return (
-    <div className="bg-white dark:bg-gray-800/50 p-5 rounded-xl border border-gray-200 dark:border-gray-700">
+    <div>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-          <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
-            <UtensilsCrossed className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
+        <h3 className="font-display text-xl text-gray-900 dark:text-white">
           {t.recipe.ingredients}
         </h3>
         <span className="text-xs font-semibold text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2.5 py-1 rounded-lg">
@@ -127,7 +125,9 @@ export function IngredientChecklist({ ingredients, factor = 1, onFactorChange, o
               </div>
               {yieldServings ? (
                 <span className="text-xs text-gray-500 dark:text-gray-400">
-                  {t.recipeInfo.forServings.replace('{n}', (yieldServings * factor).toLocaleString('pt-BR', { maximumFractionDigits: 1 }))}
+                  {yieldServings * factor === 1
+                    ? t.recipeInfo.forServingsOne
+                    : t.recipeInfo.forServings.replace('{n}', (yieldServings * factor).toLocaleString(appLocale(), { maximumFractionDigits: 1 }))}
                 </span>
               ) : null}
             </div>

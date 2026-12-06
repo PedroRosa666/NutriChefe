@@ -253,7 +253,19 @@ export function AgendaView() {
               })}
             </ol>
           )}
-          {list && !failed && list.length === 0 && <p className="mt-3 text-sm text-slate-500 dark:text-slate-400 lg:text-center">{g.noneThisWeek}</p>}
+          {list && !failed && list.length === 0 && (
+            // Semana vazia (no domingo, a que está acabando): um toque leva à próxima.
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-slate-500 dark:text-slate-400 lg:justify-center">
+              {g.noneThisWeek}
+              <button
+                type="button"
+                onClick={() => setStart(addDays(start, 7))}
+                className="tap-target rounded-full px-2 py-1 font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+              >
+                {g.seeNextWeek}
+              </button>
+            </p>
+          )}
           {list && !failed && list.length === 0 && accepting === true && <FeatureTip tip="agenda_requests" className="mt-4" text={t.tips.agendaRequests} />}
         </section>
       )}

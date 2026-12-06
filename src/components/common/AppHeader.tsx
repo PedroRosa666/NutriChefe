@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bot, Search, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useCanUseAI, usePremiumStore } from '../../store/premium';
@@ -24,7 +24,38 @@ export function AppHeader() {
   const role = useAppRole();
   const t = useTranslation();
   const navigate = useNavigate();
-  if (!user) return null;
+  const location = useLocation();
+  // Visitante (páginas públicas fora da home): marca, tema, Entrar e Cadastrar, voltando para esta página.
+  if (!user) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return (
+      <header className="sticky top-0 z-40 bg-[rgb(var(--nc-top)/0.97)] md:bg-[rgb(var(--nc-top)/0.72)] md:backdrop-blur-md md:backdrop-saturate-150">
+        <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 md:h-16 lg:px-8">
+          <Link to="/" className="text-xl font-bold text-emerald-600 md:text-2xl dark:text-emerald-400">
+            NutriChef
+          </Link>
+          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            <Link to="/?buscar=1" className={iconButton} title={t.common.search} aria-label={t.common.search}>
+              <Search className="h-5 w-5" />
+            </Link>
+            <ThemeSwitch />
+            <Link
+              to={`/login?next=${next}`}
+              className="tap-target inline-flex items-center rounded-full px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+            >
+              {t.common.signIn}
+            </Link>
+            <Link
+              to={`/login?modo=cadastro&next=${next}`}
+              className="press inline-flex items-center rounded-full bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
+            >
+              {t.common.signUp}
+            </Link>
+          </div>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-40 bg-[rgb(var(--nc-top)/0.97)] md:bg-[rgb(var(--nc-top)/0.72)] md:backdrop-blur-md md:backdrop-saturate-150">

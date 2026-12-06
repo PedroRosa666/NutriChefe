@@ -20,6 +20,7 @@ import { BookAppointment } from '../care/Booking';
 import { ProgressPanel } from './ProgressPanel';
 import { SelfReportCard } from './SelfReportCard';
 import { NextActions } from './NextActions';
+import { appLocale } from '../../lib/format';
 import { StartHere } from './StartHere';
 
 export function ClientDashboard() {
@@ -62,14 +63,11 @@ export function ClientDashboard() {
           </ProgressRing>
         }
         stats={[
+          // O anel já mostra as kcal de hoje: aqui, quanto falta (ou passou) e a % da meta.
           {
-            label: t.profileUi.caloriesToday,
-            value: goals.calories > 0 ? `${caloriePct}%` : '—',
-            hint: goals.calories <= 0
-              ? t.profileUi.noGoal
-              : kcalLeft >= 0
-                ? t.profileUi.kcalLeft.replace('{n}', String(kcalLeft))
-                : t.profileUi.kcalOver.replace('{n}', String(-kcalLeft)),
+            label: goals.calories <= 0 ? t.profileUi.caloriesToday : kcalLeft >= 0 ? t.profileUi.kcalLeftLabel : t.profileUi.kcalOverLabel,
+            value: goals.calories > 0 ? `${Math.abs(kcalLeft).toLocaleString(appLocale())} kcal` : '—',
+            hint: goals.calories <= 0 ? t.profileUi.noGoal : t.profileUi.pctOfGoal.replace('{pct}', String(caloriePct)),
           },
           {
             label: t.health.currentWeight,
@@ -91,9 +89,9 @@ export function ClientDashboard() {
         ]}
       />
 
-      {/* O que fazer agora: check-in, pedidos do nutricionista, configuração e rotina (DIA). */}
-      <StartHere role="client" />
+      {/* O que fazer agora (check-in, pedidos do nutricionista, rotina) vem antes da lista de descoberta. */}
       <NextActions userId={user.id} />
+      <StartHere role="client" />
 
       {/* Logo no topo: quem ainda não tem nutricionista vê onde pôr o código do convite. */}
       <MyNutritionistCard />
@@ -108,7 +106,7 @@ export function ClientDashboard() {
         <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-lg font-semibold text-slate-900 dark:text-white">
+              <h3 className="font-display text-xl text-slate-900 dark:text-white">
                 {t.profile.todayProgress}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t.profile.todayResets}</p>

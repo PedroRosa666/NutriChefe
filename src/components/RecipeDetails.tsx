@@ -7,10 +7,8 @@ import {
   Heart,
   Edit,
   Trash2,
-  Calendar,
   Edit2,
   X,
-  UtensilsCrossed,
   PlusCircle,
   Check,
   Loader2,
@@ -412,69 +410,43 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                 <div className="flex flex-col gap-5 md:grid md:grid-cols-2 md:gap-6">
                   {/* COLUNA ESQUERDA */}
                   <div className="contents md:block md:space-y-5">
-                    <div className="relative group">
+                    <div className="relative order-first md:order-none">
                       <img
                         src={recipe.image || '/recipe-placeholder.svg'}
                         alt={recipe.title}
-                        className="w-full h-64 object-cover rounded-xl shadow-md border border-gray-200 dark:border-gray-700"
+                        className="h-64 w-full rounded-2xl object-cover"
                         onError={(e) => {
                           const target = e.currentTarget;
                           if (!target.src.endsWith('/recipe-placeholder.svg')) target.src = '/recipe-placeholder.svg';
                         }}
                       />
-                      <div className="absolute inset-0 rounded-xl bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                      <div className="absolute bottom-3 left-3 inline-flex items-center gap-2 rounded-lg bg-white/90 dark:bg-gray-900/90 px-3 py-2 text-sm font-semibold shadow-lg backdrop-blur-sm">
-                        <ChefHat className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-gray-900 dark:text-white">{translatedCategory}</span>
-                      </div>
                     </div>
 
-                    {/* Informações do Autor */}
-                    <div className="bg-emerald-50/50 dark:bg-emerald-900/10 p-4 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-lg overflow-hidden bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-md">
-                            {recipe.authorAvatarUrl ? (
-                              <img
-                                src={recipe.authorAvatarUrl}
-                                alt={recipe.authorName || 'Autor'}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-white font-bold text-sm">
-                                {recipe.authorName
-                                  ?.split(' ')
-                                  .map((n) => n[0])
-                                  .slice(0, 2)
-                                  .join('')
-                                  .toUpperCase() || '?'}
-                              </span>
-                            )}
-                          </div>
-                          <div>
-                            <h4 className="text-xs font-medium text-gray-500 dark:text-gray-400 mb-0.5">
-                              {t.recipe.author}
-                            </h4>
-                            <p className="text-base font-semibold text-gray-900 dark:text-white">
-                              {recipe.authorName || t.recipe.authorFallbackName}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="inline-flex items-center rounded-lg bg-emerald-100 dark:bg-emerald-900/40 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                          {recipe.authorType === 'Nutritionist'
-                            ? t.profile.nutricionist
-                            : t.profile.client}
-                        </span>
+                    {/* Autor: uma linha (antes, caixa verde com outra caixa dentro). */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-400 to-teal-600">
+                        {recipe.authorAvatarUrl ? (
+                          <img src={recipe.authorAvatarUrl} alt="" className="h-full w-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-bold text-white" aria-hidden="true">
+                            {recipe.authorName
+                              ?.split(' ')
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase() || '?'}
+                          </span>
+                        )}
                       </div>
-
-                      <div className="flex items-center justify-between text-xs text-gray-600 dark:text-gray-300 bg-white/50 dark:bg-black/10 rounded-lg px-3 py-2">
-                        <span className="inline-flex items-center gap-2">
-                          <Calendar className="w-3.5 h-3.5" />
-                          {t.recipe.postedOn}
-                        </span>
-                        <span className="font-semibold">
+                      <div className="min-w-0 text-sm">
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          <span className="font-normal text-slate-500 dark:text-slate-400">{t.recipe.author}: </span>
+                          {recipe.authorName || t.recipe.authorFallbackName}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                          {recipe.authorType === 'Nutritionist' ? t.profile.nutricionist : t.profile.client} · {t.recipe.postedOn}{' '}
                           {formatDate(recipe.createdAt)}
-                        </span>
+                        </p>
                       </div>
                     </div>
 
@@ -492,7 +464,7 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                     {/* Título + ações */}
                     <div className="order-first flex justify-between items-start gap-3 md:order-none">
                       <div>
-                        <h2 id="recipe-dialog-title" className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-3">
+                        <h2 id="recipe-dialog-title" className="mb-3 text-2xl leading-tight text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
                           {recipe.title}
                         </h2>
                         <div className="flex flex-wrap gap-2 items-center">
@@ -569,146 +541,58 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                       </div>
                     </div>
 
-                    {/* Meta (tempo, dificuldade, rating) */}
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="bg-blue-50/50 dark:bg-blue-900/10 p-3 rounded-lg border border-blue-100 dark:border-blue-800/30">
-                        <div className="flex flex-col items-center justify-center gap-1 mb-1 text-center">
-                          <Clock className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                          <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                            {t.labels.time}
-                          </span>
-                        </div>
-                      
-                        <span className="block text-center text-xl font-bold text-gray-900 dark:text-white">
-                          {recipe.prepTime}min
-                        </span>
-                      </div>
-
-
-                      <div
-                        className={cn(
-                          "p-3 rounded-lg border",
-                          recipe.difficulty === "easy" &&
-                            "bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-100 dark:border-emerald-800/30",
-                          recipe.difficulty === "medium" &&
-                            "bg-amber-50/50 dark:bg-amber-900/10 border-amber-100 dark:border-amber-800/30",
-                          recipe.difficulty === "hard" &&
-                            "bg-red-50/50 dark:bg-red-900/10 border-red-100 dark:border-red-800/30"
-                        )}
-                      >
-                        <div className="flex flex-col items-center justify-center gap-1 mb-1 text-center">
-                          <ChefHat
-                            className={cn(
-                              "w-4 h-4",
-                              recipe.difficulty === "easy" && "text-emerald-600 dark:text-emerald-400",
-                              recipe.difficulty === "medium" && "text-amber-600 dark:text-amber-400",
-                              recipe.difficulty === "hard" && "text-red-600 dark:text-red-400"
-                            )}
-                          />
-                          <span className="text-xs font-medium text-gray-600 dark:text-gray-400">
-                            {t.labels.level}
-                          </span>
-                        </div>
-                      
+                    {/* Tempo, nível e nota numa linha (como no cartão); no celular, logo abaixo do título. */}
+                    <p className="order-first flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-700 md:order-none dark:text-slate-200">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-4 w-4 text-slate-500 dark:text-slate-400" aria-hidden="true" />
+                        <span className="sr-only">{t.labels.time}:</span>
+                        {recipe.prepTime} min
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
                         <span
+                          aria-hidden="true"
                           className={cn(
-                            "block text-center text-base font-bold capitalize",
-                            recipe.difficulty === "easy" && "text-emerald-700 dark:text-emerald-300",
-                            recipe.difficulty === "medium" && "text-amber-700 dark:text-amber-300",
-                            recipe.difficulty === "hard" && "text-red-700 dark:text-red-300"
+                            'h-2 w-2 rounded-full',
+                            recipe.difficulty === 'easy' && 'bg-emerald-500',
+                            recipe.difficulty === 'medium' && 'bg-amber-500',
+                            recipe.difficulty === 'hard' && 'bg-rose-500',
                           )}
-                        >
-                          {translatedDifficulty}
+                        />
+                        <span className="sr-only">{t.labels.level}:</span>
+                        <span className="first-letter:uppercase">{translatedDifficulty}</span>
+                      </span>
+                      {!!recipe.rating && recipe.reviews.length > 0 && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+                          <span className="tabular font-semibold">{recipe.rating.toFixed(1)}</span>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            ({recipe.reviews.length} {recipe.reviews.length === 1 ? t.recipe.reviewSingular : t.recipe.reviewPlural})
+                          </span>
                         </span>
-                      </div>
+                      )}
+                    </p>
 
+                    {/* Descrição: texto corrido, logo depois da linha de informações. */}
+                    <p className="order-first text-base leading-relaxed text-slate-700 md:order-none dark:text-slate-200">{recipe.description}</p>
 
-                      <div className="bg-amber-50/50 dark:bg-amber-900/10 p-3 rounded-lg border border-amber-100 dark:border-amber-800/30">
-                        <div className="flex flex-col items-center justify-center gap-1">
-                          <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-                          {recipe.rating === 0 || !recipe.rating || recipe.reviews.length === 0 ? (
-                            <div className="text-center">
-                              <div className="text-lg font-bold text-gray-900 dark:text-white">--</div>
-                              <div className="text-xs font-medium text-gray-500 dark:text-gray-400">{t.recipe.noReviews}</div>
-                            </div>
-                          ) : (
-                            <div className="text-center">
-                              <div className="text-2xl font-bold text-gray-900 dark:text-white">{recipe.rating.toFixed(1)}</div>
-                              <div className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                                {recipe.reviews.length} {recipe.reviews.length === 1 ? t.recipe.reviewSingular : t.recipe.reviewPlural}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Descrição */}
-                    <div className="bg-gray-50 dark:bg-gray-800/30 p-4 rounded-lg border border-gray-200 dark:border-gray-700">
-                      <p className="text-base text-gray-700 dark:text-gray-200 leading-relaxed">
-                        {recipe.description}
-                      </p>
-                    </div>
-
-                    {/* Fatos nutricionais */}
-                    <div className="bg-emerald-50/50 dark:bg-emerald-900/10 p-4 sm:p-5 rounded-xl border border-emerald-100 dark:border-emerald-800/30">
-                      <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white flex items-center gap-2">
-                        <div className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-900/40">
-                          <Star className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        </div>
+                    {/* Fatos nutricionais: colunas com divisória fina (sem caixas dentro de caixa). */}
+                    <section aria-labelledby="recipe-nutrition-title">
+                      <h3 id="recipe-nutrition-title" className="font-display text-xl text-gray-900 dark:text-white">
                         {t.recipe.nutritionFacts}
                       </h3>
-                      <p className="-mt-2 mb-3 text-xs text-gray-600 dark:text-gray-400">
-                        {[yieldText, nutritionNote].filter(Boolean).join(' · ')}
-                      </p>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="bg-white dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
-                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                            {t.profile.nutritionGoalsnames.calories}
+                      <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-400">{[yieldText, nutritionNote].filter(Boolean).join(' · ')}</p>
+                      <dl className="mt-3 grid grid-cols-3 gap-y-3 sm:grid-cols-5">
+                        {(['calories', 'protein', 'carbs', 'fat', 'fiber'] as const).map((key) => (
+                          <div key={key} className="border-l border-slate-200/80 pl-3 dark:border-slate-700/70">
+                            <dt className="text-xs text-gray-600 dark:text-gray-400">{t.profile.nutritionGoalsnames[key]}</dt>
+                            <dd className="tabular text-lg font-semibold text-gray-900 dark:text-white">
+                              {formatNutritionValue(recipe.nutritionFacts[key], key)}
+                              <span className="ml-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">{key === 'calories' ? 'kcal' : 'g'}</span>
+                            </dd>
                           </div>
-                          <div className="text-xl font-bold text-gray-900 dark:text-white">
-                            {formatNutritionValue(recipe.nutritionFacts.calories, 'calories')}
-                            <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 ml-1">kcal</span>
-                          </div>
-                        </div>
-                        <div className="bg-white dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
-                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                            {t.profile.nutritionGoalsnames.protein}
-                          </div>
-                          <div className="text-xl font-bold text-gray-900 dark:text-white">
-                            {formatNutritionValue(recipe.nutritionFacts.protein, 'protein')}
-                            <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 ml-1">g</span>
-                          </div>
-                        </div>
-                        <div className="bg-white dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
-                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                            {t.profile.nutritionGoalsnames.carbs}
-                          </div>
-                          <div className="text-xl font-bold text-gray-900 dark:text-white">
-                            {formatNutritionValue(recipe.nutritionFacts.carbs, 'carbs')}
-                            <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 ml-1">g</span>
-                          </div>
-                        </div>
-                        <div className="bg-white dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
-                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                            {t.profile.nutritionGoalsnames.fat}
-                          </div>
-                          <div className="text-xl font-bold text-gray-900 dark:text-white">
-                            {formatNutritionValue(recipe.nutritionFacts.fat, 'fat')}
-                            <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 ml-1">g</span>
-                          </div>
-                        </div>
-                        <div className="bg-white dark:bg-gray-900/50 p-3 rounded-lg border border-gray-200 dark:border-gray-700 col-span-2">
-                          <div className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
-                            {t.profile.nutritionGoalsnames.fiber}
-                          </div>
-                          <div className="text-xl font-bold text-gray-900 dark:text-white">
-                            {formatNutritionValue(recipe.nutritionFacts.fiber, 'fiber')}
-                            <span className="text-sm font-semibold text-gray-500 dark:text-gray-400 ml-1">g</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                        ))}
+                      </dl>
+                    </section>
 
                     {recipe.instructions.length > 0 && (
                       <FeatureTip
@@ -724,12 +608,9 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                       />
                     )}
                     {/* Instruções */}
-                    <div className="bg-white dark:bg-gray-800/50 p-4 sm:p-5 rounded-xl border border-gray-200 dark:border-gray-700">
+                    <div>
                       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
-                          <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
-                            <UtensilsCrossed className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                          </div>
+                        <h3 className="font-display flex items-center gap-2 text-xl text-gray-900 dark:text-white">
                           {t.recipe.instructions}
                         </h3>
                         {recipe.instructions.length > 0 && (

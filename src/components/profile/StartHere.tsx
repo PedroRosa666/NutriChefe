@@ -15,6 +15,8 @@ import { cn } from '../../lib/utils';
 
 const hiddenKey = (id: string) => `nc-start-here-hidden:${id}`;
 const firstKey = (id: string) => `nc-start-here-first:${id}`;
+/** Passos pendentes mostrados antes de "Ver todos". */
+const SHORT_LIST = 3;
 
 function readStorage(key: string): string | null {
   try {
@@ -41,6 +43,8 @@ export function StartHere({ role, signals }: { role: 'client' | 'nutritionist'; 
   const used = useUsedFeatures(user?.id);
   const [loaded, setLoaded] = useState<StartHereSignals>({});
   const [hidden, setHidden] = useState(() => (user ? readStorage(hiddenKey(user.id)) === '1' : true));
+  // Celular (frente 3): só os 3 próximos passos pendentes; o resto a um toque.
+  const [showAll, setShowAll] = useState(false);
   const [firstShown] = useState(() => {
     const raw = user ? Number(readStorage(firstKey(user.id))) : NaN;
     return Number.isFinite(raw) && raw > 0 ? raw : null;
@@ -110,7 +114,7 @@ export function StartHere({ role, signals }: { role: 'client' | 'nutritionist'; 
       </div>
 
       <ol className="mt-3 divide-y divide-slate-200/70 dark:divide-slate-700/60">
-        {items.map((item) => {
+        {(showAll ? items : items.filter((i) => !i.done).slice(0, SHORT_LIST)).map((item) => {
           const copy = h.items[item.id as keyof typeof h.items];
           const needsPatient = noPatient && (item.id === 'plan_builder' || item.id === 'checkins');
           return (
@@ -125,7 +129,7 @@ export function StartHere({ role, signals }: { role: 'client' | 'nutritionist'; 
                 {item.done && <Check className="h-4 w-4" />}
               </span>
               <div className="min-w-0 flex-1">
-                <p className={cn('flex items-center gap-1.5 font-medium', item.done ? 'text-slate-500 line-through dark:text-slate-400' : 'text-slate-900 dark:text-white')}>
+                <p className={cn('flex items-center gap-1.5 font-medium', item.done ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white')}>
                   {copy.title}
                   {item.premium && <Crown className="h-4 w-4 flex-shrink-0 text-amber-500" aria-label="Premium" />}
                   {item.done && <span className="sr-only">({h.done})</span>}
@@ -148,6 +152,16 @@ export function StartHere({ role, signals }: { role: 'client' | 'nutritionist'; 
           );
         })}
       </ol>
+      {items.length > SHORT_LIST && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          aria-expanded={showAll}
+          className="tap-target mt-1 inline-flex items-center rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+        >
+          {showAll ? h.showLess : h.showAll.replace('{n}', String(items.length))}
+        </button>
+      )}
     </section>
   );
 }

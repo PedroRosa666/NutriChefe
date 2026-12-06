@@ -514,7 +514,7 @@ export function PatientsPanel() {
                   <button
                     type="button"
                     onClick={() => openPatient(p, reasonTab(status))}
-                    className="glass-card flex h-full w-full items-center gap-3 rounded-2xl border p-4 text-left transition-shadow duration-200 hover:shadow-lg"
+                    className="surface lift press flex h-full w-full items-center gap-3 p-4 text-left"
                   >
                     <Avatar name={p.person.full_name} url={p.person.avatar_url} className="h-12 w-12" />
                     <div className="min-w-0 flex-1">

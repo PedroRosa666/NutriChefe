@@ -26,6 +26,9 @@ import { UpdateBanner } from '../components/common/UpdateBanner';
 import { useTranslation } from '../hooks/useTranslation';
 import { cn } from '../lib/utils';
 
+/** Telas de visitante com layout próprio (sem o cabeçalho do app; /perfil já é a tela de entrar). */
+const VISITOR_OWN_LAYOUT = new Set(['/perfil', '/demo', '/forgot-password', '/reset-password', '/confirm-email']);
+
 export function RootLayout() {
   const { message, type, hideToast } = useToastStore();
   const userId = useAuthStore((s) => s.user?.id);
@@ -176,8 +179,9 @@ export function RootLayout() {
       </a>
       <UpdateBanner />
       <DemoBanner />
-        {/* A home tem o próprio cabeçalho (com a busca); as outras páginas logadas usam este. */}
-        {userId && section !== '/' && section !== '/login' && <AppHeader />}
+        {/* A home tem o próprio cabeçalho (com a busca); as outras usam este. Visitante: também nas páginas
+            públicas (nutricionistas, privacidade, 404), menos nas telas de entrar/demonstração/senha. */}
+        {section !== '/' && section !== '/login' && (userId || !VISITOR_OWN_LAYOUT.has(section)) && <AppHeader />}
         {/* No celular, logado, sobra espaço para a barra de navegação inferior. */}
         <motion.main
           id="conteudo"

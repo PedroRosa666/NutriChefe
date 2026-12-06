@@ -267,15 +267,31 @@ export function AvailabilitySettingsCard({ onSaved }: { onSaved?: (accepting: bo
               {WEEK_ORDER.map((weekday) => {
                 const windows = rules.map((r, index) => ({ r, index })).filter(({ r }) => r.weekday === weekday);
                 const on = windows.length > 0;
+                const dayActions = (
+                  <>
+                    <button type="button" onClick={() => addWindow(weekday)} className={ghostButton} aria-label={`${b.addWindow}: ${dayName(weekday)}`}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      {on ? b.addRange : b.addWindow}
+                    </button>
+                    {on && weekdaysDiffer && WEEKDAYS.includes(weekday) && (
+                      <button type="button" onClick={() => copyToWeekdays(weekday)} className={ghostButton}>
+                        <Copy className="h-4 w-4" aria-hidden="true" />
+                        {b.copyToWeekdays}
+                      </button>
+                    )}
+                  </>
+                );
                 return (
-                  <li key={weekday} className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-3 py-3.5 sm:grid-cols-[8rem_minmax(0,1fr)]">
+                  <li key={weekday} className="grid grid-cols-1 items-start gap-2 py-3.5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-3">
+                    {/* Celular: o dia e "Adicionar faixa" na mesma linha (cada dia ocupava ~190 px). */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 sm:block">
                     <button
                       type="button"
                       onClick={() => toggleDay(weekday)}
                       aria-pressed={on}
                       aria-label={(on ? b.dayToggleOn : b.dayToggleOff).replace('{day}', dayName(weekday))}
                       className={cn(
-                        'tap-target mt-1 inline-flex items-center gap-2 justify-self-start rounded-full px-3 py-1.5 text-sm font-semibold transition-colors',
+                        'tap-target inline-flex items-center gap-2 justify-self-start sm:mt-1 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors',
                         on
                           ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700',
@@ -285,21 +301,24 @@ export function AvailabilitySettingsCard({ onSaved }: { onSaved?: (accepting: bo
                       {dayName(weekday).slice(0, 3)}
                       <span className="sr-only">{dayName(weekday).slice(3)}</span>
                     </button>
+                      <div className="flex flex-wrap gap-1 sm:hidden">{dayActions}</div>
+                    </div>
 
                     <div className="min-w-0 space-y-3">
-                      {!on && <p className="pt-2 text-sm text-slate-500 dark:text-slate-400">{b.closed}</p>}
+                      {!on && <p className="text-sm sm:pt-2 text-slate-500 dark:text-slate-400">{b.closed}</p>}
                       {windows.map(({ r, index }) => {
                         const slots = slotsOf(r);
                         const invalid = !r.start_time || !r.end_time || r.end_time <= r.start_time;
                         return (
                           <div key={index} className="rise-in">
-                            <div className="flex flex-wrap items-center gap-2">
+                            {/* Celular (frente 3): "09:00 até 12:00" e a lixeira numa linha só. */}
+                            <div className="flex items-center gap-2">
                               <input
                                 type="time"
                                 value={r.start_time}
                                 aria-label={`${dayName(weekday)}: ${b.from}`}
                                 onChange={(e) => updateRule(index, { start_time: e.target.value })}
-                                className={cn(inputClass, 'tabular w-[7.5rem]')}
+                                className={cn(inputClass, 'tabular w-[6.75rem] sm:w-[7.5rem]')}
                               />
                               <span className="text-sm text-slate-500 dark:text-slate-400">{b.until}</span>
                               <input
@@ -307,7 +326,7 @@ export function AvailabilitySettingsCard({ onSaved }: { onSaved?: (accepting: bo
                                 value={r.end_time}
                                 aria-label={`${dayName(weekday)}: ${b.to}`}
                                 onChange={(e) => updateRule(index, { end_time: e.target.value })}
-                                className={cn(inputClass, 'tabular w-[7.5rem]')}
+                                className={cn(inputClass, 'tabular w-[6.75rem] sm:w-[7.5rem]')}
                               />
                               <button
                                 type="button"
@@ -335,18 +354,7 @@ export function AvailabilitySettingsCard({ onSaved }: { onSaved?: (accepting: bo
                           </div>
                         );
                       })}
-                      <div className="flex flex-wrap gap-1">
-                        <button type="button" onClick={() => addWindow(weekday)} className={ghostButton} aria-label={`${b.addWindow}: ${dayName(weekday)}`}>
-                          <Plus className="h-4 w-4" aria-hidden="true" />
-                          {on ? b.addRange : b.addWindow}
-                        </button>
-                        {on && weekdaysDiffer && WEEKDAYS.includes(weekday) && (
-                          <button type="button" onClick={() => copyToWeekdays(weekday)} className={ghostButton}>
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                            {b.copyToWeekdays}
-                          </button>
-                        )}
-                      </div>
+                      <div className="hidden flex-wrap gap-1 sm:flex">{dayActions}</div>
                     </div>
                   </li>
                 );
