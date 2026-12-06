@@ -47,14 +47,17 @@ test.describe('nutricionista', () => {
     await expect(page.getByRole('heading', { name: /Desde a última consulta|Nos últimos 7 dias/ })).toBeVisible();
     await expect(page.getByText('Próxima consulta')).toBeVisible();
     // Registros recentes começam fechados e abrem ao tocar.
-    const entries = page.locator('details').filter({ hasText: /Registros recentes \(\d+\)/ });
+    // Pelo resumo de cada bloco: o conteúdo de um bloco pode citar outro ou ter <details> dentro.
+    const entriesSummary = page.locator('summary').filter({ hasText: /Registros recentes \(\d+\)/ });
+    const entries = entriesSummary.locator('..');
     await expect(entries).not.toHaveAttribute('open', '');
-    await entries.locator('summary').click();
+    await entriesSummary.click();
     await expect(entries).toHaveAttribute('open', '');
     await expect(entries.locator('li').first()).toBeVisible();
     // Perfil de saúde recolhido, com o resumo na linha fechada.
-    const health = page.locator('details').filter({ hasText: 'Perfil de saúde' });
-    await health.locator('summary').click();
+    const healthSummary = page.locator('summary').filter({ hasText: 'Perfil de saúde' });
+    const health = healthSummary.locator('..');
+    await healthSummary.click();
     await expect(health.getByText('Nível de atividade')).toBeVisible();
     // Plano: a seção de trocas só aparece quando há pedido.
     await openPatient(page, 'plan');
