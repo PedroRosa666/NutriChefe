@@ -294,7 +294,8 @@ export function NutritionistsPage() {
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="line-clamp-2 text-[length:clamp(20px,2.4vw,26px)] font-semibold leading-tight text-slate-900 dark:text-white">
+                          {/* Nome inteiro, sem reticências (frente 5): na coluna estreita do computador ele quebrava no sobrenome. */}
+                          <h2 className="min-w-0 break-words text-xl leading-snug text-slate-900 dark:text-white">
                             <Link
                               to={`/nutricionista/${p.id}`}
                               className="outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-emerald-500"

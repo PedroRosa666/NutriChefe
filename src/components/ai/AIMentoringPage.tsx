@@ -45,9 +45,13 @@ export function AIMentoringPage({ onBack }: AIMentoringPageProps) {
             <div className="h-10 w-10 animate-spin rounded-full border-2 border-emerald-500 border-t-transparent" />
           </div>
         ) : hasAIAccess ? (
+          <>
+          {/* Título principal da tela (o chat só tem título visível enquanto está vazio). */}
+          <h1 className="sr-only">{t.labels.aiMentoring}</h1>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-xl shadow-gray-200/60 dark:shadow-none border border-gray-200 dark:border-gray-700/60 overflow-hidden">
             <AIChatInterface />
           </div>
+          </>
         ) : user?.type === 'Nutritionist' ? (
           <NutritionistPremium />
         ) : (

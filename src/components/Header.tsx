@@ -253,19 +253,19 @@ export function Header({ onProfileClick, onAIMentoringClick }: HeaderProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center">
-              <motion.h1
+              {/* Marca como botão (frente 5): era um h1 clicável, sem teclado, e o segundo título principal
+                  de cada tela; também começava invisível. O título da página fica com a própria página. */}
+              <button
+                type="button"
                 onClick={() => {
                   // A marca leva ao topo da home (receitas), de onde estiver.
                   if (location.pathname !== '/') navigate('/');
                   else window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer"
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
+                className="rounded-lg font-display text-2xl text-emerald-600 dark:text-emerald-400"
               >
                 NutriChef
-              </motion.h1>
+              </button>
               {isAdmin && (
                 <Link
                   to="/admin"

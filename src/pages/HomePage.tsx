@@ -116,9 +116,12 @@ export function HomePage() {
           {!isAuthenticated && <LandingHero />}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div className="flex-1">
-              <h2 className="text-2xl sm:text-3xl font-bold mb-2 sm:mb-4">
-                {t.home.title}
-              </h2>
+              {/* Título principal da tela para quem está logado; o visitante já tem o h1 do topo. */}
+              {isAuthenticated ? (
+                <h1 className="text-2xl sm:text-3xl font-bold mb-2 sm:mb-4">{t.home.title}</h1>
+              ) : (
+                <h2 className="text-2xl sm:text-3xl font-bold mb-2 sm:mb-4">{t.home.title}</h2>
+              )}
               <p className="text-gray-600 dark:text-gray-400 max-w-3xl text-sm sm:text-base">
                 {t.home.subtitle}
               </p>

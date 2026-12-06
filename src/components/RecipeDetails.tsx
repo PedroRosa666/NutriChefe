@@ -464,9 +464,9 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                     {/* Título + ações */}
                     <div className="order-first flex justify-between items-start gap-3 md:order-none">
                       <div>
-                        <h2 id="recipe-dialog-title" className="mb-3 text-2xl leading-tight text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
+                        <h1 id="recipe-dialog-title" className="mb-3 text-2xl leading-tight text-gray-900 sm:text-3xl md:text-4xl dark:text-white">
                           {recipe.title}
-                        </h2>
+                        </h1>
                         <div className="flex flex-wrap gap-2 items-center">
                           <span className="inline-flex items-center gap-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 text-sm font-semibold">
                             <ChefHat className="w-4 h-4" />

@@ -2,6 +2,7 @@
 // O nutricionista agenda e remarca; qualquer um dos dois cancela. Tudo pelas funções do banco.
 import { sqlArg, supabase } from '../lib/supabase';
 import { latestRequests, type RescheduleRequest } from './reschedule';
+import { isPastAppointment } from '../lib/appointment-time';
 
 export type AppointmentMode = 'in_person' | 'online';
 
@@ -66,19 +67,22 @@ export async function listAppointments(
   }
 }
 
-/** Última consulta passada (marcada) do paciente, sem limite de data; null se nunca houve. */
+/**
+ * Última consulta já terminada (marcada) do paciente, sem limite de data; null se nunca houve.
+ * A que está acontecendo agora não conta (isPastAppointment): por isso busca as 3 mais recentes que já começaram.
+ */
 export async function lastPastAppointment(clientId: string, now = new Date()): Promise<{ starts_at: string; status: 'scheduled' } | null> {
   const { data, error } = await supabase
     .from('appointments')
-    .select('starts_at')
+    .select('starts_at, duration_min')
     .eq('client_id', clientId)
     .eq('status', 'scheduled')
     .lt('starts_at', now.toISOString())
     .order('starts_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(3);
   if (error) throw error;
-  return data ? { starts_at: data.starts_at as string, status: 'scheduled' } : null;
+  const past = ((data ?? []) as { starts_at: string; duration_min: number | null }[]).find((a) => isPastAppointment(a, now));
+  return past ? { starts_at: past.starts_at, status: 'scheduled' } : null;
 }
 
 export async function saveAppointment(input: {

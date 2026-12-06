@@ -200,14 +200,16 @@ export function AgendaView() {
                       isToday ? 'lg:bg-emerald-50/70 dark:lg:bg-emerald-900/15' : 'lg:bg-gray-100/50 dark:lg:bg-slate-800/40',
                     )}
                   >
-                    <p className={cn('flex w-12 flex-shrink-0 flex-col items-center lg:w-auto lg:flex-row lg:items-baseline lg:gap-1.5', past && 'opacity-60')}>
+                    <p className={cn('flex w-12 flex-shrink-0 flex-col items-center lg:w-auto lg:flex-row lg:items-baseline lg:gap-1.5')}>
+                      {/* Dia passado mais apagado pela cor do número, não por opacidade: a opacidade derrubava
+                          o contraste do nome do dia abaixo de 4,5:1 (axe, frente 5). */}
                       <span className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                         {d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '')}
                       </span>
                       <span
                         className={cn(
                           'tabular mt-0.5 flex h-9 w-9 items-center justify-center rounded-full text-lg font-semibold lg:mt-0 lg:h-8 lg:w-8',
-                          isToday ? 'bg-accent text-white' : 'text-slate-900 dark:text-white',
+                          isToday ? 'bg-accent text-white' : past ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white',
                         )}
                       >
                         {d.getDate()}
