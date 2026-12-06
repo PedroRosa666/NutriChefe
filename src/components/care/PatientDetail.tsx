@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { blockedTerms } from '../../../supabase/functions/_shared/recipe-search';
-import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, NotebookPen, ListChecks, MessageCircle, LayoutDashboard, MoreVertical, X } from 'lucide-react';
+import { ArrowLeft, Crown, FileText, HeartPulse, Loader2, Save, Sparkles, Target, UserMinus, Utensils, CalendarRange, CalendarClock, ClipboardList, NotebookPen, ListChecks, MessageCircle, LayoutDashboard, MoreVertical, X, ClipboardCheck, Scale } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useDialog } from '../../hooks/useDialog';
@@ -37,6 +37,10 @@ import { cn } from '../../lib/utils';
 import { PatientStatusChips, StatusChip, type PatientStatus } from './AttentionPanel';
 import { markFeatureUsed } from '../../lib/feature-usage';
 import { FeatureTip } from '../common/FeatureTip';
+import { Collapsible } from '../common/Collapsible';
+import { PatientSnapshotCard } from './PatientSnapshotCard';
+import { patientSnapshot } from '../../lib/patient-snapshot';
+import { lastPastAppointment, listAppointments } from '../../services/appointments';
 
 interface PatientDetailProps {
   link: CareLink;
@@ -92,12 +96,13 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     if (!user || !data) return;
     setPreparingReport(true);
     try {
-      const [adherence, crn] = await Promise.all([
-        loadAdherence(patientId, user.id).catch(() => null),
+      const [adherenceForReport, crn] = await Promise.all([
+        // Reaproveita a adesão já carregada para o Resumo.
+        adherence !== undefined && adherence !== 'error' ? Promise.resolve(adherence) : loadAdherence(patientId, user.id).catch(() => null),
         getMyCrnStatus(user.id).catch(() => null),
       ]);
       markFeatureUsed(user.id, 'report');
-      setReport({ adherence, crn: crn?.number ? `CRN-${crn.region} ${crn.number}` : null });
+      setReport({ adherence: adherenceForReport, crn: crn?.number ? `CRN-${crn.region} ${crn.number}` : null });
     } finally {
       setPreparingReport(false);
     }
@@ -203,6 +208,51 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     const entries = data.entries.filter((e) => e.date === selectedDay);
     return { date: selectedDay, entries, totals: sumEntries(entries) };
   }, [data, selectedDay]);
+
+  // Quadro do Resumo: adesão e consultas carregadas uma vez (o bloco de adesão recebe a mesma conta).
+  // 'error' = não carregou (o quadro diz "não foi possível verificar"; não some como se não houvesse plano).
+  const [adherence, setAdherence] = useState<AdherenceResult | null | 'error' | undefined>(undefined);
+  useEffect(() => {
+    if (!user) return;
+    loadAdherence(patientId, user.id)
+      .then(setAdherence)
+      .catch((error) => {
+        console.error('Error loading adherence:', error);
+        setAdherence('error');
+      });
+  }, [patientId, user, plansKey]);
+  // Consultas: a última passada (sem limite de data) e as próximas. null = a busca falhou (o quadro diz
+  // "não foi possível verificar", nunca "nenhuma marcada"). Recarrega quando a aba Consultas muda algo.
+  const [appointmentsKey, setAppointmentsKey] = useState(0);
+  const [appointments, setAppointments] = useState<{ starts_at: string; status: 'scheduled' | 'canceled' }[] | null | undefined>(undefined);
+  useEffect(() => {
+    Promise.all([lastPastAppointment(patientId), listAppointments({ clientId: patientId, onlyScheduled: true })])
+      .then(([last, upcoming]) => setAppointments([...(last ? [last] : []), ...upcoming]))
+      .catch((error) => {
+        console.error('Error loading appointments:', error);
+        setAppointments(null);
+      });
+  }, [patientId, pendingSignal, appointmentsKey]);
+  // Estável: a aba Consultas recarrega quando esta função muda (função nova a cada render = laço).
+  const appointmentsChanged = useCallback(() => {
+    refreshPending();
+    setAppointmentsKey((k) => k + 1);
+  }, [refreshPending]);
+  const snapshot = useMemo(() => {
+    if (!data || adherence === undefined || appointments === undefined) return null;
+    return patientSnapshot({
+      today: toISODate(new Date()),
+      now: Date.now(),
+      appointments,
+      entries: data.entries,
+      weights: data.weights,
+      targetWeight: data.health?.target_weight_kg ?? null,
+      calorieGoal: data.goals?.calories ?? null,
+      adherence,
+    });
+  }, [data, adherence, appointments]);
+  // Recolhidos do Resumo: o que a pessoa abriu fica aberto enquanto a ficha estiver aberta.
+  const [openEntries, setOpenEntries] = useState(false);
 
   // Registros que batem com alergia do paciente (selo nos registros recentes).
   const entryAllergens = useEntryAllergens(data?.entries ?? NO_ENTRIES, data?.health?.allergies);
@@ -406,108 +456,163 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
           {checkinsOn === false && (
             <FeatureTip tip="patient_checkins" text={t.tips.patientCheckins} action={{ label: t.tips.patientCheckinsAction, onClick: () => selectTab('checkins') }} />
           )}
-          <section ref={intakeRef} className={card}>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-                <Utensils className="h-5 w-5 text-amber-500" />
-                {dayView ? dayLabel(dayView.date) : t.care.intake7}
-              </h3>
-              {dayView ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedDay(null)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                  {t.care.showWeek}
-                </button>
-              ) : (
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {t.care.daysLogged7.replace('{n}', String(week.days))}
-                </p>
-              )}
-            </div>
-            <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400" aria-live="polite">
-              {dayView ? t.care.dayTotal : t.care.avgPerDay}
-            </p>
-            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
-              {GOAL_KEYS.map((key) => {
-                const goal = data.goals?.[key] ?? 0;
-                const value = dayView ? dayView.totals[key] : week[key];
-                const pct = goal ? Math.round((value / goal) * 100) : null;
-                return (
-                  <div key={key} className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/50">
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{goalLabels[key]}</p>
-                    <p className="text-lg font-bold text-slate-900 dark:text-white">
-                      {fmt(value, key === 'calories' ? 0 : 1)}
-                      <span className="ml-1 text-xs font-medium text-slate-500">{key === 'calories' ? 'kcal' : 'g'}</span>
-                    </p>
-                    {pct !== null && (
-                      <p className={`text-xs font-semibold ${pct > 110 ? 'text-rose-600 dark:text-rose-400' : pct >= 85 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                        {t.care.pctOfGoal.replace('{pct}', String(pct)).replace('{goal}', `${fmt(goal)} ${key === 'calories' ? 'kcal' : 'g'}`)}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <WeeklyCaloriesChart
-              entries={data.entries}
-              goal={data.goals?.calories ?? DEFAULT_GOALS.calories}
-              selectedDate={selectedDay ?? undefined}
-              // Tocar de novo no mesmo dia volta para a semana.
-              onSelectDate={(d) => setSelectedDay((cur) => (cur === d ? null : d))}
-            />
-            {!dayView && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t.care.tapBarHint}</p>}
-
-            <h4 className="mb-2 mt-6 text-sm font-semibold text-slate-900 dark:text-white">
-              {dayView ? t.care.dayEntries.replace('{day}', dayLabel(dayView.date)) : t.care.recentEntries}
-            </h4>
-            {!shownEntries.length ? (
-              <div className="text-sm text-slate-500 dark:text-slate-400">
-              <p>{dayView ? t.care.noEntriesDay : t.care.noEntries}</p>
-              <button type="button" onClick={() => selectTab('messages')} className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
-                {t.emptyActions.sendMessage}
-              </button>
-            </div>
+          {/* Primeiro o que mudou desde a última consulta e a semana; o resto recolhido, a um toque. */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-5 lg:items-start">
+            {snapshot ? (
+              <PatientSnapshotCard snapshot={snapshot} onSchedule={() => selectTab('appointments')} className="lg:col-span-2" />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-                {shownEntries.map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 truncate text-slate-800 dark:text-slate-100">
-                      <span className="mr-2 text-xs text-slate-400">{new Date(`${e.date}T12:00:00`).toLocaleDateString(appLocale(), { day: '2-digit', month: '2-digit' })}</span>
-                      {e.recipeTitle}
-                      {e.servings !== 1 && <span className="text-slate-400"> ×{fmtNum(e.servings)}</span>}
-                      {entryAllergens.has(e.id) && (
-                        <span className="ml-2 align-middle">
-                          <AllergenFlag allergen={entryAllergens.get(e.id)!} />
+              <div className="surface flex justify-center p-8 lg:col-span-2">
+                <LoadingSpinner />
+              </div>
+            )}
+            <section ref={intakeRef} className="surface p-5 lg:col-span-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-lg text-slate-900 dark:text-white font-display">
+                  <Utensils className="h-5 w-5 text-amber-500" aria-hidden="true" />
+                  {dayView ? <span className="first-letter:uppercase">{dayLabel(dayView.date)}</span> : t.care.foodTitle}
+                </h3>
+                {dayView ? (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDay(null)}
+                    className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    {t.care.showWeek}
+                  </button>
+                ) : (
+                  <p className="text-sm text-slate-500 dark:text-slate-400">{t.care.intake7}</p>
+                )}
+              </div>
+              <p className="mt-3 text-xs font-medium text-slate-500 dark:text-slate-400" aria-live="polite">
+                {dayView ? t.care.dayTotal : t.care.avgPerDay}
+              </p>
+              {/* Médias numa linha: valor, nome e % da meta (a cor repete o que o texto já diz). */}
+              <ul className="mt-1.5 flex flex-wrap gap-x-5 gap-y-2">
+                {GOAL_KEYS.map((key) => {
+                  const goal = data.goals?.[key] ?? 0;
+                  const value = dayView ? dayView.totals[key] : week[key];
+                  const pct = goal ? Math.round((value / goal) * 100) : null;
+                  return (
+                    <li key={key} className="min-w-0">
+                      <span className="tabular text-base font-semibold text-slate-900 dark:text-white">
+                        {fmt(value, key === 'calories' ? 0 : 1)}
+                        <span className="ml-0.5 text-xs font-medium text-slate-500">{key === 'calories' ? 'kcal' : 'g'}</span>
+                      </span>
+                      <span className="ml-1.5 text-xs text-slate-500 dark:text-slate-400">{goalLabels[key]}</span>
+                      {pct !== null && (
+                        <span
+                          className={cn(
+                            'tabular ml-1 text-xs font-semibold',
+                            pct > 110 ? 'text-rose-700 dark:text-rose-300' : pct >= 85 ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'
+                          )}
+                        >
+                          {pct}%
                         </span>
                       )}
-                    </span>
-                    <span className="flex-shrink-0 font-medium text-slate-600 dark:text-slate-300">
-                      {fmt(e.perServing.calories * e.servings)} kcal
-                    </span>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
+              <div className="mt-5">
+                <WeeklyCaloriesChart
+                  entries={data.entries}
+                  goal={data.goals?.calories ?? DEFAULT_GOALS.calories}
+                  selectedDate={selectedDay ?? undefined}
+                  // Tocar de novo no mesmo dia volta para a semana.
+                  onSelectDate={(d) => setSelectedDay((cur) => (cur === d ? null : d))}
+                  hideHeader
+                />
+              </div>
+              {!dayView && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{t.care.tapBarHint}</p>}
+
+              {/* Com um dia escolhido, os registros do dia aparecem abertos. */}
+              <Collapsible
+                className="mt-4 border-t border-slate-200/70 dark:border-slate-700/60"
+                open={openEntries || !!dayView}
+                onToggle={(next) => {
+                  setOpenEntries(next);
+                  if (!next) setSelectedDay(null);
+                }}
+                title={
+                  dayView
+                    ? t.care.dayEntries.replace('{day}', dayLabel(dayView.date))
+                    : t.care.recentEntriesCount.replace('{n}', String(shownEntries.length))
+                }
+              >
+                {!shownEntries.length ? (
+                  <div className="text-sm text-slate-500 dark:text-slate-400">
+                    <p>{dayView ? t.care.noEntriesDay : t.care.noEntries}</p>
+                    <button type="button" onClick={() => selectTab('messages')} className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
+                      {t.emptyActions.sendMessage}
+                    </button>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-slate-200/70 dark:divide-slate-700/60">
+                    {shownEntries.map((e) => (
+                      <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                        <span className="min-w-0 truncate text-slate-800 dark:text-slate-100">
+                          <span className="tabular mr-2 text-xs text-slate-500 dark:text-slate-400">{new Date(`${e.date}T12:00:00`).toLocaleDateString(appLocale(), { day: '2-digit', month: '2-digit' })}</span>
+                          {e.recipeTitle}
+                          {e.servings !== 1 && <span className="text-slate-500"> ×{fmtNum(e.servings)}</span>}
+                          {entryAllergens.has(e.id) && (
+                            <span className="ml-2 align-middle">
+                              <AllergenFlag allergen={entryAllergens.get(e.id)!} />
+                            </span>
+                          )}
+                        </span>
+                        <span className="tabular flex-shrink-0 font-medium text-slate-600 dark:text-slate-300">
+                          {fmt(e.perServing.calories * e.servings)} kcal
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Collapsible>
+            </section>
+          </div>
+
+          {/* O que muda pouco ou é consulta de detalhe: recolhido, com o resumo na linha fechada. */}
+          <section className="surface divide-y divide-slate-200/70 px-5 dark:divide-slate-700/60">
+            {adherence === 'error' ? (
+              <div className="flex items-center gap-3 py-3">
+                <ClipboardCheck className="h-5 w-5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{t.adherence.title}</h3>
+                  <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{t.care.snapshot.unknown}</p>
+                </div>
+              </div>
+            ) : adherence && (
+              <Collapsible
+                icon={<ClipboardCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
+                title={t.adherence.title}
+                summary={
+                  snapshot?.adherence && snapshot.adherence !== 'unknown'
+                    ? snapshot.adherence.percent === null
+                      ? t.care.snapshot.adherenceNoData
+                      : snapshot.adherence.fewData
+                        ? t.care.snapshot.adherenceFew.replace('{n}', String(snapshot.adherence.planned))
+                        : t.care.adherenceSummary.replace('{pct}', String(snapshot.adherence.percent))
+                    : undefined
+                }
+              >
+                <AdherencePanel clientId={patientId} result={adherence} bare />
+              </Collapsible>
             )}
-          </section>
-          <AdherencePanel clientId={patientId} reloadKey={plansKey} />
-          {/* Dados fixos (saúde, peso) depois do que mudou na semana. */}
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <section className={card}>
-              <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">
-                <HeartPulse className="h-5 w-5 text-sky-500" />
-                {t.care.health}
-              </h3>
-              {!h ? (
-                <div className="text-sm text-slate-500 dark:text-slate-400">
-              <p>{t.care.noHealth}</p>
-              <button type="button" onClick={() => selectTab('messages')} className="tap-target mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
-                {t.emptyActions.sendMessage}
-              </button>
-            </div>
-              ) : (
+            {h ? (
+              <Collapsible
+                icon={<HeartPulse className="h-5 w-5 text-sky-500" />}
+                title={t.care.health}
+                summary={[
+                  age ? `${age} ${t.care.years}` : null,
+                  h.sex ? t.health[h.sex] : null,
+                  h.height_cm ? `${h.height_cm} cm` : null,
+                  currentBmi === null ? null : `${t.health.bmi} ${fmt(currentBmi, 1)}`,
+                  h.goal ? t.health.goals[h.goal] : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || t.care.healthEmpty}
+              >
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                     {info(t.care.age, age ? `${age} ${t.care.years}` : null)}
@@ -528,14 +633,38 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
                   )}
                   {h.notes && info(t.health.notes, h.notes)}
                 </div>
-              )}
-            </section>
-
-            <section className={card}>
-              <h3 className="mb-4 text-base font-semibold text-slate-900 dark:text-white">{t.health.weightHistory}</h3>
+              </Collapsible>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3 py-3">
+                <HeartPulse className="h-5 w-5 flex-shrink-0 text-sky-500" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{t.care.health}</p>
+                  <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{t.care.noHealth}</p>
+                </div>
+                <button type="button" onClick={() => selectTab('messages')} className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30">
+                  {t.emptyActions.sendMessage}
+                </button>
+              </div>
+            )}
+            <Collapsible
+              icon={<Scale className="h-5 w-5 text-slate-500 dark:text-slate-400" />}
+              title={t.health.weightHistory}
+              summary={
+                !data.weights.length
+                  ? t.care.noWeight
+                  : data.weights.length === 1
+                    ? t.care.weightSummaryOne.replace('{kg}', fmt(data.weights[0].weight_kg, 1))
+                    : t.care.weightSummary
+                        .replace('{kg}', fmt(data.weights[data.weights.length - 1].weight_kg, 1))
+                        .replace('{delta}', (() => {
+                          const d = data.weights[data.weights.length - 1].weight_kg - data.weights[0].weight_kg;
+                          return `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmt(Math.abs(d), 1)}`;
+                        })())
+              }
+            >
               <WeightChart logs={data.weights} target={h?.target_weight_kg ?? null} />
-            </section>
-          </div>
+            </Collapsible>
+          </section>
         </div>
       )}
 
@@ -635,7 +764,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
       {tab === 'checkins' && <CheckinsSection clientId={patientId} onCountChange={setCheckinsToReview} />}
 
-      {tab === 'appointments' && <AppointmentsSection clientId={patientId} onChanged={refreshPending} />}
+      {tab === 'appointments' && <AppointmentsSection clientId={patientId} onChanged={appointmentsChanged} />}
 
       {tab === 'messages' && user && (
         <ChatThread nutritionistId={user.id} clientId={patientId} otherName={link.person.full_name ?? ''} tall />

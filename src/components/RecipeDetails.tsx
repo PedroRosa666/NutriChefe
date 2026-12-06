@@ -511,7 +511,7 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                                 : addToFavorites(recipe.id)
                             }
                             className={cn(
-                              'p-2.5 rounded-full border text-base shadow-sm transition-all',
+                              'p-2.5 rounded-full border text-base shadow-sm transition',
                               isFavorite
                                 ? 'border-red-300 bg-red-50 text-red-500 dark:border-red-700/60 dark:bg-red-900/30'
                                 : 'border-gray-200 bg-white text-gray-400 hover:text-red-500 hover:border-red-200 dark:bg-gray-900 dark:border-gray-700',
@@ -531,7 +531,7 @@ export function RecipeDetails({ recipe, onClose: requestClose }: RecipeDetailsPr
                         {user?.type === 'Client' && (
                           <button
                             onClick={() => setIsLogModalOpen(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2.5 border rounded-xl text-sm font-semibold transition-all duration-200 border-gray-200 bg-white text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-emerald-900/20 dark:hover:border-emerald-700"
+                            className="inline-flex items-center gap-1.5 px-3 py-2.5 border rounded-xl text-sm font-semibold transition duration-200 border-gray-200 bg-white text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:bg-gray-900 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-emerald-900/20 dark:hover:border-emerald-700"
                             title={t.profile.addToDiary}
                           >
                             <PlusCircle className="w-5 h-5" />

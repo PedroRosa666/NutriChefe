@@ -3,8 +3,9 @@
 // (que a GPU anima sem recalcular layout).
 import type { Transition, Variants } from 'framer-motion';
 
-/** Desaceleração suave ("ease-out-quint"): começa rápido e assenta devagar. */
-export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+/** Desaceleração suave ("ease-out-expo"): começa rápido e assenta devagar. Mesma curva de
+ *  --nc-ease (src/index.css) e de `ease-out-expo` (tailwind.config.js). */
+export const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 export const QUICK: Transition = { duration: 0.18, ease: EASE_OUT };
 export const SMOOTH: Transition = { duration: 0.28, ease: EASE_OUT };

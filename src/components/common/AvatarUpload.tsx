@@ -219,7 +219,7 @@ export function AvatarUpload({
                 className="w-full h-full object-cover"
               />
               {editable && (
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 flex items-center justify-center">
                   <Camera className={cn(iconSizeClasses[size], 'text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300')} />
                 </div>
               )}
@@ -230,7 +230,7 @@ export function AvatarUpload({
                 {getInitials()}
               </span>
               {editable && (
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center">
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300 flex items-center justify-center">
                   <Camera className={cn(iconSizeClasses[size], 'text-white opacity-0 group-hover:opacity-100 transition-opacity duration-300')} />
                 </div>
               )}
@@ -263,7 +263,7 @@ export function AvatarUpload({
               disabled={isUploading}
               className={cn(
                 'absolute bottom-0 right-0 bg-emerald-600 text-white rounded-full shadow-lg',
-                'hover:bg-emerald-600 hover:scale-110 transition-all duration-200',
+                'hover:bg-emerald-600 hover:scale-110 transition duration-200',
                 'ring-2 ring-white dark:ring-slate-900',
                 'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100',
                 uploadBtnClasses[size]
@@ -283,7 +283,7 @@ export function AvatarUpload({
                 disabled={isUploading}
                 className={cn(
                   'absolute top-0 right-0 bg-red-600 text-white rounded-full shadow-lg',
-                  'hover:bg-red-600 hover:scale-110 transition-all duration-200',
+                  'hover:bg-red-600 hover:scale-110 transition duration-200',
                   'ring-2 ring-white dark:ring-slate-900',
                   'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100',
                   removeBtnClasses[size]

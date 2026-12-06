@@ -11,10 +11,12 @@ interface WeeklyCaloriesChartProps {
   goal: number;
   selectedDate?: string;
   onSelectDate?: (date: string) => void;
+  /** Sem o título e a média (quem usa já mostra os dois). */
+  hideHeader?: boolean;
 }
 
 /** Calorias dos últimos 7 dias, com a meta diária como linha de referência. */
-export function WeeklyCaloriesChart({ entries, goal, selectedDate, onSelectDate }: WeeklyCaloriesChartProps) {
+export function WeeklyCaloriesChart({ entries, goal, selectedDate, onSelectDate, hideHeader = false }: WeeklyCaloriesChartProps) {
   const t = useTranslation();
   const { language } = useSettingsStore();
   const today = useToday();
@@ -41,7 +43,7 @@ export function WeeklyCaloriesChart({ entries, goal, selectedDate, onSelectDate 
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className={cn('flex items-center justify-between gap-2', hideHeader && 'hidden')}>
         <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
           <BarChart3 className="h-4 w-4 text-emerald-500" />
           {t.profile.last7Days}

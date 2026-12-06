@@ -100,7 +100,7 @@ export function ProgressPanel() {
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{label.text}</p>
                 {!a.unlocked && a.target > 1 && (
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-emerald-500 transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none" style={{ width: `${Math.round((a.value / a.target) * 100)}%` }} />
                   </div>
                 )}
               </li>
@@ -144,7 +144,7 @@ export function ProgressPanel() {
                   </span>
                 </div>
                 <div className="ml-6 mt-1 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-                  <div className={cn('h-full rounded-full', ch.done ? 'bg-emerald-500' : 'bg-amber-400')} style={{ width: `${Math.round((ch.value / ch.target) * 100)}%` }} />
+                  <div className={cn('h-full rounded-full transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none', ch.done ? 'bg-emerald-500' : 'bg-amber-400')} style={{ width: `${Math.round((ch.value / ch.target) * 100)}%` }} />
                 </div>
               </li>
             ))}

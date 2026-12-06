@@ -18,13 +18,13 @@ export function ConfirmDialog() {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+      className="backdrop-in fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-message"
       onClick={(e) => e.target === e.currentTarget && answer(false)}
     >
-      <div className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
+      <div className="dialog-in w-full max-w-sm space-y-4 rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
         <div className="flex items-start gap-3">
           <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300">
             <AlertTriangle className="h-5 w-5" />

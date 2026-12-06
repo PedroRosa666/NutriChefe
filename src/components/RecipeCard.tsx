@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Clock, Crown, Star, Heart, User } from 'lucide-react';
+import { Clock, Crown, Star, Heart, User, UtensilsCrossed } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useRecipesStore } from '../store/recipes';
 import { useAuthStore } from '../store/auth';
@@ -57,10 +57,13 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
 
   const translatedCategory = getCategoryTranslation(recipe.category);
   const isFavorite = favoriteRecipes.includes(recipe.id);
+  // "Pop" do coração só quando a pessoa favorita (nunca ao carregar a página).
+  const [pop, setPop] = React.useState(false);
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!isAuthenticated) return;
+    if (!isFavorite) setPop(true);
 
     try {
       if (isFavorite) {
@@ -71,17 +74,6 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
     } catch (error) {
       console.error('Error toggling favorite:', error);
     }
-  };
-
-  // Função para exibir rating ou texto "Sem avaliações" com tradução
-  const displayRating = () => {
-    const noReviewsLabel = t.recipe.noReviews;
-
-    if (!recipe.rating || !recipe.reviewCount) {
-      return noReviewsLabel;
-    }
-
-    return recipe.rating.toFixed(1);
   };
 
   const rated = !!recipe.rating && !!recipe.reviewCount;
@@ -95,21 +87,31 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
   return (
     <div
       onClick={() => navigate(recipePath(recipe))}
-      className="surface group relative flex h-full cursor-pointer flex-col overflow-hidden transition-[transform,box-shadow] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[0_24px_48px_-24px_rgb(var(--nc-shadow)/0.4)]"
+      className="surface lift press group relative flex h-full cursor-pointer flex-col overflow-hidden"
     >
-      {/* Foto em destaque, sem moldura; só a categoria e o favorito por cima. */}
-      <div className="relative overflow-hidden">
+      {/* Foto em destaque, sem moldura; só a categoria e o favorito por cima. Enquanto a foto
+          carrega aparece um tom neutro com um ícone discreto (a foto cobre os dois). */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-gray-100 dark:bg-slate-800">
+        <UtensilsCrossed
+          className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-gray-300 dark:text-slate-600"
+          aria-hidden="true"
+        />
         <img
           src={recipe.image || RECIPE_PLACEHOLDER}
           alt={recipe.title}
           loading="lazy"
           decoding="async"
-          className="aspect-[4/3] w-full bg-emerald-50 object-cover transition-transform duration-700 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] dark:bg-slate-800"
+          className="media-zoom relative h-full w-full object-cover"
           onError={(e) => {
             // Imagem quebrada: troca pela ilustração local (uma vez, sem loop).
             const target = e.currentTarget;
             if (!target.src.endsWith(RECIPE_PLACEHOLDER)) target.src = RECIPE_PLACEHOLDER;
           }}
+        />
+        {/* Véu que dá profundidade à foto e destaca a categoria no hover. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/25 to-transparent opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
         />
 
         <span className="absolute bottom-3 left-3 inline-flex max-w-[60%] items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-gray-900 shadow-sm dark:bg-slate-900/90 dark:text-white">
@@ -131,11 +133,14 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
             aria-label={isFavorite ? t.profileUi.unfavorite : t.profileUi.favorite}
             aria-pressed={isFavorite}
             className={cn(
-              'absolute right-2.5 top-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-sm transition-[color,transform] duration-200 active:scale-90 dark:bg-slate-900/90',
+              'absolute right-2.5 top-2.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-sm transition-[color,transform] duration-200 ease-out-expo motion-safe:hover:scale-110 motion-safe:active:scale-90 dark:bg-slate-900/90',
               isFavorite ? 'text-rose-500' : 'text-gray-500 hover:text-rose-500 dark:text-gray-400',
             )}
           >
-            <Heart className={cn('h-4 w-4 transition-transform', isFavorite && 'scale-110 fill-current')} />
+            <Heart
+              onAnimationEnd={() => setPop(false)}
+              className={cn('h-4 w-4', isFavorite && 'fill-current', pop && 'motion-safe:animate-[nc-pop_0.3s_ease-out]')}
+            />
           </button>
         )}
       </div>
@@ -143,7 +148,7 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
       <div className="flex flex-grow flex-col px-5 pb-5 pt-4">
         <h3 className="line-clamp-2 font-display text-xl font-semibold leading-snug text-gray-900 dark:text-white">
           {/* Link de verdade (buscadores e "abrir em nova aba"); o clique no cartão todo continua valendo. */}
-          <Link to={recipePath(recipe)} onClick={(e) => e.stopPropagation()} className="focus-visible:underline focus-visible:outline-none">
+          <Link to={recipePath(recipe)} onClick={(e) => e.stopPropagation()} className="link-reveal transition-colors duration-200 group-hover:text-emerald-800 focus-visible:outline-none dark:group-hover:text-emerald-300">
             {recipe.title}
           </Link>
         </h3>
@@ -162,17 +167,17 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
             <span className="sr-only">{t.labels.level}:</span>
             {translatedDifficulty}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Star className={cn('h-4 w-4', rated ? 'fill-amber-400 text-amber-400' : 'text-gray-400')} aria-hidden="true" />
-            <span className="sr-only">{t.labels.rating}:</span>
-            <span className={cn(!rated && 'text-gray-500 dark:text-gray-400')}>{displayRating()}</span>
-            {/* Quantas pessoas avaliaram: a nota sozinha não diz se é de 1 ou de 50. */}
-            {rated && (
+          {rated && (
+            <span className="inline-flex items-center gap-1">
+              <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden="true" />
+              <span className="sr-only">{t.labels.rating}:</span>
+              {recipe.rating.toFixed(1)}
+              {/* Quantas pessoas avaliaram: a nota sozinha não diz se é de 1 ou de 50. */}
               <span className="text-gray-500 dark:text-gray-400">
                 ({(recipe.reviewCount === 1 ? t.recipe.reviewsOne : t.recipe.reviewsMany).replace('{n}', String(recipe.reviewCount))})
               </span>
-            )}
-          </span>
+            </span>
+          )}
         </p>
 
         {recipe.authorName && (

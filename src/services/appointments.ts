@@ -66,6 +66,21 @@ export async function listAppointments(
   }
 }
 
+/** Última consulta passada (marcada) do paciente, sem limite de data; null se nunca houve. */
+export async function lastPastAppointment(clientId: string, now = new Date()): Promise<{ starts_at: string; status: 'scheduled' } | null> {
+  const { data, error } = await supabase
+    .from('appointments')
+    .select('starts_at')
+    .eq('client_id', clientId)
+    .eq('status', 'scheduled')
+    .lt('starts_at', now.toISOString())
+    .order('starts_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { starts_at: data.starts_at as string, status: 'scheduled' } : null;
+}
+
 export async function saveAppointment(input: {
   id?: string | null;
   clientId: string;

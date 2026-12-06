@@ -33,7 +33,7 @@ export function Switch({
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] peer-checked:translate-x-5"
+        className="pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-300 ease-out-expo peer-checked:translate-x-5"
       />
     </span>
   );

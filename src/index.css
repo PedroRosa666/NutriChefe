@@ -74,6 +74,8 @@
     --nc-accent-ink: 166 60 18;
     /* Sombra das superfícies: tom quente do creme, não cinza. */
     --nc-shadow: 52 44 30;
+    /* Curva única de movimento (ease-out-expo): também em tailwind.config.js e src/lib/motion.ts. */
+    --nc-ease: cubic-bezier(0.16, 1, 0.3, 1);
     color-scheme: light;
   }
 
@@ -264,6 +266,91 @@
   @media (prefers-reduced-motion: reduce) {
     .rise-in {
       animation: none;
+    }
+  }
+
+  /* Movimento comum de hover e toque (150 a 250 ms, curva --nc-ease). Só transform, opacidade,
+     sombra e cor. Com menos movimento, nada se desloca: ficam só a sombra e a cor. */
+  .lift {
+    transition:
+      transform 0.25s var(--nc-ease),
+      box-shadow 0.25s var(--nc-ease);
+  }
+  /* Teclado também levanta: foco visível em qualquer coisa dentro do cartão. */
+  .lift:hover,
+  .lift:has(:focus-visible) {
+    transform: translateY(-4px);
+    box-shadow:
+      0 1px 2px rgb(var(--nc-shadow) / 0.06),
+      0 10px 20px -12px rgb(var(--nc-shadow) / 0.22),
+      0 28px 56px -28px rgb(var(--nc-shadow) / 0.45);
+  }
+  .dark .lift:hover,
+  .dark .lift:has(:focus-visible) {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 24px 48px -24px rgb(0 0 0 / 0.85);
+  }
+  /* No toque não existe hover: o cartão não fica "preso" levantado depois de tocar. */
+  @media (hover: none) {
+    .lift:hover {
+      transform: none;
+    }
+  }
+  /* Resposta ao apertar (vem depois de .lift: apertar ganha do levantar). */
+  .press:active {
+    transform: scale(0.985);
+    transition-duration: 0.1s;
+  }
+
+  /* Foto que aproxima quando o cartão (.lift ou .group) recebe o ponteiro. 400 ms de propósito:
+     zoom de foto lento parece mais calmo; é a única exceção à faixa de hover. */
+  .media-zoom {
+    transition:
+      transform 0.4s var(--nc-ease),
+      filter 0.4s ease-out;
+  }
+  @media (hover: hover) {
+    :is(.lift, .group):hover .media-zoom {
+      transform: scale(1.035);
+      filter: saturate(1.08);
+    }
+  }
+
+  /* Título-link que ganha sublinhado tangerina no hover do cartão ou no foco. */
+  .link-reveal {
+    text-decoration-line: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    text-decoration-color: transparent;
+    transition:
+      color 0.2s ease-out,
+      text-decoration-color 0.2s ease-out;
+  }
+  .lift:hover .link-reveal,
+  .link-reveal:focus-visible {
+    text-decoration-color: rgb(var(--nc-accent) / 0.7);
+  }
+
+  /* Janelas (modais): fundo só com opacidade; painel sobe 12 px e aproxima. CSS puro: se a
+     animação não rodar, o estado final é o visível. `backwards` (não `both`): terminada a entrada,
+     o painel fica sem transform, e o que é `fixed` dentro dele continua preso à tela. */
+  .backdrop-in {
+    animation: nc-fade 0.18s ease-out backwards;
+  }
+  .dialog-in {
+    animation: nc-dialog 0.25s var(--nc-ease) backwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lift:hover,
+    .lift:has(:focus-visible),
+    .press:active,
+    :is(.lift, .group):hover .media-zoom {
+      transform: none;
+    }
+    .dialog-in {
+      animation-name: nc-fade;
     }
   }
 
@@ -489,6 +576,30 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+@keyframes nc-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes nc-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+/* "Pop" do coração ao favoritar (só no clique, nunca ao carregar). */
+@keyframes nc-pop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+/* Esqueletos de carregamento: quem pediu menos movimento vê o bloco parado. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
   }
 }
 

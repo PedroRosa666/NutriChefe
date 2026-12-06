@@ -34,7 +34,7 @@ export function LandingHero() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             to="/login?modo=cadastro"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:bg-emerald-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition-[transform,background-color] duration-200 ease-out-expo hover:bg-emerald-700 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0"
           >
             {t.landing.ctaStart}
           </Link>

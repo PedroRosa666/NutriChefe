@@ -148,7 +148,7 @@ export function ClientDashboard() {
                   </div>
                   <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                     <div
-                      className={`h-full rounded-full transition-all ${pct > 1.1 ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                      className={`h-full rounded-full transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none ${pct > 1.1 ? 'bg-rose-500' : 'bg-emerald-500'}`}
                       style={{ width: `${Math.min(100, Math.round(pct * 100))}%` }}
                     />
                   </div>

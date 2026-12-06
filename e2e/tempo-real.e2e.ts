@@ -34,8 +34,9 @@ test.describe('tempo real', () => {
     const nutri = await openAs(browser, 'nutri');
     const patient = await openAs(browser, 'patient', { width: 390, height: 844 });
     await openPatient(nutri.page, 'plan');
+    // Sem pedido, a seção de trocas não aparece (frente 2); ela surge ao vivo quando o pedido chega.
+    await expect(nutri.page.getByRole('heading', { name: 'Planos alimentares' })).toBeVisible();
     const swaps = nutri.page.locator('#conteudo section').filter({ hasText: 'Pedidos de troca' }).first();
-    await expect(swaps).toBeVisible();
 
     await patient.page.goto('/perfil?tab=plan');
     // A demonstração é reaproveitada entre rodadas: se o dia já tem troca pedida em tudo, usa outro dia.

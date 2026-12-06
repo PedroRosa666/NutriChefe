@@ -320,7 +320,7 @@ export function AIChatInterface() {
               onClick={async () => {
                 if (await confirmDialog(t.aiChat.deleteConversationConfirm)) archiveConversation(c.id);
               }}
-              className="p-1.5 rounded-md text-gray-400 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 transition"
+              className="p-1.5 rounded-md text-gray-400 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 transition"
               aria-label={t.aiChat.deleteConversation}
               title={t.aiChat.deleteConversation}
             >
@@ -382,7 +382,7 @@ export function AIChatInterface() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.08 }}
                 onClick={() => handleQuickPrompt(t.feedback.ai.quickPrompts[item.key].prompt)}
-                className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-left hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition-all group"
+                className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-left hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-900/20 transition group"
               >
                 <span className="text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
                   {item.icon}
@@ -565,7 +565,7 @@ export function AIChatInterface() {
               }}
               onKeyDown={handleKeyDown}
               placeholder={t.aiChat.inputPlaceholder}
-              className="w-full resize-none px-4 py-3 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all leading-relaxed"
+              className="w-full resize-none px-4 py-3 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition leading-relaxed"
               disabled={sendingMessage}
               style={{ minHeight: '44px', maxHeight: '120px' }}
             />
@@ -575,7 +575,7 @@ export function AIChatInterface() {
             disabled={!inputMessage.trim() || sendingMessage}
             aria-label={t.messages.send}
             className={cn(
-              'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all',
+              'w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition',
               inputMessage.trim() && !sendingMessage
                 ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20'
                 : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'

@@ -26,8 +26,9 @@ test.describe('nutricionista', () => {
     await bar.click();
     await expect(bar).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Total do dia')).toBeVisible();
-    await expect(page.getByText(/da meta de 1\.?800 kcal/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: /^Registros de / })).toBeVisible();
+    // Os registros do dia abrem sozinhos (frente 2: recolhidos no Resumo).
+    await expect(page.getByText(/^Registros de /)).toBeVisible();
+    await expect(page.locator('details[open]').filter({ hasText: /^Registros de / }).locator('li').first()).toBeVisible();
     // Fora do bloco: volta para os 7 dias.
     await page.locator('header').first().click({ position: { x: 5, y: 5 } });
     await expect(page.getByText('Média por dia registrado')).toBeVisible();
@@ -36,6 +37,29 @@ test.describe('nutricionista', () => {
     await expect(page.getByText('Total do dia')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByText('Média por dia registrado')).toBeVisible();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
+  test('Resumo: quadro desde a última consulta, recolhidos abrem; Plano sem pedido de troca vazio', async ({ browser }) => {
+    const { page, errors, context } = await openAs(browser, 'nutri', { width: 390, height: 844 });
+    await openPatient(page, 'summary');
+    await expect(page.getByRole('heading', { name: /Desde a última consulta|Nos últimos 7 dias/ })).toBeVisible();
+    await expect(page.getByText('Próxima consulta')).toBeVisible();
+    // Registros recentes começam fechados e abrem ao tocar.
+    const entries = page.locator('details').filter({ hasText: /Registros recentes \(\d+\)/ });
+    await expect(entries).not.toHaveAttribute('open', '');
+    await entries.locator('summary').click();
+    await expect(entries).toHaveAttribute('open', '');
+    await expect(entries.locator('li').first()).toBeVisible();
+    // Perfil de saúde recolhido, com o resumo na linha fechada.
+    const health = page.locator('details').filter({ hasText: 'Perfil de saúde' });
+    await health.locator('summary').click();
+    await expect(health.getByText('Nível de atividade')).toBeVisible();
+    // Plano: a seção de trocas só aparece quando há pedido.
+    await openPatient(page, 'plan');
+    await expect(page.getByRole('heading', { name: 'Planos alimentares' })).toBeVisible();
+    if ((await page.getByText('Nenhum pedido de troca.').count()) > 0) throw new Error('estado vazio de trocas não deveria aparecer');
     expect(errors).toEqual([]);
     await context.close();
   });

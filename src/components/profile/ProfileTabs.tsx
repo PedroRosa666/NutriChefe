@@ -235,15 +235,15 @@ export function ProfileTabs() {
         {activeTab === 'overview' && (isNutritionist ? <NutritionistDashboard /> : <ClientDashboard />)}
 
         {activeTab === 'nutrition' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          // Metas num bloco compacto (resumo + metas para acompanhar): em cima no celular, coluna estreita
+          // à direita no computador; o diário fica com o espaço maior.
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            <section className="surface divide-y divide-slate-200/70 p-5 dark:divide-slate-700/60 lg:order-2 [&>*+*]:pt-4 [&>*:not(:last-child)]:pb-4">
+              <NutritionGoalsForm />
+              <ActiveGoalsSelector />
+            </section>
+            <div className="min-w-0 lg:order-1">
               <NutritionDiary />
-              <div className="space-y-6">
-                <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                  <NutritionGoalsForm />
-                </div>
-                <ActiveGoalsSelector />
-              </div>
             </div>
           </div>
         )}

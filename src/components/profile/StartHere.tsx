@@ -100,7 +100,7 @@ export function StartHere({ role, signals }: { role: 'client' | 'nutritionist'; 
       <div className="mt-4 flex items-center gap-3">
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-slate-800">
           <div
-            className="h-full rounded-full bg-emerald-500 transition-[width] duration-700 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]"
+            className="h-full rounded-full bg-emerald-500 transition-[width] duration-500 ease-out-expo motion-reduce:transition-none"
             style={{ width: `${(done / items.length) * 100}%` }}
           />
         </div>

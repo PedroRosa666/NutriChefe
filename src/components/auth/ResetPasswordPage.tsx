@@ -269,7 +269,7 @@ export function ResetPasswordPage() {
                   <div className="flex-1 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
                     <div
                       className={cn(
-                        "h-2 rounded-full transition-all duration-300",
+                        "h-2 rounded-full transition-[width,background-color] duration-300 motion-reduce:transition-none",
                         strengthColors[Math.max(0, passwordStrength - 1)]
                       )}
                       style={{ width: `${(passwordStrength / 5) * 100}%` }}

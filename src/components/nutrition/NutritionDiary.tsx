@@ -88,7 +88,7 @@ function ProgressRow({
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
         <div
-          className={`h-full rounded-full transition-all ${
+          className={`h-full rounded-full transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none ${
             pct <= 1 ? 'bg-emerald-500' : 'bg-rose-500'
           }`}
           style={{ width: `${barPct}%` }}

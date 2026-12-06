@@ -53,7 +53,7 @@ export function ProfileStrengthCard() {
         <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{completeness}%</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-        <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${completeness}%` }} />
+        <div className="h-full rounded-full bg-emerald-500 transition-[width,background-color] duration-500 ease-out-expo motion-reduce:transition-none" style={{ width: `${completeness}%` }} />
       </div>
       <ul className="space-y-1.5">
         {checklist.map((item) => (

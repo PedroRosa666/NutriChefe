@@ -24,28 +24,47 @@ function Dot({ status, size }: { status: SlotStatus; size: 'sm' | 'md' }) {
   );
 }
 
-export function AdherencePanel({ clientId, reloadKey = 0 }: { clientId: string; reloadKey?: number }) {
+export function AdherencePanel({
+  clientId,
+  reloadKey = 0,
+  result: given,
+  bare = false,
+}: {
+  clientId: string;
+  reloadKey?: number;
+  /** Adesão já carregada por quem usa (a ficha usa a mesma conta no quadro do Resumo): não carrega de novo. */
+  result?: AdherenceResult | null;
+  /** Sem a caixa e o título (dentro de um bloco recolhido que já tem título). */
+  bare?: boolean;
+}) {
   const user = useAuthStore((s) => s.user);
   const t = useTranslation();
   const a = t.adherence;
-  const [result, setResult] = useState<AdherenceResult | null | undefined>(undefined);
+  const [loaded, setLoaded] = useState<AdherenceResult | null | undefined>(undefined);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || given !== undefined) return;
     loadAdherence(clientId, user.id)
-      .then(setResult)
+      .then(setLoaded)
       .catch((error) => {
         console.error('Error loading adherence:', error);
-        setResult(null);
+        setLoaded(null);
       });
-  }, [clientId, user, reloadKey]);
+  }, [clientId, user, reloadKey, given]);
 
+  const result = given !== undefined ? given : loaded;
   if (result === undefined) return null;
 
   const legend = (st: SlotStatus) =>
     st === 'ate' ? a.legendAte : st === 'other' ? a.legendOther : st === 'skipped' ? a.legendSkipped : a.legendNone;
 
-  const card = (body: ReactNode) => (
+  const card = (body: ReactNode) =>
+    bare ? (
+      <div className="space-y-4">
+        <p className="text-xs text-slate-500 dark:text-slate-400">{a.subtitle}</p>
+        {body}
+      </div>
+    ) : (
     <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
       <div>
         <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-white">

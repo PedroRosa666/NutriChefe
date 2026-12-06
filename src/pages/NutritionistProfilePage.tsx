@@ -574,7 +574,7 @@ export function NutritionistProfilePage() {
                           src={recipe.image || RECIPE_PLACEHOLDER}
                           alt=""
                           loading="lazy"
-                          className="h-24 w-full bg-emerald-50 object-cover transition-transform duration-300 group-hover:scale-105 dark:bg-slate-800 sm:h-28"
+                          className="media-zoom h-24 w-full bg-gray-100 object-cover dark:bg-slate-800 sm:h-28"
                           onError={(e) => {
                             const target = e.currentTarget;
                             if (!target.src.endsWith(RECIPE_PLACEHOLDER)) target.src = RECIPE_PLACEHOLDER;

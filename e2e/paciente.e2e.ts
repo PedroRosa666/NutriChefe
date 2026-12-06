@@ -2,6 +2,23 @@ import { expect, test } from '@playwright/test';
 import { openAs, toast } from './helpers';
 
 test.describe('paciente', () => {
+  test('metas do diário: resumo com Ajustar; metas para acompanhar ligam e desligam', async ({ browser }) => {
+    const { page, errors, context } = await openAs(browser, 'patient', { width: 390, height: 844 });
+    await page.goto('/perfil?tab=nutrition');
+    await page.getByRole('button', { name: 'Ajustar' }).click();
+    await expect(page.getByLabel(/Proteína \(g\)/)).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByLabel(/Proteína \(g\)/)).toHaveCount(0);
+    const fiber = page.getByRole('group', { name: 'Metas para acompanhar' }).getByRole('button', { name: 'Fibra' });
+    const before = await fiber.getAttribute('aria-pressed');
+    await fiber.click();
+    await expect(fiber).not.toHaveAttribute('aria-pressed', before!);
+    await fiber.click();
+    await expect(fiber).toHaveAttribute('aria-pressed', before!);
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+
   test('check-in do plano lança no diário e continua depois de recarregar', async ({ browser }) => {
     const { page, errors, context } = await openAs(browser, 'patient', { width: 390, height: 844 });
     await page.goto('/perfil?tab=plan');

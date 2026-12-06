@@ -88,13 +88,13 @@ export function AuthModal({ isOpen, onClose, initialMode = 'signin' }: AuthModal
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+      <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <div
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby="auth-dialog-title"
-          className="relative w-full max-w-md rounded-2xl bg-white/95 shadow-2xl dark:bg-slate-900/95 border border-slate-100/70 dark:border-slate-800">
+          className="dialog-in relative w-full max-w-md rounded-2xl bg-white/95 shadow-2xl dark:bg-slate-900/95 border border-slate-100/70 dark:border-slate-800">
           {/* Botão fechar */}
           <button
             type="button"
@@ -129,7 +129,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'signin' }: AuthModal
                 onClick={() => setMode('signin')}
                 aria-pressed={mode === 'signin'}
                 className={cn(
-                  'flex-1 rounded-full px-3 py-1.5 font-medium transition-all',
+                  'flex-1 rounded-full px-3 py-1.5 font-medium transition',
                   mode === 'signin'
                     ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
@@ -142,7 +142,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'signin' }: AuthModal
                 onClick={() => setMode('signup')}
                 aria-pressed={mode === 'signup'}
                 className={cn(
-                  'flex-1 rounded-full px-3 py-1.5 font-medium transition-all',
+                  'flex-1 rounded-full px-3 py-1.5 font-medium transition',
                   mode === 'signup'
                     ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50'
                     : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
@@ -193,7 +193,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'signin' }: AuthModal
                       role="radio"
                       aria-checked={userType === 'Client'}
                       className={cn(
-                        'flex-1 rounded-full px-3 py-1.5 font-medium transition-all',
+                        'flex-1 rounded-full px-3 py-1.5 font-medium transition',
                         userType === 'Client'
                           ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50'
                           : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
@@ -208,7 +208,7 @@ export function AuthModal({ isOpen, onClose, initialMode = 'signin' }: AuthModal
                       role="radio"
                       aria-checked={userType === 'Nutritionist'}
                       className={cn(
-                        'flex-1 rounded-full px-3 py-1.5 font-medium transition-all',
+                        'flex-1 rounded-full px-3 py-1.5 font-medium transition',
                         userType === 'Nutritionist'
                           ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50'
                           : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'

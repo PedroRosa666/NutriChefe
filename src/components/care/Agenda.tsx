@@ -226,7 +226,7 @@ export function AgendaView() {
                               <Link
                                 to={`/perfil?tab=patients&paciente=${a.client_id}&ver=appointments`}
                                 className={cn(
-                                  'group block rounded-xl px-3 py-2 text-sm transition-[background-color,transform] duration-200 hover:-translate-y-px',
+                                  'group block rounded-xl px-3 py-2 text-sm transition-[background-color,transform] duration-200 ease-out-expo motion-safe:hover:-translate-y-px',
                                   asked
                                     ? 'bg-teal-100/80 hover:bg-teal-100 dark:bg-teal-900/40'
                                     : 'bg-white shadow-[0_1px_2px_rgb(var(--nc-shadow)/0.08)] hover:bg-emerald-50 lg:bg-white dark:bg-slate-900 dark:hover:bg-slate-800',

@@ -120,7 +120,7 @@ export function DashboardHero({
           <Link
             key={to + label}
             to={to}
-            className="surface group relative flex flex-col items-center gap-1.5 px-1 py-3 text-center transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-0.5 lg:flex-row lg:gap-2.5 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-4 lg:text-left"
+            className="surface group relative flex flex-col items-center gap-1.5 px-1 py-3 text-center transition-transform duration-200 ease-out-expo motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.98] lg:flex-row lg:gap-2.5 lg:rounded-full lg:py-2 lg:pl-2 lg:pr-4 lg:text-left"
           >
             <span className="inline-flex rounded-xl bg-emerald-50 p-2 text-emerald-600 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/10 dark:text-emerald-400">
               <Icon className="h-5 w-5" />

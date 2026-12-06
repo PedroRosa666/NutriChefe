@@ -63,7 +63,7 @@ export function ExclusiveShelf() {
                 src={r.image || RECIPE_PLACEHOLDER}
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover blur-[2px] transition-transform duration-300 group-hover:scale-105"
+                className="media-zoom h-full w-full object-cover blur-[2px]"
                 onError={(e) => {
                   const target = e.currentTarget;
                   if (!target.src.endsWith(RECIPE_PLACEHOLDER)) target.src = RECIPE_PLACEHOLDER;
@@ -93,8 +93,8 @@ export function LockedRecipe({ teaser, onClose }: { teaser: RecipeTeaser; onClos
   useDialog(dialogRef, { onClose });
   const c = t.clientPremium;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-[3px]" onClick={onClose}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="locked-recipe-title" className="w-full max-w-sm overflow-hidden rounded-2xl bg-white text-center shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+    <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-[3px]" onClick={onClose}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="locked-recipe-title" className="dialog-in w-full max-w-sm overflow-hidden rounded-2xl bg-white text-center shadow-2xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
         <img src={teaser.image || RECIPE_PLACEHOLDER} alt="" onError={recipeImageFallback} className="h-40 w-full object-cover" />
         <div className="space-y-3 p-6">
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">

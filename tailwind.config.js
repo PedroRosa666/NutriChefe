@@ -1,5 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // hover: só em aparelhos com ponteiro (no toque, o hover ficava "preso" depois de tocar).
+  future: {
+    hoverOnlyWhenSupported: true,
+  },
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   darkMode: 'class',
   theme: {
@@ -103,27 +107,9 @@ export default {
           900: '#14532d',
         },
       },
-      keyframes: {
-        slideDown: {
-          '0%': {
-            transform: 'translate(-50%, -150%)',
-            opacity: '0',
-            scale: '0.9'
-          },
-          '100%': {
-            transform: 'translate(-50%, 0)',
-            opacity: '1',
-            scale: '1'
-          },
-        },
-        bounce: {
-          '0%, 100%': { transform: 'translate(-50%, 0) scale(1)' },
-          '50%': { transform: 'translate(-50%, -10px) scale(1.02)' },
-        },
-      },
-      animation: {
-        slideDown: 'slideDown 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)',
-        bounce: 'bounce 0.6s ease-in-out',
+      // Curva única de movimento (mesma de --nc-ease em src/index.css e de src/lib/motion.ts).
+      transitionTimingFunction: {
+        'out-expo': 'cubic-bezier(0.16, 1, 0.3, 1)',
       },
     },
   },

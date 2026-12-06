@@ -41,13 +41,13 @@ export function ImageCropModal({ imageSrc, onComplete, onCancel }: ImageCropModa
   }, [imageSrc, croppedAreaPixels, rotation, onComplete]);
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
+    <div className="backdrop-in fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/70 p-4 backdrop-blur-sm">
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="crop-dialog-title"
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+        className="dialog-in w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
           <h3 id="crop-dialog-title" className="text-lg font-semibold text-slate-900 dark:text-white">
             {t.profile.editProfilePhoto}

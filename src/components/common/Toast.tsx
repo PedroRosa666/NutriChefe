@@ -2,6 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { QUICK, SMOOTH } from '../../lib/motion';
 import { useTranslation } from '../../hooks/useTranslation';
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -60,9 +61,9 @@ function Toast({ message, type, onClose, duration }: ToastProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 50 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 50 }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0, transition: SMOOTH }}
+      exit={{ opacity: 0, y: 8, transition: QUICK }}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

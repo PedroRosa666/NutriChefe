@@ -46,7 +46,7 @@ export function LanguageSwitch() {
         aria-haspopup="true"
         aria-expanded={isOpen}
         aria-label={currentLanguage.label}
-        className="flex items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 shadow-sm"
+        className="flex items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition duration-200 shadow-sm"
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
       >

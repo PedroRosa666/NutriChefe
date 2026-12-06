@@ -1,19 +1,16 @@
+// Metas diárias (frente 2, 06/12): fechado, uma linha com as metas e "Ajustar"; aberto, o formulário.
 import React, { useEffect, useState } from 'react';
-import { Beef, Droplets, Flame, Leaf, Loader2, Sparkles, Stethoscope, Target, Wheat } from 'lucide-react';
+import { Loader2, Pencil, Sparkles, Stethoscope } from 'lucide-react';
 import { useNutritionGoalsStore, GOAL_KEYS, type GoalKey, type NutritionGoals } from '../../store/nutrition-goals';
 import { useHealthProfileStore } from '../../store/health-profile';
 import { useToastStore } from '../../store/toast';
 import { useTranslation } from '../../hooks/useTranslation';
 import { ageFromBirthDate, suggestGoals } from '../../lib/nutrition-calculator';
 import { confirmDialog } from '../../store/confirm';
+import { appLocale } from '../../lib/format';
 
-const GOAL_META: Record<GoalKey, { icon: React.ComponentType<{ className?: string }>; unit: string; accent: string }> = {
-  calories: { icon: Flame, unit: 'kcal', accent: 'text-amber-500' },
-  protein: { icon: Beef, unit: 'g', accent: 'text-rose-500' },
-  carbs: { icon: Wheat, unit: 'g', accent: 'text-sky-500' },
-  fat: { icon: Droplets, unit: 'g', accent: 'text-emerald-500' },
-  fiber: { icon: Leaf, unit: 'g', accent: 'text-lime-600' },
-};
+const UNIT: Record<GoalKey, string> = { calories: 'kcal', protein: 'g', carbs: 'g', fat: 'g', fiber: 'g' };
+const num = (n: number) => n.toLocaleString(appLocale(), { maximumFractionDigits: 1 });
 
 export function NutritionGoalsForm() {
   const { goals, saving, saveGoals, setBy } = useNutritionGoalsStore();
@@ -21,6 +18,7 @@ export function NutritionGoalsForm() {
   const { showToast } = useToastStore();
   const t = useTranslation();
   const [formData, setFormData] = useState<NutritionGoals>(goals);
+  const [editing, setEditing] = useState(false);
 
   // Metas chegam do banco depois do primeiro render.
   useEffect(() => setFormData(goals), [goals]);
@@ -55,6 +53,7 @@ export function NutritionGoalsForm() {
     try {
       await saveGoals(formData);
       showToast(t.profile.goalsSaved, 'success');
+      setEditing(false);
     } catch (error) {
       console.error('Error saving goals:', error);
       showToast(t.profile.goalsSaveError, 'error');
@@ -67,77 +66,99 @@ export function NutritionGoalsForm() {
   };
 
   const changed = GOAL_KEYS.some((k) => formData[k] !== goals[k]);
+  const names = t.profile.nutritionGoalsnames;
 
   return (
     <form onSubmit={handleSubmit}>
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-900/30">
-            <Target className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-          </span>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">{t.profile.dailyGoals}</h3>
-            {setBy && (
-              <p className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-                <Stethoscope className="h-3.5 w-3.5" />
-                {t.care.setBy}
-              </p>
-            )}
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="font-display text-xl text-slate-900 dark:text-white">{t.profile.dailyGoals}</h3>
+          {setBy && (
+            <p className="mt-0.5 inline-flex items-center gap-1 text-sm text-emerald-800 dark:text-emerald-300">
+              <Stethoscope className="h-4 w-4" aria-hidden="true" />
+              {t.care.setBy}
+            </p>
+          )}
         </div>
-        <button
-          type="button"
-          onClick={handleSuggest}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
-          title={canSuggest ? t.health.calculateHint : t.health.fillToCalculate}
-        >
-          <Sparkles className="h-3.5 w-3.5" />
-          {t.health.calculateGoals}
-        </button>
+        {editing ? (
+          <button
+            type="button"
+            onClick={handleSuggest}
+            className="tap-target inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+            title={canSuggest ? t.health.calculateHint : t.health.fillToCalculate}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            {t.health.calculateGoals}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="tap-target inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+          >
+            <Pencil className="h-4 w-4" aria-hidden="true" />
+            {t.profileUi.adjustGoals}
+          </button>
+        )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {GOAL_KEYS.map((key) => {
-          const meta = GOAL_META[key];
-          const Icon = meta.icon;
-          const label = t.profile.nutritionGoalsnames[key];
-          return (
-            <label
-              key={key}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-3 transition focus-within:border-emerald-400 dark:border-slate-700 dark:bg-slate-800/50"
-            >
-              <span className="mb-2 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
-                  <Icon className={`h-4 w-4 ${meta.accent}`} />
-                  {label}
-                </span>
-                <span className="text-xs text-slate-500 dark:text-slate-400">{meta.unit}</span>
+      {!editing ? (
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+          {GOAL_KEYS.map((key) => (
+            <li key={key}>
+              <span className="tabular text-base font-semibold text-slate-900 dark:text-white">
+                {num(goals[key])}
+                <span className="ml-0.5 text-xs font-medium text-slate-500">{UNIT[key]}</span>
               </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                value={formData[key]}
-                onChange={(e) => handleInputChange(key, e.target.value)}
-                inputMode="decimal"
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                aria-label={`${label} (${meta.unit})`}
-              />
-            </label>
-          );
-        })}
-      </div>
+              <span className="ml-1.5 text-sm text-slate-600 dark:text-slate-300">{names[key]}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            {GOAL_KEYS.map((key) => (
+              <label key={key} className="space-y-1">
+                <span className="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                  {names[key]} ({UNIT[key]})
+                </span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={formData[key]}
+                  onChange={(e) => handleInputChange(key, e.target.value)}
+                  inputMode="decimal"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+            ))}
+          </div>
 
-      <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.health.disclaimer}</p>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.health.disclaimer}</p>
 
-      <button
-        type="submit"
-        disabled={saving || !changed}
-        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 font-medium text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-      >
-        {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-        {t.profile.saveGoals}
-      </button>
+          <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setFormData(goals);
+                setEditing(false);
+              }}
+              className="rounded-xl px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              {t.common.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={saving || !changed}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              {t.profile.saveGoals}
+            </button>
+          </div>
+        </>
+      )}
     </form>
   );
 }

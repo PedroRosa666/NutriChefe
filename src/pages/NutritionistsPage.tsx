@@ -262,7 +262,7 @@ export function NutritionistsPage() {
                   {/* O cartão inteiro abre o perfil (link esticado no nome); "Agendar consulta" fica por cima. */}
                   <article
                     className={cn(
-                      'surface group relative flex h-full flex-col p-5 transition-[box-shadow,transform] duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1',
+                      'surface lift group relative flex h-full flex-col p-5',
                       p.featured && 'ring-1 ring-amber-300/80 dark:ring-amber-500/40'
                     )}
                   >

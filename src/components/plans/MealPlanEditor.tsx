@@ -60,7 +60,7 @@ interface Adder {
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
 const chipClass =
-  'inline-flex items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-emerald-300';
+  'tap-target inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30';
 
 const emptyItem = (day: number, mealId: string, group: number | null): Omit<MealPlanItem, 'recipe_id' | 'food_id'> => ({
   day,
@@ -861,14 +861,15 @@ export function MealPlanEditor({
         <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">{t.plan.noMealsDay}</p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {/* Refeições como seções separadas por linha fina (sem caixa dentro do cartão do editor). */}
+      <div className="divide-y divide-slate-200/70 border-y border-slate-200/70 dark:divide-slate-700/60 dark:border-slate-700/60">
         {dayMeals.map((meal, mealIndex) => {
           const mealId = meal.id;
           const blockItems = mealItems(items, mealId, day);
           const full = blockItems.length >= MEAL_LIMITS.itemsPerMeal;
           const isOpen = (group: number | null) => adder?.mealId === mealId && adder.group === group;
           return (
-            <div key={mealId} className="space-y-2 rounded-xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950/40">
+            <div key={mealId} className="space-y-1 py-4">
               <MealBlockHeader
                 meal={meal}
                 day={day}
@@ -884,7 +885,7 @@ export function MealPlanEditor({
 
               {mealBlocks(blockItems).map((block) =>
                 block.kind === 'single' ? (
-                  <div key={items.indexOf(block.item)} className="rounded-lg bg-white p-2 dark:bg-slate-900">
+                  <div key={items.indexOf(block.item)} className="py-1.5">
                     <PlanItemRow item={block.item} recipesById={byId} compact actions={itemActions(block.item)} />
                     {!!block.item.reason?.length && (
                       <p className="mt-1 flex items-center gap-1.5 pl-1 text-xs text-emerald-700 dark:text-emerald-300">
@@ -894,9 +895,9 @@ export function MealPlanEditor({
                     )}
                   </div>
                 ) : (
-                  <div key={`g${block.group}`} className="space-y-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2 dark:border-amber-700/50 dark:bg-amber-900/10">
+                  <div key={`g${block.group}`} className="my-1 space-y-1 rounded-lg border border-dashed border-amber-300 p-2 dark:border-amber-700/50">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                         <ListChecks className="h-3.5 w-3.5" />
                         {t.plan.chooseOne}
                       </p>
@@ -912,8 +913,8 @@ export function MealPlanEditor({
                     </div>
                     {block.items.map((item, index) => (
                       <div key={items.indexOf(item)}>
-                        {index > 0 && <p className="py-0.5 text-center text-xs font-semibold uppercase text-amber-600 dark:text-amber-400">{t.plan.or}</p>}
-                        <div className="rounded-lg bg-white p-2 dark:bg-slate-900">
+                        {index > 0 && <p className="py-0.5 text-center text-xs font-semibold text-amber-800 dark:text-amber-400">{t.plan.or}</p>}
+                        <div className="py-1">
                           <PlanItemRow item={item} recipesById={byId} compact actions={itemActions(item)} />
                         </div>
                       </div>
@@ -948,8 +949,8 @@ export function MealPlanEditor({
               {isOpen(null) && adderPanel(adder!)}
               {/* Novo grupo de opções: o painel abre já ligado ao próximo número de grupo. */}
               {adder?.mealId === mealId && adder.group !== null && !blockItems.some((i) => i.option_group === adder.group) && (
-                <div className="space-y-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/50 p-2 dark:border-amber-700/50 dark:bg-amber-900/10">
-                  <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                <div className="space-y-2 rounded-lg border border-dashed border-amber-300 p-2 dark:border-amber-700/50">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
                     <ListChecks className="h-3.5 w-3.5" />
                     {t.plan.chooseOne}
                   </p>

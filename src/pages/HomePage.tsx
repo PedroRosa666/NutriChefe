@@ -186,12 +186,16 @@ export function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredRecipes.map((recipe) => (
-                <RecipeCard
-                  key={recipe.id}
-                  recipe={recipe}
-                />
-              ))}
+              {/* Só os 6 primeiros entram em sequência; os que chegam ao rolar aparecem direto. */}
+              {filteredRecipes.map((recipe, i) =>
+                i < 6 ? (
+                  <div key={recipe.id} className="rise-in" style={{ ['--i' as string]: i }}>
+                    <RecipeCard recipe={recipe} />
+                  </div>
+                ) : (
+                  <RecipeCard key={recipe.id} recipe={recipe} />
+                ),
+              )}
             </div>
           )}
           {!loading && hasMore && (

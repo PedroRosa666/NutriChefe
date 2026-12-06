@@ -66,8 +66,8 @@ export function SwapRequestsList({ clientId, role, refreshKey = 0, onPlanChanged
   }, [load, refreshKey, signal]);
 
   if (!swaps) return null;
-  // O paciente só vê a seção quando há pedidos; o nutricionista vê sempre (com o estado vazio).
-  if (!swaps.length && role === 'client') return null;
+  // Sem pedidos, a seção não aparece (frente 2, 06/12): o número na aba Plano e o selo da ficha avisam quando há.
+  if (!swaps.length) return null;
 
   // O nome do bloco como era no pedido (escrito pelo profissional); pedidos antigos: a refeição de sempre.
   const where = (r: SwapRequest) => `${t.plan.daysLong[r.day]} • ${r.meal_name ?? (r.meal ? t.plan.meals[r.meal] : '')}`;
