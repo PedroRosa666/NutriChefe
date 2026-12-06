@@ -239,12 +239,13 @@
       0 18px 40px -26px rgb(0 0 0 / 0.7);
   }
   /* Dentro de uma superfície, caixa neutra com borda vira bloco de tom (sem retângulo dentro de
-     retângulo). Caixas coloridas (seleção, alerta) e tracejadas (vazio) continuam como estão. */
-  :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200):not(.border-dashed):not(.border-2) {
+     retângulo). Caixas coloridas (seleção, alerta) e tracejadas (vazio) continuam como estão. Painéis
+     flutuantes (janela, menu, lista, com sombra forte) nunca: ficariam translúcidos sobre a página. */
+  :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200):not(.border-dashed):not(.border-2):not([role="dialog"]):not([role="menu"]):not([role="listbox"]):not(.shadow-md):not(.shadow-lg):not(.shadow-xl):not(.shadow-2xl) {
     border-color: transparent;
     background-color: rgb(var(--nc-muted) / 0.5);
   }
-  .dark :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.dark\:border-slate-800, .dark\:border-slate-700, .dark\:border-gray-700, .dark\:border-gray-800):not(.border-dashed):not(.border-2) {
+  .dark :is(.surface, .bg-white.border.shadow-sm) :is(div, section, article, li, a).border:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.dark\:border-slate-800, .dark\:border-slate-700, .dark\:border-gray-700, .dark\:border-gray-800):not(.border-dashed):not(.border-2):not([role="dialog"]):not([role="menu"]):not([role="listbox"]):not(.shadow-md):not(.shadow-lg):not(.shadow-xl):not(.shadow-2xl) {
     border-color: transparent;
     background-color: rgb(54 64 92 / 0.45);
   }
