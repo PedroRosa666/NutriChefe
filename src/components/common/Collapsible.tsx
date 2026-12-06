@@ -38,7 +38,7 @@ export function Collapsible({ title, summary, icon, open, onToggle, children, cl
           className="h-5 w-5 flex-shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none dark:text-slate-400"
         />
       </summary>
-      <div className="pb-4">{children}</div>
+      <div className="nc-open-in pb-4">{children}</div>
     </details>
   );
 }

@@ -343,6 +343,55 @@
     animation: nc-dialog 0.25s var(--nc-ease) backwards;
   }
 
+  /* Frente 4 (06/12). Corpo de um <details> ao abrir: a animação vale só com [open], então roda a
+     cada abertura (o conteúdo fechado continua montado e não reiniciaria sozinho). */
+  details[open] > .nc-open-in {
+    animation: nc-rise 0.25s var(--nc-ease) backwards;
+  }
+  /* Conteúdo novo de aba ou dia (com `key` trocando): só esmaece, sem deslocar. */
+  .nc-fade-in {
+    animation: nc-fade 0.18s ease-out backwards;
+  }
+  /* Meta do dia batida: um anel irmão do anel de progresso que expande e some. */
+  .nc-glow {
+    animation: nc-glow 0.6s var(--nc-ease) forwards;
+    pointer-events: none;
+  }
+  /* ✓ que se desenha: o path precisa de pathLength="1". */
+  .nc-draw {
+    stroke-dasharray: 1;
+    animation: nc-draw 0.25s var(--nc-ease) 0.05s backwards;
+  }
+  .nc-pulse {
+    animation: nc-pulse 0.4s var(--nc-ease);
+  }
+  .nc-pop {
+    animation: nc-pop 0.3s var(--nc-ease);
+  }
+  /* Conquista nova: fundo tangerina que assenta num tom suave; parado, só o tom suave. */
+  .nc-highlight {
+    border-radius: 0.75rem;
+    animation: nc-highlight 0.7s ease-out 0.3s both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    details[open] > .nc-open-in,
+    .nc-fade-in,
+    .nc-draw,
+    .nc-pulse,
+    .nc-pop {
+      animation: none;
+    }
+    .nc-glow {
+      animation: none;
+      opacity: 0;
+    }
+    .nc-highlight {
+      animation: none;
+      background-color: rgb(var(--nc-accent-soft) / 0.6);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .lift:hover,
     .lift:has(:focus-visible),
@@ -594,6 +643,36 @@
 @keyframes nc-pop {
   50% {
     transform: scale(1.25);
+  }
+}
+@keyframes nc-glow {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+@keyframes nc-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes nc-pulse {
+  50% {
+    transform: scale(1.15);
+  }
+}
+@keyframes nc-highlight {
+  from {
+    background-color: rgb(var(--nc-accent-soft) / 1);
+  }
+  /* Termina num tom suave que fica durante a visita: o bloco costuma estar abaixo da dobra, e um
+     destaque que some sozinho passaria sem ser visto. */
+  to {
+    background-color: rgb(var(--nc-accent-soft) / 0.6);
   }
 }
 

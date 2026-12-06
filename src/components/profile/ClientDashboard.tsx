@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { isGoalReached, readCelebrations, writeCelebrations } from '../../lib/celebrations';
 import { Link } from 'react-router-dom';
 import { Scale, Crown, Bot, Stethoscope, UtensilsCrossed, Heart, ShoppingCart } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
@@ -26,7 +27,7 @@ import { StartHere } from './StartHere';
 export function ClientDashboard() {
   const { user } = useAuthStore();
   const { recipes: favoriteRecipesList } = useFavoriteRecipes();
-  const { goals, activeGoals, setBy } = useNutritionGoalsStore();
+  const { goals, activeGoals, setBy, loaded: goalsLoaded } = useNutritionGoalsStore();
   const { entries } = useNutritionTrackingStore();
   const { profile: health } = useHealthProfileStore();
   const t = useTranslation();
@@ -41,6 +42,20 @@ export function ClientDashboard() {
     const min = toISODate(since);
     return new Set(entries.filter((e) => e.date >= min).map((e) => e.date)).size;
   }, [entries, today]);
+
+  // Meta do dia batida (90% a 110%): o anel comemora uma vez por dia e por usuário (frente 4).
+  // Sem timer: o brilho termina invisível sozinho, e o texto "batida" fica enquanto a meta vale.
+  const goalReached = isGoalReached(todayTotals.calories, goals.calories);
+  const userId = user?.id;
+  const [celebrating, setCelebrating] = useState(false);
+  useEffect(() => {
+    // Só com a meta real carregada: antes dela vale a meta padrão (2000 kcal), e comemorar com ela
+    // gastaria a comemoração do dia com um número que não é o do paciente.
+    if (!goalsLoaded || !goalReached || !userId) return;
+    if (readCelebrations(userId).goalDay === today) return;
+    writeCelebrations(userId, { goalDay: today });
+    setCelebrating(true);
+  }, [goalsLoaded, goalReached, userId, today]);
 
   if (!user || user.type !== 'Client') return null;
 
@@ -57,7 +72,7 @@ export function ClientDashboard() {
         title={`${greeting}, ${firstName}!`}
         subtitle={t.profileUi.todayHint}
         aside={
-          <ProgressRing value={todayTotals.calories} max={goals.calories}>
+          <ProgressRing value={todayTotals.calories} max={goals.calories} celebrate={celebrating}>
             <span className="text-xl font-bold leading-none">{Math.round(todayTotals.calories)}</span>
             <span className="mt-0.5 text-[10px] uppercase tracking-wide text-emerald-50">kcal</span>
           </ProgressRing>
@@ -67,7 +82,11 @@ export function ClientDashboard() {
           {
             label: goals.calories <= 0 ? t.profileUi.caloriesToday : kcalLeft >= 0 ? t.profileUi.kcalLeftLabel : t.profileUi.kcalOverLabel,
             value: goals.calories > 0 ? `${Math.abs(kcalLeft).toLocaleString(appLocale())} kcal` : '—',
-            hint: goals.calories <= 0 ? t.profileUi.noGoal : t.profileUi.pctOfGoal.replace('{pct}', String(caloriePct)),
+            hint: goals.calories <= 0
+              ? t.profileUi.noGoal
+              : goalReached
+                ? t.profileUi.goalReachedToday
+                : t.profileUi.pctOfGoal.replace('{pct}', String(caloriePct)),
           },
           {
             label: t.health.currentWeight,
@@ -88,6 +107,9 @@ export function ClientDashboard() {
           { to: '/perfil?tab=favorites', label: t.profile.favorites, icon: Heart },
         ]}
       />
+
+      {/* Anúncio único para leitor de tela quando a meta é batida agora. */}
+      <p className="sr-only" aria-live="polite">{celebrating && goalReached ? t.profileUi.goalReachedToday : ''}</p>
 
       {/* O que fazer agora (check-in, pedidos do nutricionista, rotina) vem antes da lista de descoberta. */}
       <NextActions userId={user.id} />

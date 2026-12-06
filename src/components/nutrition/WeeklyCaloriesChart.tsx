@@ -82,7 +82,7 @@ export function WeeklyCaloriesChart({ entries, goal, selectedDate, onSelectDate,
               >
                 <div
                   className={cn(
-                    'w-full max-w-[28px] rounded-t-md transition-all',
+                    'w-full max-w-[28px] rounded-t-md transition-[height,background-color] duration-300 ease-out-expo motion-reduce:transition-none',
                     d.calories === 0
                       ? 'bg-slate-200 dark:bg-slate-800'
                       : over

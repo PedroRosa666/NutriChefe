@@ -6,6 +6,8 @@ import { useHealthProfileStore } from '../../store/health-profile';
 import { useNutritionTrackingStore } from '../../store/nutrition-tracking';
 import { useOwnPremium } from '../../store/premium';
 import { achievementsFor, weeklyChallenges, type Progress } from '../../lib/achievements';
+import { newlyUnlocked, readCelebrations, streakGrew, writeCelebrations } from '../../lib/celebrations';
+import { CountUp } from '../common/CountUp';
 import { getMyProgress } from '../../services/progress';
 import { listPlanViews } from '../../services/plans';
 import { useAuthStore } from '../../store/auth';
@@ -28,6 +30,28 @@ export function ProgressPanel() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [hasPlan, setHasPlan] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  // Comemorações (frente 4): conquistas novas desde a última visita e sequência que subiu.
+  const healthLoaded = useHealthProfileStore((s) => s.loaded);
+  const [fresh, setFresh] = useState<string[]>([]);
+  const [streakFrom, setStreakFrom] = useState<number | null>(null);
+  const [achOpen, setAchOpen] = useState(false);
+
+  useEffect(() => {
+    // Espera o perfil de saúde: conquistas de perda de peso dependem do objetivo, e sem ele
+    // apareceriam "novas" assim que o perfil chegasse.
+    if (!progress || !userId || !healthLoaded) return;
+    const keys = achievementsFor(progress, goal).filter((a) => a.unlocked).map((a) => a.key);
+    const seen = readCelebrations(userId);
+    const news = newlyUnlocked(seen.achievements ?? null, keys);
+    const grew = streakGrew(seen.streak ?? null, progress.streak);
+    // Guarda a união: uma conquista que some (objetivo trocado) e volta não comemora de novo.
+    writeCelebrations(userId, { achievements: Array.from(new Set([...(seen.achievements ?? []), ...keys])), streak: progress.streak });
+    if (news.length) {
+      setFresh(news);
+      setAchOpen(true);
+    }
+    if (grew) setStreakFrom(seen.streak ?? 0);
+  }, [progress, userId, goal, healthLoaded]);
 
   useEffect(() => {
     getMyProgress()
@@ -47,7 +71,11 @@ export function ProgressPanel() {
   const achievements = achievementsFor(progress, goal);
   const unlocked = achievements.filter((a) => a.unlocked).length;
   // Primeiro as conquistadas; das que faltam, as mais perto de sair.
-  const ordered = [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || b.value / b.target - a.value / a.target);
+  // Conquista nova vem antes de todas: o bloco abre sozinho por causa dela, então ela tem de estar nas 6 primeiras.
+  const isFresh = (key: string) => Number(fresh.includes(key));
+  const ordered = [...achievements].sort(
+    (a, b) => isFresh(b.key) - isFresh(a.key) || Number(b.unlocked) - Number(a.unlocked) || b.value / b.target - a.value / a.target,
+  );
   const visible = showAll ? ordered : ordered.slice(0, 6);
   const challenges = weeklyChallenges(progress, hasPlan);
   const allDone = challenges.every((ch) => ch.done);
@@ -63,21 +91,48 @@ export function ProgressPanel() {
   // Celular (frente 3): conquistas e desafios num bloco só, recolhidos, com o resumo na linha fechada.
   return (
     <section aria-label={c.progressTitle} className="surface divide-y divide-slate-200/70 px-5 dark:divide-slate-700/60">
+      {/* Anúncio único das conquistas novas para leitor de tela. */}
+      <p className="sr-only" aria-live="polite">
+        {fresh.map((k) => c.newAchievement.replace('{name}', c.achievements[k as keyof typeof c.achievements]?.title ?? k)).join('. ')}
+      </p>
       <Collapsible
+        open={achOpen}
+        onToggle={setAchOpen}
         icon={<Award className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />}
         title={c.progressTitle}
-        summary={[
-          c.unlocked.replace('{n}', String(unlocked)).replace('{total}', String(achievements.length)),
-          progress.streak ? c.streak.replace('{n}', String(progress.streak)) : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        summary={
+          <>
+            {c.unlocked.replace('{n}', String(unlocked)).replace('{total}', String(achievements.length))}
+            {/* Sequência que subiu conta também aqui: o bloco só abre sozinho com conquista nova. */}
+            {progress.streak > 0 && (
+              <>
+                {' · '}
+                {c.streak.split('{n}')[0]}
+                <CountUp from={streakFrom} to={progress.streak} />
+                {c.streak.split('{n}')[1]}
+              </>
+            )}
+          </>
+        }
       >
         <div className="flex items-center gap-3 py-1">
-          <Flame className={cn('h-7 w-7 flex-shrink-0', progress.streak ? 'text-orange-500' : 'text-slate-300 dark:text-slate-600')} aria-hidden="true" />
+          {/* `key` com o valor de partida: se a sequência subir de novo na mesma visita, pulsa outra vez. */}
+          <Flame
+            key={streakFrom ?? 'still'}
+            className={cn('h-7 w-7 flex-shrink-0', progress.streak ? 'text-orange-500' : 'text-slate-300 dark:text-slate-600', streakFrom !== null && 'nc-pulse')}
+            aria-hidden="true"
+          />
           <div>
             <p className="font-semibold text-slate-900 dark:text-white">
-              {progress.streak ? c.streak.replace('{n}', String(progress.streak)) : c.streakZero}
+              {progress.streak ? (
+                <>
+                  {c.streak.split('{n}')[0]}
+                  <CountUp from={streakFrom} to={progress.streak} />
+                  {c.streak.split('{n}')[1]}
+                </>
+              ) : (
+                c.streakZero
+              )}
             </p>
             {progress.best_streak > 0 && <p className="text-xs text-slate-500 dark:text-slate-400">{c.best.replace('{n}', String(progress.best_streak))}</p>}
           </div>
@@ -87,7 +142,13 @@ export function ProgressPanel() {
           {visible.map((a) => {
             const label = c.achievements[a.key];
             return (
-              <li key={a.key} className="flex gap-2.5 border-t border-slate-200/70 py-2.5 dark:border-slate-700/60">
+              <li
+                key={a.key}
+                className={cn(
+                  'flex gap-2.5 border-t border-slate-200/70 py-2.5 dark:border-slate-700/60',
+                  fresh.includes(a.key) && 'nc-highlight -mx-2 px-2',
+                )}
+              >
                 {a.unlocked ? (
                   <Award className="mt-0.5 h-4 w-4 flex-shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
                 ) : (

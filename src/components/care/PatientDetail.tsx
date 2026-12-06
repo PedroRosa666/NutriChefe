@@ -451,6 +451,8 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
         />
       )}
 
+      {/* Conteúdo da aba: `key` troca com a aba e o conteúdo novo esmaece (frente 4). */}
+      <div key={tab} className="nc-fade-in">
       {tab === 'summary' && (
         <div className="space-y-6">
           {checkinsOn === false && (
@@ -769,6 +771,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
       {tab === 'messages' && user && (
         <ChatThread nutritionistId={user.id} clientId={patientId} otherName={link.person.full_name ?? ''} tall />
       )}
+      </div>
     </div>
   );
 }

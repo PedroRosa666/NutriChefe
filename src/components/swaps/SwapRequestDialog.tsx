@@ -62,8 +62,8 @@ export function SwapRequestDialog({ planId, item, itemLabel, onClose, onSent }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="swap-dialog-title">
-      <div ref={dialogRef} className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 dark:bg-slate-900">
+    <div className="backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="swap-dialog-title">
+      <div ref={dialogRef} className="dialog-in max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:rounded-2xl sm:p-5 dark:bg-slate-900">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 id="swap-dialog-title" className="flex items-center gap-2 text-lg font-semibold text-slate-900 dark:text-white">

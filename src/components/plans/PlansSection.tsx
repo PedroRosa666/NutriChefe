@@ -705,7 +705,8 @@ export function PlansSection({ clientId, mode, goals, allergies, preferences, re
       </div>
       {dayHasOptions && <p className="-mt-3 text-xs text-slate-500 dark:text-slate-400">{t.plan.firstOptionNote}</p>}
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+      {/* `key` com o dia: ao trocar de dia, as refeições novas esmaecem (frente 4). */}
+      <div key={day} className="nc-fade-in grid grid-cols-1 gap-3 md:grid-cols-2">
         {/* Os blocos na ordem prescrita, com o nome escrito pelo profissional; bloco sem itens no dia não aparece. */}
         {dayMeals.map((meal) => {
           const blockItems = mealItems(dayItems, meal.id, day);

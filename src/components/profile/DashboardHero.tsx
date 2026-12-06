@@ -14,7 +14,18 @@ export interface QuickAction {
 }
 
 /** Anel de progresso (ex.: calorias do dia frente à meta). */
-export function ProgressRing({ value, max, children }: { value: number; max: number; children: ReactNode }) {
+export function ProgressRing({
+  value,
+  max,
+  celebrate = false,
+  children,
+}: {
+  value: number;
+  max: number;
+  /** Meta do dia batida agora: um anel irmão expande e some (uma vez; frente 4). */
+  celebrate?: boolean;
+  children: ReactNode;
+}) {
   const size = 104;
   const stroke = 10;
   const r = (size - stroke) / 2;
@@ -23,6 +34,7 @@ export function ProgressRing({ value, max, children }: { value: number; max: num
   const over = max > 0 && value > max * 1.1;
   return (
     <div className="relative h-[104px] w-[104px] flex-shrink-0">
+      {celebrate && <span aria-hidden="true" className="nc-glow absolute inset-0 rounded-full border-[6px] border-white" />}
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} className="stroke-white/25" />
         <circle

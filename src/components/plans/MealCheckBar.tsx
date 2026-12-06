@@ -33,6 +33,17 @@ export function MealCheckBar({ items, check, busy, itemName, onSave, onClear }: 
   const [panel, setPanel] = useState<'choose' | 'note' | null>(null);
   const [picks, setPicks] = useState<Record<number, number>>({});
   const [note, setNote] = useState('');
+  // "Comi" marcado agora (não o que já veio salvo): o ✓ se desenha e o botão dá um "pop" (frente 4).
+  // Só depois de um toque em "Comi" (`armed`): marcação que chega do banco ao abrir fica parada.
+  // Ajuste de estado no render, quando a marcação muda.
+  const [seenStatus, setSeenStatus] = useState(check?.status);
+  const [armed, setArmed] = useState(false);
+  const [justAte, setJustAte] = useState(false);
+  if (check?.status !== seenStatus) {
+    setSeenStatus(check?.status);
+    setJustAte(armed && check?.status === 'ate');
+    setArmed(false);
+  }
 
   const ate = () => {
     // Com opções "escolha 1": primeiro a pessoa diz qual comeu.
@@ -40,15 +51,18 @@ export function MealCheckBar({ items, check, busy, itemName, onSave, onClear }: 
       setPanel('choose');
       return;
     }
+    setArmed(true);
     onSave('ate', fixed, '');
   };
 
   const confirmAte = () => {
     const chosen = groups.map((g) => (g.kind === 'choice' ? g.items[picks[g.group] ?? 0] : null)).filter((i): i is MealPlanItem => Boolean(i));
+    setArmed(true);
     onSave('ate', [...fixed, ...chosen], '');
     setPanel(null);
   };
 
+  const celebrate = (status: CheckStatus) => status === 'ate' && justAte && check?.status === 'ate';
   const chip = (status: CheckStatus, label: string, Icon: typeof Check, onClick: () => void) => (
     <button
       type="button"
@@ -56,13 +70,21 @@ export function MealCheckBar({ items, check, busy, itemName, onSave, onClear }: 
       disabled={busy}
       aria-pressed={check?.status === status}
       className={cn(
+        'press',
+        celebrate(status) && 'nc-pop',
         'inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-2 text-xs font-semibold transition-colors disabled:opacity-60 sm:flex-none sm:gap-1.5 sm:px-2.5',
         check?.status === status
           ? STYLE[status]
           : 'border-transparent bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
       )}
     >
-      <Icon className="h-3.5 w-3.5" />
+      {celebrate(status) ? (
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path pathLength={1} className="nc-draw" d="M20 6 9 17l-5-5" />
+        </svg>
+      ) : (
+        <Icon className="h-3.5 w-3.5" />
+      )}
       {label}
     </button>
   );
