@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Bot, CalendarRange, Leaf, Stethoscope } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { EASE_OUT } from '../../lib/motion';
 
 /** Apresentação para quem ainda não tem conta. */
 export function LandingHero() {
@@ -14,10 +12,9 @@ export function LandingHero() {
   ];
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
+    // Sem entrada animada (frente 5, 13/12): o título é o conteúdo principal (LCP) da Home do visitante, e
+    // começar invisível esperando o JavaScript atrasava o primeiro desenho em segundos no celular.
+    <section
       className="surface relative mb-10 overflow-hidden bg-gradient-to-br from-[rgb(209_245_226)] via-white to-[rgb(255_226_204)] px-6 py-10 sm:px-10 sm:py-14 dark:from-emerald-900/75 dark:via-slate-900/85 dark:to-[rgb(96_50_34/0.7)]"
     >
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-emerald-300/30 blur-3xl dark:bg-emerald-500/10" />
@@ -58,7 +55,7 @@ export function LandingHero() {
           ))}
         </ul>
       </div>
-    </motion.section>
+    </section>
   );
 }
 

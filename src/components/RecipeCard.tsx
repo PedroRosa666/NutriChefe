@@ -13,9 +13,11 @@ import { recipePath } from '../lib/recipe-url';
 
 interface RecipeCardProps {
   recipe: Recipe;
+  /** Primeira foto da grade: baixa já e com prioridade (conteúdo principal de quem está logado). */
+  priority?: boolean;
 }
 
-export function RecipeCard({ recipe }: RecipeCardProps) {
+export function RecipeCard({ recipe, priority = false }: RecipeCardProps) {
   const navigate = useNavigate();
   const { favoriteRecipes, addToFavorites, removeFromFavorites } = useRecipesStore();
   const { isAuthenticated } = useAuthStore();
@@ -99,7 +101,9 @@ export function RecipeCard({ recipe }: RecipeCardProps) {
         <img
           src={recipe.image || RECIPE_PLACEHOLDER}
           alt={recipe.title}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          // Atributo em minúsculas: o React 18 ainda não conhece fetchPriority e avisaria no console.
+          {...({ fetchpriority: priority ? 'high' : 'auto' } as Record<string, string>)}
           decoding="async"
           className="media-zoom relative h-full w-full object-cover"
           onError={(e) => {

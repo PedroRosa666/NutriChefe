@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { CLIENT_CONTRACT } from './src/lib/client-contract.ts';
 import { SECURITY_HEADERS } from './worker/security-headers.ts';
@@ -24,8 +25,27 @@ ${Object.entries(SECURITY_HEADERS).map(([name, value]) => `  ${name}: ${value}`)
 `;
 
 // https://vitejs.dev/config/
-export default defineConfig({
+// Conexão antecipada com o Supabase (frente 5, rapidez): o navegador abre a conexão enquanto baixa o
+// JavaScript, e a primeira busca de receitas não espera DNS + TLS. Sem a variável, nada é gerado.
+function supabasePreconnect(mode: string) {
+  let origin = '';
+  try {
+    const url = loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL;
+    origin = url ? new URL(url).origin : '';
+  } catch {
+    origin = '';
+  }
+  return {
+    name: 'nutrichef-preconnect',
+    transformIndexHtml() {
+      return origin ? [{ tag: 'link', attrs: { rel: 'preconnect', href: origin, crossorigin: '' }, injectTo: 'head-prepend' as const }] : [];
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
+    supabasePreconnect(mode),
     react(),
     {
       // /version.json diz qual contrato o site no ar entende: o aviso de atualização só aparece
@@ -64,4 +84,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

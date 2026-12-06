@@ -1,11 +1,17 @@
-import { useState, useRef, useEffect, type ComponentType } from 'react';
+import { useState, useRef, useEffect, Suspense, type ComponentType } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Menu, LogOut, User as UserIcon, Bot, Users, ChevronDown, ChevronRight, ShieldCheck, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 import type { Translations } from '../hooks/useTranslation';
 import { useAuthStore } from '../store/auth';
 import { useFiltersStore } from '../store/filters';
-import { AuthModal } from './AuthModal';
+import { lazyNamed } from '../lib/stale-build';
+import { whenIdle } from '../lib/idle';
+
+// Janela de entrar/cadastrar fora do arquivo principal (frente 5): baixa quando o navegador fica
+// ocioso, para abrir na hora sem atrasar o primeiro desenho da Home.
+const loadAuthModal = () => import('./AuthModal');
+const AuthModal = lazyNamed(loadAuthModal, 'AuthModal');
 import { AppearanceSettings, ThemeSwitch } from './common/ThemeSwitch';
 import { LanguageSwitch } from './common/LanguageSwitch';
 import { NotificationBell } from './common/NotificationBell';
@@ -137,6 +143,10 @@ export function Header({ onProfileClick, onAIMentoringClick }: HeaderProps) {
   const isAdmin = usePremiumStore((s) => s.isAdmin);
   const { searchQuery, setSearchQuery } = useFiltersStore();
   const t = useTranslation();
+
+  useEffect(() => {
+    if (!isAuthenticated) return whenIdle(() => { void loadAuthModal(); });
+  }, [isAuthenticated]);
 
   const handleOpenAuth = (mode: 'signin' | 'signup') => {
     setAuthModalMode(mode);
@@ -516,15 +526,19 @@ export function Header({ onProfileClick, onAIMentoringClick }: HeaderProps) {
         </AnimatePresence>
       </header>
 
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => {
-          setIsAuthModalOpen(false);
-          const signedIn = useAuthStore.getState().isAuthenticated;
-          if (onLoginRoute && !signedIn) navigate('/', { replace: true });
-        }}
-        initialMode={authModalMode}
-      />
+      {isAuthModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal
+            isOpen
+            onClose={() => {
+              setIsAuthModalOpen(false);
+              const signedIn = useAuthStore.getState().isAuthenticated;
+              if (onLoginRoute && !signedIn) navigate('/', { replace: true });
+            }}
+            initialMode={authModalMode}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

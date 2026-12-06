@@ -1,11 +1,16 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useLocation, useNavigate, useOutlet, useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Header } from '../components/Header';
 import { RecipeCard } from '../components/RecipeCard';
 import { CategoryFilter } from '../components/CategoryFilter';
 import { AdvancedFilters } from '../components/filters/AdvancedFilters';
-import { CreateRecipeForm } from '../components/CreateRecipeForm';
+import { lazyNamed } from '../lib/stale-build';
+import { whenIdle } from '../lib/idle';
+
+// Formulário de criar receita fora do arquivo principal (frente 5): só nutricionista usa; baixa no ócio.
+const loadCreateRecipeForm = () => import('../components/CreateRecipeForm');
+const CreateRecipeForm = lazyNamed(loadCreateRecipeForm, 'CreateRecipeForm');
 import { useFiltersStore } from '../store/filters';
 import { useRecipesStore } from '../store/recipes';
 import { useAuthStore } from '../store/auth';
@@ -78,15 +83,11 @@ export function HomePage() {
   }, [filters]);
 
   // Baixa o código do modal de receita enquanto a pessoa olha a lista.
+  useEffect(() => whenIdle(() => { void import('./RecipePage'); }), []);
+  const canCreate = isAuthenticated && isNutritionist();
   useEffect(() => {
-    const load = () => { import('./RecipePage'); };
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(load);
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = setTimeout(load, 1500);
-    return () => clearTimeout(id);
-  }, []);
+    if (canCreate) return whenIdle(() => { void loadCreateRecipeForm(); });
+  }, [canCreate]);
 
   // Categoria de dieta: além do rótulo, os ingredientes precisam servir (rótulo errado não engana o filtro).
   const isDietCategory = ['vegan', 'vegetarian', 'glutenFree'].includes(category);
@@ -189,7 +190,7 @@ export function HomePage() {
               {filteredRecipes.map((recipe, i) =>
                 i < 6 ? (
                   <div key={recipe.id} className="rise-in" style={{ ['--i' as string]: i }}>
-                    <RecipeCard recipe={recipe} />
+                    <RecipeCard recipe={recipe} priority={i === 0} />
                   </div>
                 ) : (
                   <RecipeCard key={recipe.id} recipe={recipe} />
@@ -205,10 +206,11 @@ export function HomePage() {
           )}
         </div>
 
-        <CreateRecipeForm
-          isOpen={isCreateModalOpen}
-          onClose={() => setIsCreateModalOpen(false)}
-        />
+        {isCreateModalOpen && (
+          <Suspense fallback={null}>
+            <CreateRecipeForm isOpen onClose={() => setIsCreateModalOpen(false)} />
+          </Suspense>
+        )}
 
         <AnimatePresence>
           {location.pathname.startsWith('/receita/') && <div key={location.pathname}>{outlet}</div>}

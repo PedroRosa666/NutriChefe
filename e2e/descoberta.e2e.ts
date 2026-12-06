@@ -13,7 +13,10 @@ test.describe('descoberta de recursos', () => {
     await card.getByRole('button', { name: 'Esconder' }).click();
     await expect(card).toHaveCount(0);
     await patient.page.reload();
-    await expect(patient.page.getByRole('heading', { name: 'Próximas ações' })).toBeVisible();
+    // Espera o Meu dia montar pelo topo (as "Próximas ações" somem quando a demonstração reaproveitada
+    // já não tem pendência) e confere o cartão depois dos blocos carregarem.
+    await expect(patient.page.getByRole('heading', { name: /Paciente!/ })).toBeVisible();
+    await expect(patient.page.getByRole('heading', { name: 'Meu nutricionista' })).toBeVisible();
     await expect(patient.page.getByRole('region', { name: 'Comece por aqui' })).toHaveCount(0);
     expect(patient.errors).toEqual([]);
     await patient.context.close();
