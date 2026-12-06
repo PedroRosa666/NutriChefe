@@ -189,6 +189,11 @@ export const en: Translations = {
     short: 'Filters',
     categoriesTitle: 'Categories',
     minRating: 'Minimum Rating',
+    ratingLevels: {
+      good: { title: 'Highly rated', hint: 'Rated 4 or more' },
+      great: { title: 'Excellent', hint: 'Rated 4.5 or more' },
+      top: { title: 'Top rated', hint: 'Only 5-star recipes' },
+    },
     clearAll: 'Clear All Filters',
     prepTime: {
       quick: 'Quick (≤15 min)',
@@ -204,7 +209,13 @@ export const en: Translations = {
     createRecipe: 'Create Recipe',
     noRecipes: 'No recipes found. Try other words or clear the filters.',
     noRecipesGuest: 'No recipes found. Try other words, clear the filters or log in to see more.',
-    loadMore: 'Show more recipes',
+    pagination: {
+      nav: 'Recipe pages',
+      prev: 'Previous page',
+      next: 'Next page',
+      page: 'Page {n}',
+      showing: '{from}–{to} of {total} recipes',
+    },
   },
 
   profile: {

@@ -18,10 +18,10 @@ export function LandingHero() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: EASE_OUT }}
-      className="relative mb-10 overflow-hidden rounded-3xl border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-6 py-10 shadow-sm sm:px-10 sm:py-14 dark:border-emerald-900/40 dark:from-emerald-900/30 dark:via-slate-900/60 dark:to-teal-900/20"
+      className="surface relative mb-10 overflow-hidden bg-gradient-to-br from-[rgb(209_245_226)] via-white to-[rgb(255_226_204)] px-6 py-10 sm:px-10 sm:py-14 dark:from-emerald-900/75 dark:via-slate-900/85 dark:to-[rgb(96_50_34/0.7)]"
     >
       <div aria-hidden className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-emerald-300/30 blur-3xl dark:bg-emerald-500/10" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-teal-200/40 blur-3xl dark:bg-teal-500/10" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-accent/25 blur-3xl dark:bg-accent/15" />
 
       <div className="relative max-w-3xl">
         <span className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200">

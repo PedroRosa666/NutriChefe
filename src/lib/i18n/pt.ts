@@ -186,6 +186,11 @@ export const pt = {
     short: 'Filtros',
     categoriesTitle: 'Categorias',
     minRating: 'Avaliação mínima',
+    ratingLevels: {
+      good: { title: 'Muito bem avaliadas', hint: 'Nota 4 ou mais' },
+      great: { title: 'Excelentes', hint: 'Nota 4,5 ou mais' },
+      top: { title: 'Nota máxima', hint: 'Só as com 5 estrelas' },
+    },
     clearAll: 'Limpar todos os filtros',
     prepTime: {
       quick: 'Rápido (≤15 min)',
@@ -201,7 +206,13 @@ export const pt = {
     createRecipe: 'Criar receita',
     noRecipes: 'Nenhuma receita encontrada. Tente outras palavras ou limpe os filtros.',
     noRecipesGuest: 'Nenhuma receita encontrada. Tente outras palavras, limpe os filtros ou entre para ver mais.',
-    loadMore: 'Ver mais receitas',
+    pagination: {
+      nav: 'Páginas de receitas',
+      prev: 'Página anterior',
+      next: 'Próxima página',
+      page: 'Página {n}',
+      showing: '{from}–{to} de {total} receitas',
+    },
   },
 
   profile: {
@@ -423,7 +434,7 @@ export const pt = {
   },
 
   recipe: {
-    recipeTitle: 'Titulo',
+    recipeTitle: 'Título',
     recipeImageURL: 'URL da imagem',
     uploadImage: 'Enviar foto',
     uploadingImage: 'Enviando...',

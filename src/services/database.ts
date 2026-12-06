@@ -92,7 +92,8 @@ const CARD_SELECT = `
   profiles:author_card(full_name, user_type, avatar_url)
 `;
 
-export const RECIPES_PAGE_SIZE = 24;
+/** Receitas por página na grade da tela inicial (páginas numeradas, 13/12). */
+export const RECIPES_PAGE_SIZE = 12;
 
 export interface RecipeFilters {
   query: string;
@@ -289,25 +290,31 @@ export async function deleteRecipe(recipeId: string) {
 
 const toRecipes = (rows: unknown[] | null) => (rows ?? []).map((r) => convertDatabaseRecipeToAppRecipe(r as DatabaseRecipe));
 
-/** Uma página da grade, com a busca e os filtros aplicados no servidor (search_recipes). */
-export async function searchRecipes(filters: RecipeFilters, page: number): Promise<{ recipes: Recipe[]; hasMore: boolean }> {
+/**
+ * Uma página da grade (`page` a partir de 0), com a busca e os filtros aplicados no servidor
+ * (search_recipes) e o total de receitas encontradas, para as páginas numeradas.
+ */
+export async function searchRecipes(filters: RecipeFilters, page: number): Promise<{ recipes: Recipe[]; total: number }> {
   const from = page * RECIPES_PAGE_SIZE;
-  // Pede um a mais para saber se existe a próxima página sem contar o total.
-  const { data, error } = await supabase
-    .rpc('search_recipes', {
-      p_query: filters.query.trim(),
-      p_category: filters.category === 'all' ? sqlArg(null) : filters.category,
-      p_difficulty: sqlArg(filters.difficulty),
-      p_min_rating: sqlArg(filters.minRating),
-      p_prep: sqlArg(filters.prepTimeRange),
-    })
+  const { data, error, count } = await supabase
+    .rpc(
+      'search_recipes',
+      {
+        p_query: filters.query.trim(),
+        p_category: filters.category === 'all' ? sqlArg(null) : filters.category,
+        p_difficulty: sqlArg(filters.difficulty),
+        p_min_rating: sqlArg(filters.minRating),
+        p_prep: sqlArg(filters.prepTimeRange),
+      },
+      { count: 'exact' },
+    )
     .select(CARD_SELECT)
     .order('created_at', { ascending: false })
     .order('id')
-    .range(from, from + RECIPES_PAGE_SIZE);
+    .range(from, from + RECIPES_PAGE_SIZE - 1);
   if (error) throw error;
-  const rows = toRecipes(data);
-  return { recipes: rows.slice(0, RECIPES_PAGE_SIZE), hasMore: rows.length > RECIPES_PAGE_SIZE };
+  const recipes = toRecipes(data);
+  return { recipes, total: count ?? from + recipes.length };
 }
 
 /**

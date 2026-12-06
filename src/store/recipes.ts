@@ -8,20 +8,25 @@ import { appErrorTexts, feedback } from '../lib/i18n/current';
 import { errorCode, errorText } from '../lib/app-errors';
 
 // Receitas em camadas, para o catálogo crescer sem o app baixar tudo:
-// - cards: a grade da tela inicial, de página em página, com busca e filtros no servidor;
+// - cards: uma página numerada da grade da tela inicial, com busca e filtros no servidor;
 // - index: cartões de todo o catálogo, só quando uma ferramenta precisa escolher entre
 //   todas (gerador e editor de plano, trocas, diário, "O que tem em casa?");
 // - details: receitas completas (preparo e avaliações), carregadas ao abrir;
 // - mine: receitas do próprio autor, completas (painel e conteúdo do nutricionista).
 interface RecipesState {
   cards: Recipe[];
-  cardsHasMore: boolean;
+  /** Página aberta, a partir de 0. */
+  cardsPage: number;
+  /** Total de receitas que a busca e os filtros encontram (todas as páginas). */
+  cardsTotal: number;
   cardsLoading: boolean;
-  cardsLoadingMore: boolean;
   cardsError: boolean;
   cardsFilters: RecipeFilters | null;
-  loadCards: (filters: RecipeFilters, options?: { silent?: boolean }) => Promise<void>;
-  loadMoreCards: () => Promise<void>;
+  /**
+   * Sem `page`: com os mesmos filtros fica na página aberta (voltar de uma receita, recarregar);
+   * com filtros novos volta à primeira.
+   */
+  loadCards: (filters: RecipeFilters, options?: { silent?: boolean; page?: number }) => Promise<void>;
 
   index: Recipe[];
   indexLoaded: boolean;
@@ -52,6 +57,9 @@ interface RecipesState {
   clearUserData: () => void;
 }
 
+const sameFilters = (a: RecipeFilters, b: RecipeFilters | null) =>
+  !!b && a.query === b.query && a.category === b.category && a.difficulty === b.difficulty && a.minRating === b.minRating && a.prepTimeRange === b.prepTimeRange;
+
 // Respostas atrasadas (a pessoa digitou de novo) não sobrescrevem a busca atual.
 let cardsRequest = 0;
 let indexPromise: Promise<Recipe[]> | null = null;
@@ -60,41 +68,31 @@ const toast = () => useToastStore.getState().showToast;
 
 export const useRecipesStore = create<RecipesState>((set, get) => ({
   cards: [],
-  cardsHasMore: false,
+  cardsPage: 0,
+  cardsTotal: 0,
   cardsLoading: false,
-  cardsLoadingMore: false,
   cardsError: false,
   cardsFilters: null,
 
   loadCards: async (filters, options) => {
     const request = ++cardsRequest;
-    set({ cardsFilters: filters, cardsError: false, ...(options?.silent ? {} : { cardsLoading: true }) });
+    const current = get();
+    const page = Math.max(0, options?.page ?? (sameFilters(filters, current.cardsFilters) ? current.cardsPage : 0));
+    set({ cardsFilters: filters, cardsPage: page, cardsError: false, ...(options?.silent ? {} : { cardsLoading: true }) });
     try {
-      const { recipes, hasMore } = await db.searchRecipes(filters, 0);
+      const { recipes, total } = await db.searchRecipes(filters, page);
       if (request !== cardsRequest) return;
-      set({ cards: recipes, cardsHasMore: hasMore, cardsLoading: false });
+      // Página que deixou de existir (receita apagada, catálogo menor): vai para a última.
+      const last = Math.max(0, Math.ceil(total / db.RECIPES_PAGE_SIZE) - 1);
+      if (recipes.length === 0 && page > last) {
+        await get().loadCards(filters, { silent: options?.silent, page: last });
+        return;
+      }
+      set({ cards: recipes, cardsTotal: total, cardsLoading: false });
     } catch (error) {
       if (request !== cardsRequest) return;
       console.error('Error fetching recipes:', error);
       set({ cardsLoading: false, cardsError: true });
-      toast()(feedback().recipes.loadError, 'error');
-    }
-  },
-
-  loadMoreCards: async () => {
-    const { cardsFilters, cardsHasMore, cardsLoading, cardsLoadingMore, cards } = get();
-    if (!cardsFilters || !cardsHasMore || cardsLoading || cardsLoadingMore) return;
-    const request = cardsRequest;
-    set({ cardsLoadingMore: true });
-    try {
-      const page = Math.ceil(cards.length / db.RECIPES_PAGE_SIZE);
-      const { recipes, hasMore } = await db.searchRecipes(cardsFilters, page);
-      if (request !== cardsRequest) return;
-      const seen = new Set(cards.map((r) => r.id));
-      set({ cards: [...cards, ...recipes.filter((r) => !seen.has(r.id))], cardsHasMore: hasMore, cardsLoadingMore: false });
-    } catch (error) {
-      console.error('Error fetching more recipes:', error);
-      set({ cardsLoadingMore: false });
       toast()(feedback().recipes.loadError, 'error');
     }
   },

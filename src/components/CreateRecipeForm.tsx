@@ -1,6 +1,7 @@
 import React, { useRef, useState, useId } from 'react';
 import { useDialog } from '../hooks/useDialog';
-import { X, Plus, Minus } from 'lucide-react';
+import { X, Plus, Minus, FileText, Clock, UtensilsCrossed, ListOrdered, Activity } from 'lucide-react';
+import { RecipeFormHeader, RecipeFormSection, recipeDialogClass } from './recipe/RecipeFormParts';
 import { useRecipesStore } from '../store/recipes';
 import { confirmDialog } from '../store/confirm';
 import { useAuthStore } from '../store/auth';
@@ -55,32 +56,8 @@ const inputClass =
 const labelClass =
   'block text-sm md:text-base font-medium text-slate-700 dark:text-slate-100';
 
-const sectionTitleClass =
-  'text-base font-semibold text-slate-800 dark:text-slate-100';
-
-// Componente de seção para manter layout consistente
-interface FormSectionProps {
-  title?: React.ReactNode;
-  description?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}
-
-function FormSection({ title, description, children, className }: FormSectionProps) {
-  return (
-    <section className={cn('space-y-3', className)}>
-      {(title || description) && (
-        <header className="space-y-1">
-          {title && <h3 className={sectionTitleClass}>{title}</h3>}
-          {description && (
-            <p className="text-sm text-slate-500 dark:text-slate-400">{description}</p>
-          )}
-        </header>
-      )}
-      {children}
-    </section>
-  );
-}
+// Seções e cabeçalho comuns aos dois formulários (RecipeFormParts).
+const FormSection = RecipeFormSection;
 
 export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
   const fid = useId();
@@ -191,7 +168,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
 
   return (
     <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm sm:p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-recipe-title" className="dialog-in relative h-[100dvh] w-full max-w-3xl overflow-y-auto sm:h-auto sm:max-h-[90vh] sm:rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-emerald-50/40 shadow-2xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="create-recipe-title" className={recipeDialogClass}>
         {/* Botão fechar */}
         <button
           type="button"
@@ -203,19 +180,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
         </button>
 
         {/* Header */}
-        <div className="border-b border-slate-100/80 px-4 pb-4 pt-5 pr-14 dark:border-slate-800/80 sm:px-7">
-          <div className="flex flex-col gap-1">
-            <p className="inline-flex w-fit items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-              {t.recipe.CreateRecipe}
-            </p>
-            <h2 id="create-recipe-title" className="text-xl font-semibold text-slate-900 dark:text-slate-50 sm:text-2xl">
-              {t.recipe.CreateNewRecipe}
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 sm:text-base">
-              {t.recipe.details}
-            </p>
-          </div>
-        </div>
+        <RecipeFormHeader titleId="create-recipe-title" title={t.recipe.CreateNewRecipe} />
 
         {/* Formulário */}
         <form
@@ -223,7 +188,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           className="space-y-8 px-4 pb-7 pt-5 text-base sm:px-7"
         >
           {/* Título / Imagem */}
-          <FormSection>
+          <FormSection title={t.recipe.details} icon={<FileText className="h-4 w-4" />} tone="emerald">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="space-y-1.5">
                 <label htmlFor={`${fid}-1`} className={labelClass}>{t.recipe.recipeTitle}</label>
@@ -250,7 +215,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           </FormSection>
 
           {/* Descrição */}
-          <FormSection description={t.recipe.details}>
+          <FormSection>
             <div className="space-y-1.5">
               <label htmlFor={`${fid}-3`} className={labelClass}>{t.recipe.recipeDescription}</label>
               <textarea id={`${fid}-3`}
@@ -266,7 +231,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           </FormSection>
 
           {/* Tempo / dificuldade / categoria */}
-          <FormSection>
+          <FormSection title={t.recipe.prepTime} icon={<Clock className="h-4 w-4" />} tone="amber">
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <div className="space-y-1.5">
                 <label htmlFor={`${fid}-4`} className={labelClass}>
@@ -340,7 +305,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           </FormSection>
 
           {/* Ingredientes */}
-          <FormSection title={t.recipe.ingredients}>
+          <FormSection title={t.recipe.ingredients} icon={<UtensilsCrossed className="h-4 w-4" />} tone="rose">
             <RecipeIngredientsField
               rows={rows}
               onChange={setRows}
@@ -353,7 +318,8 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           {/* Modo de preparo */}
           <FormSection
             title={t.recipe.instructions}
-            description={t.recipe.addStep}
+            icon={<ListOrdered className="h-4 w-4" />}
+            tone="sky"
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-400">
@@ -399,7 +365,7 @@ export function CreateRecipeForm({ isOpen, onClose }: CreateRecipeFormProps) {
           </FormSection>
 
           {/* Rendimento, porção e valores nutricionais */}
-          <FormSection title={`${t.recipeForm.yieldTitle} · ${t.recipe.nutritionFacts}`}>
+          <FormSection title={`${t.recipeForm.yieldTitle} · ${t.recipe.nutritionFacts}`} icon={<Activity className="h-4 w-4" />} tone="accent">
             <RecipeNutritionField draft={nutrition} onChange={setNutrition} inputClass={inputClass} labelClass={labelClass} calc={calc} />
           </FormSection>
 

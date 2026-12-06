@@ -22,6 +22,7 @@ import { cn } from '../../lib/utils';
 import { confirmDietCategory } from '../../lib/recipe-diet';
 import type { Recipe, RecipeIngredient } from '../../types/recipe';
 import { MealTypesField } from './MealTypesField';
+import { RecipeFormHeader, RecipeFormSection, recipeDialogClass } from './RecipeFormParts';
 
 type CategoryKey = keyof ReturnType<typeof useTranslation>['categories'];
 
@@ -33,37 +34,8 @@ const inputClass =
 const labelClass =
   'block text-sm md:text-base font-medium text-slate-700 dark:text-slate-100';
 
-interface FormSectionProps {
-  title?: React.ReactNode;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}
-
-function FormSection({ title, icon, action, children }: FormSectionProps) {
-  return (
-    <section className="space-y-3">
-      {(title || action) && (
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            {icon && (
-              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-900/30">
-                {icon}
-              </span>
-            )}
-            {title && (
-              <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
-                {title}
-              </h3>
-            )}
-          </div>
-          {action}
-        </div>
-      )}
-      {children}
-    </section>
-  );
-}
+// Seções e cabeçalho comuns aos dois formulários (RecipeFormParts).
+const FormSection = RecipeFormSection;
 
 interface EditRecipeFormProps {
   recipe: Recipe;
@@ -169,7 +141,7 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
 
   return (
     <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm sm:p-4">
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-recipe-title" className="dialog-in relative h-[100dvh] w-full max-w-3xl overflow-y-auto sm:h-auto sm:max-h-[90vh] sm:rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-emerald-50/40 shadow-2xl dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-950">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="edit-recipe-title" className={recipeDialogClass}>
         <button
           type="button"
           onClick={onClose}
@@ -180,27 +152,16 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
           <span className="sr-only">{t.common.close}</span>
         </button>
 
-        <div className="border-b border-slate-100/80 px-4 pb-4 pt-5 pr-14 dark:border-slate-800/80 sm:px-7">
-          <div className="flex flex-col gap-1">
-            <p className="inline-flex w-fit items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium uppercase tracking-wide text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-              {t.recipe.edit || 'Editar Receita'}
-            </p>
-            <h2 id="edit-recipe-title" className="text-xl font-semibold text-slate-900 dark:text-slate-50 sm:text-2xl">
-              {editedRecipe.title || t.recipe.edit}
-            </h2>
-            <p className="text-sm text-slate-500 dark:text-slate-400 sm:text-base">
-              {t.recipe.details}
-            </p>
-          </div>
-        </div>
+        <RecipeFormHeader titleId="edit-recipe-title" title={editedRecipe.title || t.recipe.edit} subtitle={t.recipe.edit} />
 
         <form
           onSubmit={handleSubmit}
           className="space-y-8 px-4 pb-7 pt-5 text-base sm:px-7"
         >
           <FormSection
-            title={t.recipe.recipeTitle}
-            icon={<FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            title={t.recipe.details}
+            icon={<FileText className="h-4 w-4" />}
+            tone="emerald"
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <div className="space-y-1.5">
@@ -263,7 +224,8 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
 
           <FormSection
             title={t.recipe.prepTime}
-            icon={<Clock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            icon={<Clock className="h-4 w-4" />}
+            tone="amber"
           >
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               <div className="space-y-1.5">
@@ -327,7 +289,8 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
 
           <FormSection
             title={t.recipe.ingredients}
-            icon={<UtensilsCrossed className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            icon={<UtensilsCrossed className="h-4 w-4" />}
+            tone="rose"
           >
             <RecipeIngredientsField
               rows={rows}
@@ -340,7 +303,8 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
 
           <FormSection
             title={t.recipe.instructions}
-            icon={<ListOrdered className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            icon={<ListOrdered className="h-4 w-4" />}
+            tone="sky"
             action={
               <button
                 type="button"
@@ -386,7 +350,8 @@ export function EditRecipeForm({ recipe, isOpen, onClose }: EditRecipeFormProps)
 
           <FormSection
             title={`${t.recipeForm.yieldTitle} · ${t.recipe.nutritionFacts}`}
-            icon={<Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />}
+            icon={<Activity className="h-4 w-4" />}
+            tone="accent"
           >
             <RecipeNutritionField
               draft={nutrition}

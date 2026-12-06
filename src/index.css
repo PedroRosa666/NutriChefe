@@ -42,16 +42,21 @@
   :root {
     /* Altura da barra de navegação do celular (MobileNav); o fim das páginas e as barras de salvar usam a mesma. */
     --mobile-nav-h: 4rem;
-    --nc-page: 241 239 234;        /* fundo da página: linho claro */
-    --nc-surface: 250 249 246;     /* cartões e painéis: off-white */
-    --nc-muted: 233 230 223;       /* áreas secundárias, chips, hover */
-    --nc-border: 223 219 210;
-    --nc-border-soft: 232 229 222;
-    /* Degradê do fundo: claro no topo (mesmo tom do cabeçalho), mais fundo no final. */
-    --nc-top: 250 249 245;
-    --nc-bottom: 225 220 209;
+    /* Paleta "Creme solar" (13/12, escolha do Pedro): creme de verdade, não linho acinzentado, e
+       cartões em branco quente que se destacam do fundo. */
+    --nc-page: 246 239 224;        /* fundo da página: creme */
+    --nc-surface: 255 253 248;     /* cartões e painéis: branco quente */
+    --nc-muted: 240 232 214;       /* áreas secundárias, chips, hover */
+    --nc-border: 230 219 198;
+    --nc-border-soft: 238 229 210;
+    /* Degradê do fundo: claro no topo (mesmo tom do cabeçalho), mais quente no final. */
+    --nc-top: 253 249 239;
+    --nc-bottom: 244 229 203;
+    /* Dois brilhos no alto: verde da marca à esquerda, tangerina à direita. */
     --nc-glow: 16 185 129;
-    --nc-glow-alpha: 0.09;
+    --nc-glow-alpha: 0.16;
+    --nc-glow-2: 245 108 45;
+    --nc-glow-2-alpha: 0.12;
     /* Textos secundários com contraste de 4,5:1 sobre o creme, inclusive nos fundos mais escuros
        (--nc-muted e o fim do degradê, --nc-bottom). Valores usados em tailwind.config.js, textColor. */
     --nc-text-emerald: 4 108 78;
@@ -69,9 +74,9 @@
     --nc-text-pink: 190 24 93;
     /* Destaque quente (tangerina): marcações de "hoje", pontos de disponibilidade, detalhes vivos.
        --nc-accent só em marcas e fundos; texto usa --nc-accent-ink (4,5:1 no creme). */
-    --nc-accent: 240 112 58;
-    --nc-accent-soft: 253 234 222;
-    --nc-accent-ink: 166 60 18;
+    --nc-accent: 245 108 45;
+    --nc-accent-soft: 255 229 211;
+    --nc-accent-ink: 166 56 12;
     /* Sombra das superfícies: tom quente do creme, não cinza. */
     --nc-shadow: 52 44 30;
     /* Curva única de movimento (ease-out-expo): também em tailwind.config.js e src/lib/motion.ts. */
@@ -80,16 +85,20 @@
   }
 
   .dark {
-    --nc-top: 46 56 84;
-    --nc-page: 31 38 58;
-    --nc-bottom: 19 24 38;
-    --nc-glow-alpha: 0.13;
+    /* Azul-noite mais vivo e um pouco mais fundo: os cartões (slate-900) se destacam mais. */
+    --nc-top: 40 54 96;
+    --nc-page: 25 33 60;
+    --nc-bottom: 14 19 38;
+    --nc-glow-alpha: 0.2;
+    --nc-glow-2: 255 140 80;
+    --nc-glow-2-alpha: 0.1;
     /* No escuro, os tons 400 do Tailwind: 4,5:1 sobre o azul-noite (os 600 ficavam em 2,4–3,3:1). */
     --nc-text-emerald: 52 211 153;
     --nc-text-gray: 156 163 175;
     --nc-text-slate: 148 163 184;
-    --nc-text-gray-soft: 156 163 175;
-    --nc-text-slate-soft: 148 163 184;
+    /* Texto terciário: 4,5:1 também sobre os blocos slate-800 dentro de cartões (o 156 163 175 dava 4,05). */
+    --nc-text-gray-soft: 176 184 196;
+    --nc-text-slate-soft: 170 182 200;
     --nc-text-orange: 251 146 60;
     --nc-text-red: 248 113 113;
     --nc-text-amber: 251 191 36;
@@ -98,9 +107,9 @@
     --nc-text-blue: 96 165 250;
     --nc-text-lime: 163 230 53;
     --nc-text-pink: 244 114 182;
-    --nc-accent: 251 146 90;
-    --nc-accent-soft: 90 52 40;
-    --nc-accent-ink: 253 186 140;
+    --nc-accent: 255 140 80;
+    --nc-accent-soft: 96 50 34;
+    --nc-accent-ink: 255 190 145;
     --nc-shadow: 0 0 0;
     color-scheme: dark;
   }
@@ -124,10 +133,11 @@
     /* clip (e não hidden) para não quebrar o cabeçalho sticky. */
     overflow-x: clip;
     overscroll-behavior-x: none;
-    /* Um brilho verde suave no alto (cor da marca) sobre o degradê vertical da página toda. */
+    /* Dois brilhos suaves no alto (verde da marca e tangerina) sobre o degradê vertical da página toda. */
     background-color: rgb(var(--nc-page));
     background-image:
-      radial-gradient(1100px 480px at 50% -140px, rgb(var(--nc-glow) / var(--nc-glow-alpha)), transparent 70%),
+      radial-gradient(900px 460px at 12% -120px, rgb(var(--nc-glow) / var(--nc-glow-alpha)), transparent 70%),
+      radial-gradient(800px 420px at 92% -60px, rgb(var(--nc-glow-2) / var(--nc-glow-2-alpha)), transparent 70%),
       linear-gradient(180deg, rgb(var(--nc-top)) 0%, rgb(var(--nc-page)) 42%, rgb(var(--nc-bottom)) 100%);
     background-repeat: no-repeat;
     /* 16px também no celular: abaixo disso o texto corrido fica difícil de ler. */
@@ -213,30 +223,33 @@
 @layer components {
   /* Superfície única do app: uma camada sobre o creme, sem borda, sombra quente e macia.
      Dentro dela, agrupar por espaço e linhas finas (.hairline), nunca outro cartão. */
+  /* 13/12: cartões mais evidentes (pedido do Pedro): contorno quente quase invisível + sombra mais
+     presente. --nc-card-shadow vale para .surface e para os cartões antigos convertidos abaixo. */
+  :root {
+    --nc-card-shadow:
+      0 0 0 1px rgb(var(--nc-shadow) / 0.05),
+      0 2px 4px rgb(var(--nc-shadow) / 0.06),
+      0 18px 40px -20px rgb(var(--nc-shadow) / 0.34);
+  }
+  .dark {
+    --nc-card-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.07),
+      0 0 0 1px rgb(255 255 255 / 0.04),
+      0 20px 44px -24px rgb(0 0 0 / 0.8);
+  }
   .surface {
     @apply rounded-3xl bg-white dark:bg-slate-900;
-    box-shadow:
-      0 1px 2px rgb(var(--nc-shadow) / 0.05),
-      0 14px 36px -22px rgb(var(--nc-shadow) / 0.28);
-  }
-  .dark .surface {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.05),
-      0 18px 40px -26px rgb(0 0 0 / 0.7);
+    box-shadow: var(--nc-card-shadow);
   }
   /* Cartões escritos no padrão antigo (borda clara + bg-white + sombra) ganham o desenho da superfície
      sem mexer em cada tela: sem borda, sombra quente. Seletor composto (mais forte que as utilidades). */
   :is(div, section, article, aside, form, li).bg-white.border.shadow-sm:is(.rounded-2xl, .rounded-3xl):is(.border-slate-100, .border-gray-100, .border-slate-200, .border-gray-200) {
     border-color: transparent;
-    box-shadow:
-      0 1px 2px rgb(var(--nc-shadow) / 0.05),
-      0 14px 36px -22px rgb(var(--nc-shadow) / 0.28);
+    box-shadow: var(--nc-card-shadow);
   }
   .dark :is(div, section, article, aside, form, li).bg-white.border.shadow-sm:is(.rounded-2xl, .rounded-3xl) {
     border-color: transparent;
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.05),
-      0 18px 40px -26px rgb(0 0 0 / 0.7);
+    box-shadow: var(--nc-card-shadow);
   }
   /* Dentro de uma superfície, caixa neutra com borda vira bloco de tom (sem retângulo dentro de
      retângulo). Caixas coloridas (seleção, alerta) e tracejadas (vazio) continuam como estão. Painéis

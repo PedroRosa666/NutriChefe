@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useOutlet, useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Header } from '../components/Header';
@@ -15,6 +15,10 @@ import { LandingHero, RecipeCardSkeleton } from '../components/recipes/LandingHe
 import { PantrySearch } from '../components/recipes/PantrySearch';
 import { ExclusiveShelf } from '../components/recipes/ExclusiveShelf';
 import { fitsOwnDiet } from '../lib/recipe-diet';
+import { Pagination } from '../components/common/Pagination';
+import { pageCount } from '../lib/pagination';
+import { RECIPES_PAGE_SIZE } from '../services/database';
+import { appLocale } from '../lib/format';
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -38,8 +42,8 @@ export function HomePage() {
   }, [queryFromUrl, setSearchQuery]);
   const cards = useRecipesStore((s) => s.cards);
   const loading = useRecipesStore((s) => s.cardsLoading);
-  const loadingMore = useRecipesStore((s) => s.cardsLoadingMore);
-  const hasMore = useRecipesStore((s) => s.cardsHasMore);
+  const page = useRecipesStore((s) => s.cardsPage);
+  const total = useRecipesStore((s) => s.cardsTotal);
   const failed = useRecipesStore((s) => s.cardsError);
   const { isAuthenticated, isNutritionist } = useAuthStore();
 
@@ -56,7 +60,7 @@ export function HomePage() {
   const outlet = useOutlet();
   const location = useLocation();
 
-  // Busca e filtros rodam no servidor, de página em página. A digitação espera uma pausa
+  // Busca e filtros rodam no servidor, uma página numerada por vez. A digitação espera uma pausa
   // curta antes de buscar; voltar para a home com a mesma busca atualiza em silêncio
   // (a grade não vira spinner nem recarrega as imagens).
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
@@ -88,22 +92,17 @@ export function HomePage() {
   const isDietCategory = ['vegan', 'vegetarian', 'glutenFree'].includes(category);
   const filteredRecipes = isDietCategory ? cards.filter(fitsOwnDiet) : cards;
 
-  // Página que ficou quase vazia depois do filtro de dieta: busca a próxima sozinha.
-  useEffect(() => {
-    if (!loading && !loadingMore && hasMore && filteredRecipes.length < 6) useRecipesStore.getState().loadMoreCards();
-  }, [loading, loadingMore, hasMore, filteredRecipes.length]);
-
-  // Rolagem infinita: chegando perto do fim da grade, carrega a próxima página.
-  const sentinel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !hasMore) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) useRecipesStore.getState().loadMoreCards();
-    }, { rootMargin: '600px 0px' });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasMore, filteredRecipes.length]);
+  // Páginas numeradas (13/12, pedido do Pedro): 12 por página; trocar de página sobe até o início da lista.
+  const totalPages = pageCount(total, RECIPES_PAGE_SIZE);
+  const goToPage = (n: number) => {
+    document.getElementById('lista-receitas')?.scrollIntoView({ block: 'start' });
+    useRecipesStore.getState().loadCards(filters, { page: n - 1 });
+  };
+  const fmt = (n: number) => n.toLocaleString(appLocale());
+  const showing = t.home.pagination.showing
+    .replace('{from}', fmt(page * RECIPES_PAGE_SIZE + 1))
+    .replace('{to}', fmt(Math.min(total, (page + 1) * RECIPES_PAGE_SIZE)))
+    .replace('{total}', fmt(total));
 
   return (
     <div className="min-h-screen text-gray-900 dark:text-gray-100">
@@ -140,7 +139,7 @@ export function HomePage() {
           </div>
 
           <div className="mb-8">
-            <div className="bg-white dark:bg-slate-800/60 rounded-xl p-3.5 sm:p-5 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="surface p-3.5 sm:p-5">
               <div className="flex items-center justify-between gap-3 mb-3">
                 <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">{t.filters.categoriesTitle}</h3>
                 <AdvancedFilters />
@@ -186,7 +185,7 @@ export function HomePage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {/* Só os 6 primeiros entram em sequência; os que chegam ao rolar aparecem direto. */}
+              {/* Só os 6 primeiros entram em sequência; o resto aparece direto. */}
               {filteredRecipes.map((recipe, i) =>
                 i < 6 ? (
                   <div key={recipe.id} className="rise-in" style={{ ['--i' as string]: i }}>
@@ -198,16 +197,10 @@ export function HomePage() {
               )}
             </div>
           )}
-          {!loading && hasMore && (
-            <div ref={sentinel} className="mt-8 flex justify-center">
-              <button
-                type="button"
-                onClick={() => useRecipesStore.getState().loadMoreCards()}
-                disabled={loadingMore}
-                className="rounded-lg border border-emerald-200 px-5 py-2.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/20"
-              >
-                {loadingMore ? t.common.loading : t.home.loadMore}
-              </button>
+          {!failed && total > 0 && (
+            <div className="mt-10 flex flex-col items-center gap-3">
+              <Pagination page={page + 1} totalPages={totalPages} onChange={goToPage} disabled={loading} labels={t.home.pagination} />
+              <p className="text-sm text-slate-600 dark:text-slate-300" aria-live="polite">{showing}</p>
             </div>
           )}
         </div>

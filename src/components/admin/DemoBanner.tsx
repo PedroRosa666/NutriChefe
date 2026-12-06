@@ -28,7 +28,7 @@ export function DemoBanner() {
     navigate(ok ? '/admin?tab=lab' : '/login');
   };
 
-  const pill = 'flex-shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-violet-700 hover:bg-violet-50 disabled:opacity-60';
+  const pill = 'flex-shrink-0 rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60';
 
   if (isVisitor) {
     const nutritionist = user.type === 'Nutritionist';
@@ -50,7 +50,7 @@ export function DemoBanner() {
       navigate('/demo');
     };
     return (
-      <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-2 bg-violet-600 px-4 py-2 text-sm text-white">
+      <div className="sticky top-0 z-50 flex flex-wrap items-center justify-center gap-2 bg-emerald-900 px-4 py-2 text-sm text-white">
         <FlaskConical className="h-4 w-4 flex-shrink-0" />
         <span className="truncate">{t.demo.banner.replace('{role}', nutritionist ? t.demo.roleNutritionist : t.demo.rolePatient)}</span>
         <button type="button" onClick={switchRole} disabled={busy} className={`${pill} inline-flex items-center gap-1`}>
@@ -65,7 +65,7 @@ export function DemoBanner() {
   }
 
   return (
-    <div className="sticky top-0 z-50 flex items-center justify-center gap-3 bg-violet-600 px-4 py-2 text-sm text-white">
+    <div className="sticky top-0 z-50 flex items-center justify-center gap-3 bg-emerald-900 px-4 py-2 text-sm text-white">
       <FlaskConical className="h-4 w-4 flex-shrink-0" />
       <span className="truncate">{t.adminPanel.demoBanner.replace('{name}', user.name)}</span>
       <button type="button" onClick={back} disabled={busy} className={pill}>

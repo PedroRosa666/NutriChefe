@@ -38,11 +38,11 @@ export function CategoryFilter({
             key={categoryKey}
             onClick={() => onSelectCategory(categoryKey)}
             className={cn(
-              "group relative px-2.5 sm:px-4 py-2.5 rounded-full text-[13px] sm:text-sm font-medium transition-colors duration-200 whitespace-nowrap border",
+              "group relative px-2.5 sm:px-4 py-2.5 rounded-full text-[13px] sm:text-sm font-medium transition-colors duration-200 whitespace-nowrap",
               "flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 min-w-0",
               isSelected
-                ? "bg-emerald-600 border-emerald-600 text-white shadow-sm dark:bg-emerald-500 dark:border-emerald-500"
-                : "bg-white border-slate-200 text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:bg-slate-700/60 dark:border-slate-600 dark:text-slate-100 dark:hover:border-emerald-400 dark:hover:text-emerald-300"
+                ? "bg-emerald-600 text-white shadow-sm shadow-emerald-700/25"
+                : "bg-slate-100 text-slate-700 hover:bg-emerald-100 hover:text-emerald-800 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-emerald-900/50 dark:hover:text-emerald-200"
             )}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
