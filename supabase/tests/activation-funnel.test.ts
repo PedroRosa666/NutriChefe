@@ -206,6 +206,23 @@ describe('pacientes', () => {
     expect(f.tooRecent).toBe(1);
   });
 
+  it('"últimos 30 dias" são 30 dias de calendário: criada há 30 dias fica de fora, há 29 entra', async () => {
+    const before = (await funnel(30)).client.signed_up;
+    const EDGE = id(90);
+    const INSIDE = id(91);
+    await db.exec(`
+      INSERT INTO auth.users (id, email) VALUES ('${EDGE}', 'e@x.com'), ('${INSIDE}', 'i@x.com');
+      INSERT INTO profiles (id, full_name, user_type, created_at) VALUES
+        ('${EDGE}', 'E', 'Client', ((now() AT TIME ZONE 'America/Sao_Paulo')::date - 30 + time '12:00') AT TIME ZONE 'America/Sao_Paulo'),
+        ('${INSIDE}', 'I', 'Client', ((now() AT TIME ZONE 'America/Sao_Paulo')::date - 29 + time '12:00') AT TIME ZONE 'America/Sao_Paulo');
+    `);
+    try {
+      expect((await funnel(30)).client.signed_up).toBe(before + 1);
+    } finally {
+      await db.exec(`DELETE FROM profiles WHERE id IN ('${EDGE}', '${INSIDE}'); DELETE FROM auth.users WHERE id IN ('${EDGE}', '${INSIDE}');`);
+    }
+  });
+
   it('conta fora do período não entra', async () => {
     expect((await funnel(90)).client.signed_up).toBe(9);
     // 365 dias: + P_OLD + PN1, PN2, PN3 (criados há 200 dias)

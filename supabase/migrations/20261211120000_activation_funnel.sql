@@ -32,12 +32,15 @@ BEGIN
     WHERE p.user_type IN ('Client', 'Nutritionist')
       AND NOT coalesce(p.is_demo, false)
       AND NOT EXISTS (SELECT 1 FROM app_admins a WHERE a.user_id = p.id)
-      AND (p.created_at AT TIME ZONE 'America/Sao_Paulo')::date >= v_today - p_days
+      AND (p.created_at AT TIME ZONE 'America/Sao_Paulo')::date > v_today - p_days
   ),
+  -- Só os pacientes do período (o CTE é usado duas vezes e seria montado com a base inteira).
   log_days AS (
     SELECT user_id, entry_date AS day FROM nutrition_log_entries
+    WHERE user_id IN (SELECT id FROM cohort WHERE user_type = 'Client')
     UNION
-    SELECT client_id, check_date FROM meal_plan_checks WHERE status IN ('ate', 'other')
+    SELECT client_id, check_date FROM meal_plan_checks
+    WHERE status IN ('ate', 'other') AND client_id IN (SELECT id FROM cohort WHERE user_type = 'Client')
   ),
   c AS (
     SELECT k.id, k.day0, k.confirmed,
@@ -76,7 +79,7 @@ BEGIN
     WHERE p.user_type = 'Nutritionist'
       AND NOT coalesce(p.is_demo, false)
       AND NOT EXISTS (SELECT 1 FROM app_admins a WHERE a.user_id = p.id)
-      AND (p.created_at AT TIME ZONE 'America/Sao_Paulo')::date >= v_today - p_days
+      AND (p.created_at AT TIME ZONE 'America/Sao_Paulo')::date > v_today - p_days
   ),
   log_days AS (
     SELECT user_id, entry_date AS day FROM nutrition_log_entries

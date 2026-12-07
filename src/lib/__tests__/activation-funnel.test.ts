@@ -33,6 +33,19 @@ describe('funnelRows', () => {
     expect(rows.findIndex((r) => r.isBiggestDrop)).toBe(3);
   });
 
+  it('quem ainda está no prazo da última etapa não conta como desistência', () => {
+    // 10 registraram, 2 ativos, 8 ainda com menos de 7 dias
+    const rows = funnelRows(steps(20, 10, 2), 8);
+    expect(rows[2].dropped).toBe(0);
+    expect(rows.map((r) => r.isBiggestDrop)).toEqual([false, true, false]);
+  });
+
+  it('prazo parcial: a queda da última etapa desconta só os que estão no prazo', () => {
+    const rows = funnelRows(steps(10, 10, 2), 4);
+    expect(rows[2].dropped).toBe(4);
+    expect(rows[2].isBiggestDrop).toBe(true);
+  });
+
   it('mantém a chave e a contagem', () => {
     expect(funnelRows([{ key: 'signed_up', count: 3 }])[0]).toMatchObject({ key: 'signed_up', count: 3, dropped: 0 });
   });

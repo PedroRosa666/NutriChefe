@@ -18,14 +18,21 @@ export type FunnelRow = FunnelStep & {
   isBiggestDrop: boolean;
 };
 
-export function funnelRows(steps: FunnelStep[]): FunnelRow[] {
+/**
+ * `pendingLast`: contas que chegaram à penúltima etapa e ainda estão no prazo da última
+ * (paciente com menos de 7 dias). Não contam como desistência nem na taxa de queda.
+ */
+export function funnelRows(steps: FunnelStep[], pendingLast = 0): FunnelRow[] {
   const start = steps[0]?.count ?? 0;
+  const last = steps.length - 1;
+  // Quem podia ter chegado à etapa i (a anterior, sem os que ainda estão no prazo da última).
+  const base = (i: number) => Math.max(0, steps[i - 1].count - (i === last ? pendingLast : 0));
+  const dropped = (i: number) => (i > 0 ? Math.max(0, base(i) - steps[i].count) : 0);
   let biggest = -1;
   let biggestRate = 0;
-  steps.forEach((step, i) => {
-    const prev = i > 0 ? steps[i - 1].count : 0;
-    if (prev <= 0) return;
-    const rate = (prev - step.count) / prev;
+  steps.forEach((_, i) => {
+    if (i === 0 || base(i) <= 0) return;
+    const rate = dropped(i) / base(i);
     if (rate > biggestRate) {
       biggestRate = rate;
       biggest = i;
@@ -34,7 +41,7 @@ export function funnelRows(steps: FunnelStep[]): FunnelRow[] {
   return steps.map((step, i) => ({
     ...step,
     pctOfStart: start > 0 ? Math.round((step.count / start) * 100) : 0,
-    dropped: i > 0 ? Math.max(0, steps[i - 1].count - step.count) : 0,
+    dropped: dropped(i),
     isBiggestDrop: i === biggest,
   }));
 }

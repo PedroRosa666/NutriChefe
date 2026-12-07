@@ -6,18 +6,19 @@ import { funnelRows, type ActivationFunnel as Funnel, type FunnelDays, type Funn
 
 const PERIODS: FunnelDays[] = [30, 90, 365];
 
-function FunnelColumn({ title, steps, labels, extra }: {
+function FunnelColumn({ title, steps, labels, extra, pendingLast = 0 }: {
   title: string;
   steps: FunnelStep[];
   labels: Record<string, string>;
   extra?: string;
+  pendingLast?: number;
 }) {
   const f = useTranslation().adminPanel.funnel;
   return (
     <div>
       <h4 className="font-semibold text-slate-900 dark:text-white">{title}</h4>
       <ol className="mt-3 space-y-3">
-        {funnelRows(steps).map((row) => {
+        {funnelRows(steps, pendingLast).map((row) => {
           const label = labels[row.key] ?? row.key;
           return (
             <li key={row.key}>
@@ -112,6 +113,7 @@ export function ActivationFunnel() {
             <FunnelColumn
               title={f.client}
               steps={data.client.steps}
+              pendingLast={data.client.too_recent}
               labels={f.steps.client}
               extra={data.client.too_recent > 0 ? f.tooRecent.replace('{n}', String(data.client.too_recent)) : undefined}
             />
