@@ -172,7 +172,7 @@ async function sitemap(env: Env): Promise<Response> {
 
 function robots(): string {
   // Áreas com login ou de uso único não precisam aparecer na busca.
-  const privatePaths = ['/perfil', '/admin', '/mentoria-ia', '/reset-password', '/forgot-password', '/confirm-email', '/assinatura/', '/login', '/demo', '/404'];
+  const privatePaths = ['/perfil', '/admin', '/mentoria-ia', '/premium', '/reset-password', '/forgot-password', '/confirm-email', '/assinatura/', '/login', '/demo', '/404'];
   return ['User-agent: *', 'Allow: /', ...privatePaths.map((p) => `Disallow: ${p}`), '', `Sitemap: ${ORIGIN}/sitemap.xml`, ''].join('\n');
 }
 

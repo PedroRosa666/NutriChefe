@@ -6,7 +6,8 @@ import { AIChatInterface } from './AIChatInterface';
 import { PremiumUpgrade } from './PremiumUpgrade';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useCanUseAI, usePremiumStore } from '../../store/premium';
-import { NutritionistPremium } from './NutritionistPremium';
+import { Navigate } from 'react-router-dom';
+import { mentoringRoute } from '../../lib/premium-upsell';
 
 interface AIMentoringPageProps {
   onBack: () => void;
@@ -52,8 +53,9 @@ export function AIMentoringPage({ onBack }: AIMentoringPageProps) {
             <AIChatInterface />
           </div>
           </>
-        ) : user?.type === 'Nutritionist' ? (
-          <NutritionistPremium />
+        ) : mentoringRoute({ isNutritionist: user?.type === 'Nutritionist', hasAIAccess: false }) === 'premium' ? (
+          // A venda do nutricionista fica em /premium (links antigos chegam aqui).
+          <Navigate to="/premium" replace />
         ) : (
           <PremiumUpgrade />
         )}
