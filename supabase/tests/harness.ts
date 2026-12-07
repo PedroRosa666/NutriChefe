@@ -57,6 +57,7 @@ const MIGRATIONS = [
   '20261208120000_attention_scheduling.sql',
   '20261209120000_first_visit_requests.sql',
   '20261210120000_first_visit_followups.sql',
+  '20261211120000_activation_funnel.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
@@ -86,7 +87,7 @@ const BASE = `
   CREATE FUNCTION net.http_post(url text, body jsonb, headers jsonb) RETURNS bigint LANGUAGE sql
     AS $$ INSERT INTO net.calls VALUES (url, body, headers); SELECT 1::bigint $$;
 
-  CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, last_sign_in_at timestamptz, banned_until timestamptz);
+  CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, last_sign_in_at timestamptz, banned_until timestamptz, email_confirmed_at timestamptz);
   CREATE TABLE profiles (
     id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, full_name text, user_type text,
     profile_visibility text DEFAULT 'public', last_seen timestamptz DEFAULT now(), created_at timestamptz DEFAULT now(),
