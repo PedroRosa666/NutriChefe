@@ -19,7 +19,8 @@ type Data = {
   name?: string;
   client_id?: string;
   item?: string;
-  status?: "approved" | "rejected" | "accepted" | "declined" | "proposed";
+  status?: "approved" | "rejected" | "accepted" | "declined" | "proposed" | "unavailable";
+  first_visit?: boolean;
   offered?: boolean;
   title?: string;
   new?: boolean;
@@ -129,8 +130,15 @@ function message(kind: string, d: Data, recipient: string): { title: string; bod
         url: "/checkin",
       };
     case "appointment_requested":
+      // Primeira consulta: a pessoa ainda não é paciente (a ficha não abre), então o link leva à Agenda.
+      if (d.first_visit) {
+        return { title: "Pedido de primeira consulta", body: `${name} pediu uma primeira consulta: ${when(d.starts_at)}`, url: "/perfil?tab=agenda" };
+      }
       return { title: "Pedido de consulta", body: `${name} pediu uma consulta: ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
     case "appointment_request_answered":
+      if (d.status === "unavailable") {
+        return { title: "Pedido de consulta encerrado", body: `${name} não está recebendo consultas agora. Procure outro nutricionista.`, url: "/nutricionistas" };
+      }
       return { title: "Pedido de consulta recusado", body: `${name} não pôde aceitar a consulta de ${when(d.starts_at)}. Escolha outro horário.`, url: "/perfil#pedir-consulta" };
     case "reschedule_requested":
       return { title: "Pedido de remarcação", body: `${name} pediu para remarcar a consulta de ${when(d.starts_at)}`, url: d.client_id ? `${patientUrl}&ver=appointments` : patientUrl };
