@@ -18,6 +18,8 @@ const APP_ERROR_CODES = [
   'demo_readonly',
   'crn_not_verified',
   'slot_taken',
+  'request_limit',
+  'patient_limit',
 ] as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[number] | 'unknown';

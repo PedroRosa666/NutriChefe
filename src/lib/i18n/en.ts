@@ -18,6 +18,8 @@ export const en: Translations = {
     demo_readonly: 'Not available in the demo. Create a free account to use this.',
     crn_not_verified: 'Verify your CRN first (card on your dashboard) to publish recipes.',
     slot_taken: 'That time is no longer free (it overlaps another appointment). Pick another one.',
+    request_limit: 'You already have a first appointment request waiting for an answer, or you sent too many requests in the last few days. Wait for the answer or try again later.',
+    patient_limit: 'Your free plan has reached its limit of active patients. Premium Nutritionist gives you unlimited patients.',
     unknown: 'Something went wrong. Try again.',
   },
   pages: {
@@ -1174,6 +1176,8 @@ export const en: Translations = {
     appointmentRequested: '{name} requested an appointment: {when}',
     appointmentRequestAccepted: '{name} confirmed your appointment: {when}',
     appointmentRequestDeclined: '{name} could not accept the appointment on {when}. Pick another time',
+    appointmentRequestedFirstVisit: '{name} asked for a first appointment: {when}',
+    appointmentRequestUnavailable: '{name} is not taking appointments right now. Look for another nutritionist',
     linkEnded: '{name} ended the follow-up',
     planCreated: '{name} created a meal plan for you: {title}',
     planUpdated: '{name} updated your meal plan: {title}',
@@ -2021,6 +2025,10 @@ export const en: Translations = {
     },
   },
   booking: {
+    firstVisitConsent: 'If {name} accepts, you will be linked and {name} will see your diary, plan and health profile. You can end the link whenever you want.',
+    firstVisitBadge: 'First appointment',
+    firstVisitAcceptHint: 'Accepting makes this person your patient.',
+    loginToBook: 'Sign in to book',
     settingsTitle: 'Office hours',
     settingsHint: 'Your patients only see free times and request an appointment. Nothing is booked until you accept.',
     premiumOnly: 'Office hours and appointment requests are part of Premium for nutritionists.',

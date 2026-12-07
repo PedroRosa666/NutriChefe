@@ -15,6 +15,8 @@ export const pt = {
     demo_readonly: 'Indisponível na demonstração. Crie uma conta grátis para usar.',
     crn_not_verified: 'Verifique seu CRN antes (cartão no Painel) para publicar receitas.',
     slot_taken: 'Esse horário não está mais livre (cruza com outra consulta). Escolha outro.',
+    request_limit: 'Você já tem um pedido de primeira consulta esperando resposta, ou fez muitos pedidos nos últimos dias. Espere a resposta ou tente mais tarde.',
+    patient_limit: 'Seu plano grátis já está no limite de pacientes ativos. Com o Premium Nutricionista, os pacientes são ilimitados.',
     unknown: 'Algo deu errado. Tente de novo.',
   },
   pages: {
@@ -1172,6 +1174,8 @@ export const pt = {
     appointmentRequested: '{name} pediu uma consulta: {when}',
     appointmentRequestAccepted: '{name} confirmou sua consulta: {when}',
     appointmentRequestDeclined: '{name} não pôde aceitar a consulta de {when}. Escolha outro horário',
+    appointmentRequestedFirstVisit: '{name} pediu uma primeira consulta: {when}',
+    appointmentRequestUnavailable: '{name} não está recebendo consultas agora. Procure outro nutricionista',
     linkEnded: '{name} encerrou o acompanhamento',
     planCreated: '{name} criou um plano alimentar para você: {title}',
     planUpdated: '{name} atualizou seu plano alimentar: {title}',
@@ -2019,6 +2023,10 @@ export const pt = {
     },
   },
   booking: {
+    firstVisitConsent: 'Se {name} aceitar, vocês ficam vinculados e {name} passa a ver seu diário, plano e perfil de saúde. Você pode encerrar o vínculo quando quiser.',
+    firstVisitBadge: 'Primeira consulta',
+    firstVisitAcceptHint: 'Ao aceitar, a pessoa vira sua paciente.',
+    loginToBook: 'Entre para agendar',
     settingsTitle: 'Horários de atendimento',
     settingsHint: 'Seus pacientes veem só os horários livres e pedem uma consulta. Nada é marcado sem você aceitar.',
     premiumOnly: 'Horários de atendimento e pedidos de consulta fazem parte do Premium Nutricionista.',

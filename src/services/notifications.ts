@@ -38,7 +38,9 @@ export interface AppNotification {
     name?: string;
     client_id?: string;
     item?: string;
-    status?: 'approved' | 'rejected' | 'accepted' | 'declined' | 'proposed';
+    status?: 'approved' | 'rejected' | 'accepted' | 'declined' | 'proposed' | 'unavailable';
+    /** Pedido de primeira consulta: a pessoa ainda não é paciente (a ficha não abre). */
+    first_visit?: boolean;
     offered?: boolean;
     title?: string;
     new?: boolean;
@@ -136,9 +138,10 @@ export function notificationTarget(n: AppNotification): string {
     case 'checkin_reviewed':
       return n.ref_id ? `/checkin?id=${n.ref_id}` : '/checkin';
     case 'appointment_requested':
+      if (n.data.first_visit) return '/perfil?tab=agenda';
       return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments` : '/perfil';
     case 'appointment_request_answered':
-      return '/perfil#pedir-consulta';
+      return n.data.status === 'unavailable' ? '/nutricionistas' : '/perfil#pedir-consulta';
     case 'reschedule_requested':
       return n.data.client_id ? `/perfil?tab=patients&paciente=${n.data.client_id}&ver=appointments` : '/perfil?tab=patients';
     case 'reschedule_answered':

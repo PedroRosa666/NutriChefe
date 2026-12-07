@@ -18,8 +18,10 @@ export type Database = {
         Row: {
           appointment_id: string | null
           client_id: string
+          client_name: string
           created_at: string
           duration_min: number
+          first_visit: boolean
           id: string
           note: string
           nutritionist_id: string
@@ -3166,6 +3168,10 @@ export type Database = {
       available_slots: { Args: { p_nutritionist: string }; Returns: string[] }
       booking_options: {
         Args: never
+        Returns: { nutritionist_id: string; full_name: string; duration_min: number; mode: string; timezone: string }[]
+      }
+      first_visit_options: {
+        Args: { p_nutritionists: string[] }
         Returns: { nutritionist_id: string; full_name: string; duration_min: number; mode: string; timezone: string }[]
       }
       request_appointment: { Args: { p_nutritionist: string; p_starts_at: string; p_note: string }; Returns: string }

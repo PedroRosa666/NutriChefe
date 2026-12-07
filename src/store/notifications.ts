@@ -142,9 +142,9 @@ export function notificationText(n: AppNotification, t: Translations): string {
         if (n.data.from_request) return s.appointmentRequestAccepted;
         return n.data.rescheduled ? s.appointmentRescheduled : s.appointmentScheduled;
       case 'appointment_requested':
-        return s.appointmentRequested;
+        return n.data.first_visit ? s.appointmentRequestedFirstVisit : s.appointmentRequested;
       case 'appointment_request_answered':
-        return s.appointmentRequestDeclined;
+        return n.data.status === 'unavailable' ? s.appointmentRequestUnavailable : s.appointmentRequestDeclined;
       case 'appointment_canceled':
         return s.appointmentCanceled;
       case 'appointment_reminder':

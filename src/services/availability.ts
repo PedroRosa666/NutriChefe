@@ -110,6 +110,14 @@ export interface BookingOption {
   timezone: string;
 }
 
+/** Paciente sem vínculo: com quem da página aberta dá para marcar a primeira consulta (regra no banco). */
+export async function firstVisitOptions(nutritionistIds: string[]): Promise<BookingOption[]> {
+  if (nutritionistIds.length === 0) return [];
+  const { data, error } = await supabase.rpc('first_visit_options', { p_nutritionists: nutritionistIds.slice(0, 100) });
+  if (error) throw error;
+  return (data ?? []) as BookingOption[];
+}
+
 /** Paciente: nutricionistas com quem dá para pedir consulta agora. */
 export async function bookingOptions(): Promise<BookingOption[]> {
   const { data, error } = await supabase.rpc('booking_options');
@@ -130,6 +138,8 @@ export interface AppointmentRequest {
   resolution: string | null;
   revision: number;
   resolved_at: string | null;
+  /** Primeira consulta: a pessoa ainda não é paciente (o aceite cria o vínculo). */
+  firstVisit: boolean;
   clientName: string;
   nutritionistName: string;
 }
@@ -137,13 +147,20 @@ export interface AppointmentRequest {
 type Named = { full_name: string | null } | { full_name: string | null }[] | null;
 const nameOf = (v: Named) => (Array.isArray(v) ? v[0]?.full_name : v?.full_name) ?? '';
 const COLUMNS =
-  'id, nutritionist_id, client_id, starts_at, duration_min, note, status, resolution, revision, resolved_at, ' +
-  'client:profiles!appointment_requests_client_id_fkey(full_name), nutritionist:profiles!appointment_requests_nutritionist_id_fkey(full_name)';
+  'id, nutritionist_id, client_id, starts_at, duration_min, note, status, resolution, revision, resolved_at, first_visit, client_name, ' +
+  // O nome do paciente vem gravado no pedido: o nutricionista não lê o perfil de quem ainda não é paciente.
+  'nutritionist:profiles!appointment_requests_nutritionist_id_fkey(full_name)';
 
-type Row = Omit<AppointmentRequest, 'clientName' | 'nutritionistName'> & { client: Named; nutritionist: Named };
-const toRequest = ({ client, nutritionist, ...row }: Row): AppointmentRequest => ({
+export type AppointmentRequestRow = Omit<AppointmentRequest, 'clientName' | 'nutritionistName' | 'firstVisit'> & {
+  first_visit: boolean;
+  client_name: string;
+  nutritionist: Named;
+};
+type Row = AppointmentRequestRow;
+export const toRequest = ({ first_visit, client_name, nutritionist, ...row }: Row): AppointmentRequest => ({
   ...row,
-  clientName: nameOf(client),
+  firstVisit: first_visit,
+  clientName: client_name,
   nutritionistName: nameOf(nutritionist),
 });
 
