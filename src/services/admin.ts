@@ -86,6 +86,9 @@ export interface AdminPlan {
 }
 
 export const adminStats = () => rpc<AdminStats>('admin_stats');
+/** Onde travam: chamadas ao servidor que falharam, agregadas (sem pessoa). */
+export type OperationFailure = { screen: string; operation: string; kind: string; failures: number; people: number; last_at: string };
+export const adminOperationFailures = (days: 7 | 30) => rpc<OperationFailure[]>('admin_operation_failures', { p_days: days });
 export const adminActivationFunnel = (days: FunnelDays) =>
   rpc<ActivationFunnel>('admin_activation_funnel', { p_days: days });
 export const adminUsers = (query: string) => rpc<AdminUser[]>('admin_users', { p_query: query, p_limit: 50 });

@@ -3,6 +3,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { adminErrors, type AdminError } from '../../services/admin';
 import { appLocale } from '../../lib/format';
+import { FailureHotspots } from './FailureHotspots';
 
 export function AdminErrors() {
   const t = useTranslation();
@@ -18,6 +19,8 @@ export function AdminErrors() {
 
   return (
     <div className="space-y-3">
+      {/* Falhas tratadas (avisos), antes da lista de erros não tratados do JavaScript. */}
+      <FailureHotspots />
       <div className="flex gap-2">
         {[1, 7, 30].map((d) => (
           <button
