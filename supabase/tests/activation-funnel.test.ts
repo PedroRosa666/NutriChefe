@@ -250,3 +250,47 @@ describe('nutricionistas', () => {
     expect(f.nutritionist.active).toBe(1);
   });
 });
+
+// 20261212120000_funnel_premium.sql: assinaturas pagas do Premium Nutricionista, de qualquer conta.
+describe('assinaturas do Premium Nutricionista', () => {
+  const OLD_NUTRI = id(50); // conta antiga, assinou há 5 dias (paga, ativa)
+  const DEMO_NUTRI = id(51);
+  type Prem = { premium_new: number; premium_active: number };
+  const prem = async (days = 90): Promise<Prem> => {
+    const r = (await raw(days)) as unknown as { nutritionist: Prem };
+    return { premium_new: r.nutritionist.premium_new, premium_active: r.nutritionist.premium_active };
+  };
+
+  beforeAll(async () => {
+    await db.exec(`
+      INSERT INTO auth.users (id, email, email_confirmed_at) VALUES ('${OLD_NUTRI}', 'o@x.com', now()), ('${DEMO_NUTRI}', 'd@x.com', now());
+      INSERT INTO profiles (id, full_name, user_type, created_at, is_demo) VALUES
+        ('${OLD_NUTRI}', 'Antiga', 'Nutritionist', now() - interval '400 days', false),
+        ('${DEMO_NUTRI}', 'Demo', 'Nutritionist', now() - interval '10 days', true);
+      INSERT INTO subscription_plans (id, name, price, currency, billing_period, features) VALUES
+        ('00000000-0000-4000-8000-00000000f001', 'Pro teste', 49.9, 'BRL', 'monthly', '["nutritionist_pro"]'),
+        ('00000000-0000-4000-8000-00000000f002', 'Paciente teste', 19.9, 'BRL', 'monthly', '["ai_mentoring"]');
+    `);
+    const sub = (uid: string, plan: string, status: string, stripe: boolean, startedDaysAgo: number) => db.query(
+      `INSERT INTO user_subscriptions (user_id, plan_id, status, stripe_subscription_id, started_at)
+       VALUES ($1, $2, $3, $4, now() - make_interval(days => $5))`,
+      [uid, plan, status, stripe ? `sub_${uid.slice(-4)}` : null, startedDaysAgo]);
+    const PRO = '00000000-0000-4000-8000-00000000f001';
+    const CLIENT_PLAN = '00000000-0000-4000-8000-00000000f002';
+    await sub(OLD_NUTRI, PRO, 'active', true, 5); // novo e ativo
+    await sub(N_PLAN, PRO, 'cancelled', true, 10); // novo, não ativo
+    await sub(N_ACTIVE, PRO, 'active', false, 3); // cortesia: não conta
+    await sub(N_OTHER, PRO, 'active', true, 100); // ativo, fora do período de 90
+    await sub(N_CRN_SENT, CLIENT_PLAN, 'active', true, 2); // plano sem nutritionist_pro
+    await sub(DEMO_NUTRI, PRO, 'active', true, 2); // demonstração
+    await sub(ADMIN, PRO, 'active', true, 2); // administrador
+  });
+
+  it('assinaturas pagas no período, de qualquer conta; cortesia, outro plano, demo e admin não contam', async () => {
+    expect(await prem(90)).toEqual({ premium_new: 2, premium_active: 2 });
+  });
+
+  it('cancelada conta como nova no período, não como ativa; período maior pega a antiga', async () => {
+    expect(await prem(365)).toEqual({ premium_new: 3, premium_active: 2 });
+  });
+});

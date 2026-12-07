@@ -58,6 +58,7 @@ const MIGRATIONS = [
   '20261209120000_first_visit_requests.sql',
   '20261210120000_first_visit_followups.sql',
   '20261211120000_activation_funnel.sql',
+  '20261212120000_funnel_premium.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
@@ -103,7 +104,7 @@ const BASE = `
   CREATE TABLE user_subscriptions (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid REFERENCES profiles(id) ON DELETE CASCADE,
     plan_id uuid REFERENCES subscription_plans(id), status text, stripe_subscription_id text, auto_renew boolean,
-    expires_at timestamptz, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
+    expires_at timestamptz, started_at timestamptz DEFAULT now(), created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now()
   );
   CREATE TABLE recipes (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(), title text NOT NULL, author_id uuid, description text, image text,
