@@ -6,7 +6,7 @@ export type FunnelStep = { key: string; count: number };
 export type ActivationFunnel = {
   days: FunnelDays;
   client: { steps: FunnelStep[]; too_recent: number };
-  nutritionist: { steps: FunnelStep[] };
+  nutritionist: { steps: FunnelStep[]; premium_new: number; premium_active: number };
 };
 
 export type FunnelRow = FunnelStep & {

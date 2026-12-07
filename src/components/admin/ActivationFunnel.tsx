@@ -120,6 +120,14 @@ export function ActivationFunnel() {
             <FunnelColumn title={f.nutritionist} steps={data.nutritionist.steps} labels={f.steps.nutritionist} />
           </div>
         )}
+        {/* Assinaturas: de qualquer conta, não só das criadas no período (aparece mesmo sem contas novas). */}
+        {data && !failed && (
+          <p className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-700 dark:border-slate-700 dark:text-slate-200">
+            {f.premium
+              .replace('{n}', String(data.nutritionist.premium_new ?? 0))
+              .replace('{m}', String(data.nutritionist.premium_active ?? 0))}
+          </p>
+        )}
       </div>
     </section>
   );

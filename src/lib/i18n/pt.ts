@@ -1680,6 +1680,7 @@ export const pt = {
       biggestDrop: 'Maior queda',
       tooRecent: '{n} ainda no prazo de 7 dias',
       empty: 'Nenhuma conta criada no período',
+      premium: 'Premium Nutricionista: {n} assinaram no período · {m} assinaturas ativas hoje',
       steps: {
         client: {
           signed_up: 'Criou a conta',
@@ -1874,7 +1875,7 @@ export const pt = {
     subscribe: 'Assinar o Premium',
     soon: 'Em breve',
     freeNote: 'Plano grátis: até {max} pacientes ativos, planos manuais e o app completo. Cancele quando quiser.',
-    fromLabel: 'Você chegou aqui por: {feature}',
+    fromLabel: 'Foi isto que trouxe você aqui',
     haveTitle: 'Você já tem o Premium Nutricionista',
     haveText: 'Tudo abaixo está liberado na sua conta.',
     manage: 'Gerenciar assinatura',

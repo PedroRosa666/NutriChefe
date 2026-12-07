@@ -1682,6 +1682,7 @@ export const en: Translations = {
       biggestDrop: 'Biggest drop',
       tooRecent: '{n} still within the 7-day window',
       empty: 'No accounts created in this period',
+      premium: 'Premium Nutritionist: {n} subscribed in this period · {m} active subscriptions today',
       steps: {
         client: {
           signed_up: 'Created an account',
@@ -1876,7 +1877,7 @@ export const en: Translations = {
     subscribe: 'Subscribe to Premium',
     soon: 'Coming soon',
     freeNote: 'Free plan: up to {max} active patients, manual plans and the full app. Cancel anytime.',
-    fromLabel: 'You came here from: {feature}',
+    fromLabel: 'This is what brought you here',
     haveTitle: 'You already have Premium Nutritionist',
     haveText: 'Everything below is unlocked on your account.',
     manage: 'Manage subscription',

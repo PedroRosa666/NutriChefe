@@ -105,7 +105,7 @@ export function NutritionistPremiumPage({ upsell, de }: { upsell: boolean; de: s
       {highlighted && (
         <section className="surface p-6" aria-labelledby="premium-from">
           <p className="text-sm font-medium text-accent-ink">
-            {n.fromLabel.replace('{feature}', n.features[highlighted].title)}
+            {n.fromLabel}
           </p>
           {(() => {
             const Icon = ICONS[highlighted];
@@ -130,7 +130,7 @@ export function NutritionistPremiumPage({ upsell, de }: { upsell: boolean; de: s
               <li key={f} className="flex items-start gap-3">
                 <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
                 <div>
-                  <h2 className="font-semibold text-slate-900 dark:text-white">{n.features[f].title}</h2>
+                  <h2 className="text-base font-semibold leading-snug text-slate-900 dark:text-white">{n.features[f].title}</h2>
                   <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{text(f)}</p>
                 </div>
               </li>
