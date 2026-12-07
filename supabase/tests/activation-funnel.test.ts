@@ -284,6 +284,8 @@ describe('assinaturas do Premium Nutricionista', () => {
     await sub(N_CRN_SENT, CLIENT_PLAN, 'active', true, 2); // plano sem nutritionist_pro
     await sub(DEMO_NUTRI, PRO, 'active', true, 2); // demonstração
     await sub(ADMIN, PRO, 'active', true, 2); // administrador
+    // Pagamento que nunca se confirmou (Stripe incomplete/past_due vira pending): não conta como assinatura nova.
+    await sub(N_DEMO_ONLY, PRO, 'pending', true, 4);
   });
 
   it('assinaturas pagas no período, de qualquer conta; cortesia, outro plano, demo e admin não contam', async () => {

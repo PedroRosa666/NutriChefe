@@ -80,6 +80,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     setSearchParams(params);
   };
   const nutritionistPro = usePremiumStore((s) => s.nutritionistPro);
+  const isAdmin = usePremiumStore((s) => s.isAdmin);
   const [report, setReport] = useState<{ adherence: AdherenceResult | null; crn: string | null } | null>(null);
   const [preparingReport, setPreparingReport] = useState(false);
   // Sem o Premium: a janela diz que o PDF faz parte dele antes de levar à página.
@@ -91,7 +92,8 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
   const closeReport = useCallback(() => setReport(null), []);
 
   const openReport = async () => {
-    if (!nutritionistPro) {
+    // O administrador tem tudo liberado (a página /premium diz "Você já tem"): sem janela de venda.
+    if (!nutritionistPro && !isAdmin) {
       setReportGate(true);
       return;
     }
@@ -350,7 +352,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
           aria-label={t.patientReport.button}
           className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
-          {preparingReport ? <Loader2 className="h-4 w-4 animate-spin" /> : nutritionistPro ? <FileText className="h-4 w-4" /> : <Crown className="h-4 w-4" />}
+          {preparingReport ? <Loader2 className="h-4 w-4 animate-spin" /> : nutritionistPro || isAdmin ? <FileText className="h-4 w-4" /> : <Crown className="h-4 w-4" />}
           <span className="hidden sm:inline">{t.patientReport.button}</span>
         </button>
         <div className="relative">

@@ -1,10 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from '../hooks/useTranslation';
+import { useUpgradeLink } from '../hooks/useNutritionistUpsell';
 
 export function SubscriptionCancelledPage() {
   const navigate = useNavigate();
   const t = useTranslation();
+  // Tentar de novo: o nutricionista volta à venda dele (em /mentoria-ia, com IA própria, cairia no chat).
+  const upgradeTo = useUpgradeLink();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-50 to-orange-50 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center px-4">
@@ -25,7 +28,7 @@ export function SubscriptionCancelledPage() {
         </p>
         <div className="space-y-3">
           <button
-            onClick={() => navigate('/mentoria-ia')}
+            onClick={() => navigate(upgradeTo)}
             className="w-full px-6 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
           >
             {t.pages.tryAgain}

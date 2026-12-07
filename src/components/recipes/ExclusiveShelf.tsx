@@ -8,6 +8,7 @@ import { useAuthStore } from '../../store/auth';
 import { getPremiumTeasers, type RecipeTeaser } from '../../services/progress';
 import { RECIPE_PLACEHOLDER } from '../RecipeCard';
 import { recipeImageFallback } from '../../lib/recipe-image';
+import { useUpgradeLink } from '../../hooks/useNutritionistUpsell';
 
 /**
  * Vitrine das receitas exclusivas para quem ainda não tem Premium: foto, título e calorias,
@@ -19,6 +20,8 @@ export function ExclusiveShelf() {
   const userId = useAuthStore((s) => s.user?.id);
   const premiumLoaded = usePremiumStore((s) => s.loaded);
   const unlocked = usePremiumContent();
+  // Nutricionista sem Premium vai à venda dele (o plano dele também libera as exclusivas).
+  const upgradeTo = useUpgradeLink();
   const [teasers, setTeasers] = useState<RecipeTeaser[]>([]);
 
   // Espera saber se a conta tem Premium, para não piscar a vitrine para quem assina.
@@ -47,7 +50,7 @@ export function ExclusiveShelf() {
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">{c.exclusiveHint}</p>
         </div>
-        <Link to="/mentoria-ia" className="whitespace-nowrap text-sm font-semibold text-amber-700 hover:text-amber-800 dark:text-amber-400">
+        <Link to={upgradeTo} className="whitespace-nowrap text-sm font-semibold text-amber-700 hover:text-amber-800 dark:text-amber-400">
           {c.seePremium}
         </Link>
       </div>
@@ -91,6 +94,7 @@ export function LockedRecipe({ teaser, onClose }: { teaser: RecipeTeaser; onClos
   const t = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialog(dialogRef, { onClose });
+  const upgradeTo = useUpgradeLink();
   const c = t.clientPremium;
   return (
     <div className="backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 p-4 backdrop-blur-[3px]" onClick={onClose}>
@@ -107,7 +111,7 @@ export function LockedRecipe({ teaser, onClose }: { teaser: RecipeTeaser; onClos
             <button type="button" onClick={onClose} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 dark:border-slate-700 dark:text-slate-200">
               {c.back}
             </button>
-            <Link to="/mentoria-ia" className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-400">
+            <Link to={upgradeTo} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-400">
               <Crown className="h-4 w-4" />
               {c.seePremium}
             </Link>
