@@ -5,6 +5,9 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ThemeProvider } from './components/ThemeProvider';
 import './index.css';
 import { installGlobalErrorReporting } from './lib/error-reporting';
+import { installFailureLog } from './lib/failure-log';
+import { supabase, toJson } from './lib/supabase';
+import { useAuthStore } from './store/auth';
 import { listenForInstallPrompt, registerServiceWorker } from './lib/push';
 import { installStaleBuildRecovery } from './lib/stale-build';
 
@@ -19,6 +22,14 @@ if (OTHER_HOSTS.includes(hostname) || (hostname === CANONICAL_HOST && protocol =
 } else {
   installStaleBuildRecovery();
   installGlobalErrorReporting();
+  installFailureLog({
+    // A própria chamada de registro não é anotada (failure-classify ignora log_operation_failures).
+    send: async (events) => !(await supabase.rpc('log_operation_failures', { p_events: toJson(events) })).error,
+    role: () => {
+      const type = useAuthStore.getState().user?.type;
+      return type === 'Nutritionist' ? 'nutritionist' : type === 'Client' ? 'client' : 'visitor';
+    },
+  });
   registerServiceWorker();
   listenForInstallPrompt();
 

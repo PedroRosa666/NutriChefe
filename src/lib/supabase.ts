@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database, Json } from '../types/database';
+import { trackedFetch } from './failure-log';
 
 // trim(): um valor colado com quebra de linha no painel do deploy vira %0A na conexão em tempo real
 // (WebSocket), que recusa a chave; as consultas normais funcionam e o erro passa despercebido.
@@ -16,7 +17,9 @@ if (!supabaseAnonKey) {
 
 // Tipos gerados do banco real (npm run db:types): consulta a tabela ou coluna que não existe
 // não compila.
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+// fetch próprio: anota as chamadas que falham para o administrador ver onde os usuários travam
+// (src/lib/failure-log.ts); a resposta volta intacta.
+export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, { global: { fetch: trackedFetch } });
 
 /**
  * Argumento opcional de função do banco (RPC). O gerador de tipos marca todo argumento

@@ -3289,6 +3289,11 @@ export type Database = {
         Returns: undefined
       }
       admin_stats: { Args: never; Returns: Json }
+      log_operation_failures: { Args: { p_events: Json }; Returns: number }
+      admin_operation_failures: {
+        Args: { p_days: number }
+        Returns: { screen: string; operation: string; kind: string; failures: number; people: number; last_at: string }[]
+      }
       admin_activation_funnel: { Args: { p_days: number }; Returns: Json }
       admin_test_push: { Args: never; Returns: undefined }
       admin_users: {
