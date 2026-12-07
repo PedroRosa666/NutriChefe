@@ -1,5 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openAs, openPatient, toast } from './helpers';
+
+/**
+ * Cancela, pelo lado do paciente, os pedidos de troca pendentes. Só os testes pedem troca na demonstração,
+ * que é reaproveitada entre rodadas: sem isso, cada rodada ocupava um item até não sobrar nenhum "Trocar".
+ */
+async function cancelE2ESwaps(page: Page) {
+  await page.waitForLoadState('networkidle');
+  const buttons = page.getByRole('button', { name: 'Cancelar pedido' });
+  for (let n = await buttons.count(); n > 0; n = await buttons.count()) {
+    await buttons.first().click();
+    await expect(buttons).toHaveCount(n - 1);
+  }
+}
 
 // Nutricionista e paciente em sessões separadas: o que um faz aparece para o outro sem recarregar.
 test.describe('tempo real', () => {
@@ -39,9 +52,12 @@ test.describe('tempo real', () => {
     const swaps = nutri.page.locator('#conteudo section').filter({ hasText: 'Pedidos de troca' }).first();
 
     await patient.page.goto('/perfil?tab=plan');
-    // A demonstração é reaproveitada entre rodadas: se o dia já tem troca pedida em tudo, usa outro dia.
+    // A demonstração é reaproveitada entre rodadas (45 min): pedidos de rodadas anteriores que ficaram
+    // (rodada interrompida) ocupam os itens. Cancela os que sobraram antes de pedir.
     const trocar = patient.page.getByRole('button', { name: 'Trocar' });
     await patient.page.getByText('Total do dia').waitFor();
+    await cancelE2ESwaps(patient.page);
+    // Se o dia aberto já tem troca pedida em tudo, usa outro dia.
     for (const day of ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']) {
       if (await trocar.count()) break;
       const tab = patient.page.getByRole('button', { name: day, exact: true });
@@ -58,6 +74,8 @@ test.describe('tempo real', () => {
     await expect(toast(patient.page).filter({ hasText: 'Pedido enviado' })).toBeVisible();
 
     await expect(swaps).toContainText(reason, { timeout: 10_000 });
+    // Desfaz: a próxima rodada encontra os itens livres.
+    await cancelE2ESwaps(patient.page);
     expect([...nutri.errors, ...patient.errors]).toEqual([]);
     await nutri.context.close();
     await patient.context.close();
