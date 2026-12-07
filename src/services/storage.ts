@@ -28,7 +28,9 @@ export class StorageService {
       });
 
     if (uploadError) {
-      throw uploadError;
+      // A tela mostra error.message: nunca o texto técnico do armazenamento.
+      console.error('Avatar upload failed:', uploadError.message);
+      throw new Error(feedback().upload.avatarUploadError);
     }
 
     const { data } = supabase.storage
@@ -72,7 +74,10 @@ export class StorageService {
       });
 
     if (error) {
-      throw error;
+      // O texto do armazenamento é técnico e em inglês ("new row violates row-level security policy"):
+      // a tela mostra a frase traduzida.
+      console.error('Recipe image upload failed:', error.message);
+      throw new Error(feedback().upload.recipeImageUploadError);
     }
 
     const { data } = supabase.storage

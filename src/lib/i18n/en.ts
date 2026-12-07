@@ -1529,6 +1529,7 @@ export const en: Translations = {
       readError: 'Could not read the file.',
       avatarUploadError: 'Could not upload the photo. Try again.',
       avatarRemoveError: 'Could not remove the photo. Try again.',
+      recipeImageUploadError: 'Could not upload the photo. Try again or paste an image link.',
     },
     profile: {
       loadError: 'Could not load the profile',

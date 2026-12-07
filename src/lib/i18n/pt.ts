@@ -1527,6 +1527,7 @@ export const pt = {
       readError: 'Não foi possível ler o arquivo.',
       avatarUploadError: 'Não foi possível enviar a foto. Tente de novo.',
       avatarRemoveError: 'Não foi possível remover a foto. Tente de novo.',
+      recipeImageUploadError: 'Não foi possível enviar a foto. Tente de novo ou cole o link de uma imagem.',
     },
     profile: {
       loadError: 'Erro ao carregar perfil',

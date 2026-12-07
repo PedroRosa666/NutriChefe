@@ -3,6 +3,7 @@ import { Loader2, Upload } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useTranslation } from '../../hooks/useTranslation';
 import { StorageService } from '../../services/storage';
+import { usePremiumStore } from '../../store/premium';
 
 interface RecipeImageInputProps {
   value: string;
@@ -16,6 +17,8 @@ interface RecipeImageInputProps {
 // que é comprimido e salvo no Storage do Supabase.
 export function RecipeImageInput({ value, onChange, inputClassName, id }: RecipeImageInputProps) {
   const user = useAuthStore((state) => state.user);
+  // A demonstração não envia arquivos (o banco recusa: buckets públicos); fica só o campo de link.
+  const isVisitor = usePremiumStore((s) => s.isVisitor);
   const t = useTranslation();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -47,6 +50,7 @@ export function RecipeImageInput({ value, onChange, inputClassName, id }: Recipe
           placeholder="https://example.com/image.jpg"
           required
         />
+        {!isVisitor && (
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
@@ -56,13 +60,16 @@ export function RecipeImageInput({ value, onChange, inputClassName, id }: Recipe
           {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
           {uploading ? t.recipe.uploadingImage : t.recipe.uploadImage}
         </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={(e) => handleFile(e.target.files?.[0])}
-        />
+        )}
+        {!isVisitor && (
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+        )}
       </div>
       {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
