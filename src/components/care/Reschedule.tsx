@@ -150,7 +150,7 @@ export function RescheduleBox({
                 type="button"
                 disabled={busy !== null}
                 onClick={() => run('decline', () => answerReschedule(req.id, 'decline', null, req.revision), r.declinedToast)}
-                className={cn(smallButton, 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20')}
+                className={cn(smallButton, 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20')}
               >
                 {busy === 'decline' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" aria-hidden="true" />}
                 {r.decline}
@@ -168,7 +168,7 @@ export function RescheduleBox({
             type="button"
             disabled={busy !== null}
             onClick={() => run('decline', () => answerReschedule(req.id, 'decline', null, req.revision), r.declinedToast)}
-            className={cn(smallButton, 'text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/20')}
+            className={cn(smallButton, 'text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20')}
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
             {r.withdrawProposal}
