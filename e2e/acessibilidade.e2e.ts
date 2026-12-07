@@ -16,6 +16,7 @@ const SCREENS: { name: string; who: Who; path: string; ready: (p: Page) => Promi
   { name: 'Painel', who: 'nutri', path: '/perfil', ready: (p) => p.waitForLoadState('networkidle') },
   { name: 'Pacientes', who: 'nutri', path: '/perfil?tab=patients', ready: (p) => p.getByText('Paciente Demo').first().waitFor() },
   { name: 'Agenda', who: 'nutri', path: '/perfil?tab=agenda', ready: (p) => p.waitForLoadState('networkidle') },
+  { name: 'Premium', who: 'nutri', path: '/premium', ready: (p) => p.getByRole('heading', { level: 1 }).waitFor() },
 ];
 
 async function open(browser: Browser, who: Who, scheme: 'light' | 'dark') {
