@@ -36,6 +36,16 @@ export function createFailureLog(deps: {
     }
   };
 
+  const writeQueue = (events: FailureEvent[]): void => {
+    try {
+      if (events.length === 0) deps.storage.removeItem(QUEUE_KEY);
+      else deps.storage.setItem(QUEUE_KEY, JSON.stringify(events));
+    } catch {
+      // Armazenamento cheio ou bloqueado: perde o lote, o app segue.
+    }
+  };
+  let inFlight = false;
+
   return {
     record(e: Recorded): void {
       const screen = deps.screen();
@@ -50,22 +60,24 @@ export function createFailureLog(deps: {
       pending.set(key, { screen, operation: e.operation, kind: e.kind, status: e.status, role: deps.role(), count: 1 });
     },
 
+    // O lote vai para a fila guardada antes do envio (a página pode fechar no meio) e só sai dela quando o
+    // servidor confirma. Um envio por vez: quem chama durante o envio só guarda o que tem.
     async flush(): Promise<void> {
-      const batch = [...readQueue(), ...pending.values()].slice(0, MAX_EVENTS);
+      const queue = [...readQueue(), ...pending.values()].slice(0, MAX_EVENTS);
       pending.clear();
-      if (batch.length === 0) return;
+      if (queue.length === 0) return;
+      writeQueue(queue);
+      if (inFlight) return;
+      inFlight = true;
       let ok = false;
       try {
-        ok = await deps.send(batch);
+        ok = await deps.send(queue);
       } catch {
         ok = false;
       }
-      try {
-        if (ok) deps.storage.removeItem(QUEUE_KEY);
-        else deps.storage.setItem(QUEUE_KEY, JSON.stringify(batch));
-      } catch {
-        // Armazenamento cheio ou bloqueado: perde o lote, o app segue.
-      }
+      inFlight = false;
+      // Sucesso: tira da fila só o que foi enviado (o que chegou durante o envio fica no fim dela).
+      if (ok) writeQueue(readQueue().slice(queue.length));
     },
 
     size: () => pending.size,

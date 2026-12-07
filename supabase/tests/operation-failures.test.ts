@@ -48,6 +48,12 @@ describe('registro', () => {
     expect(row).toMatchObject({ user_id: ANA, screen: '/perfil?tab=plan', operation: 'rpc:save_plan', kind: 'network', count: 1 });
   });
 
+  it('demonstração e administrador não gravam (a demo apagada em 24 h viraria visitante)', async () => {
+    expect(await log(DEMO, [ev()])).toBe(0);
+    expect(await log(ADMIN, [ev()])).toBe(0);
+    expect((await db.query('SELECT 1 FROM operation_failures')).rows).toHaveLength(0);
+  });
+
   it('cada campo inválido é descartado sem erro', async () => {
     const bad = [
       ev({ screen: 'perfil' }),

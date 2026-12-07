@@ -79,6 +79,40 @@ describe('createFailureLog', () => {
     await expect(log.flush()).resolves.toBeUndefined();
   });
 
+  it('o lote fica guardado antes do envio terminar (a página pode fechar no meio)', () => {
+    const storage = memoryStorage();
+    const log = createFailureLog({ send: () => new Promise<boolean>(() => {}), storage, screen: () => '/', role: () => 'client' });
+    log.record({ operation: 'rpc:a', kind: 'network', status: null });
+    void log.flush();
+    expect(JSON.parse(storage.getItem('nc_failure_queue') ?? '[]')).toHaveLength(1);
+  });
+
+  it('dois envios ao mesmo tempo não mandam o mesmo lote duas vezes', async () => {
+    const storage = memoryStorage();
+    const sent: FailureEvent[][] = [];
+    let release: (v: boolean) => void = () => {};
+    const log = createFailureLog({
+      send: (e) => {
+        sent.push(e);
+        return new Promise<boolean>((r) => (release = r));
+      },
+      storage,
+      screen: () => '/',
+      role: () => 'client',
+    });
+    storage.setItem('nc_failure_queue', JSON.stringify([{ screen: '/', operation: 'rpc:q', kind: 'network', status: null, role: 'client', count: 1 }]));
+    log.record({ operation: 'rpc:a', kind: 'network', status: null });
+    const first = log.flush();
+    log.record({ operation: 'rpc:b', kind: 'network', status: null });
+    await log.flush();
+    expect(sent).toHaveLength(1);
+    release(true);
+    await first;
+    // o que chegou durante o envio continua guardado, e só ele
+    const left = JSON.parse(storage.getItem('nc_failure_queue') ?? '[]');
+    expect(left.map((e: FailureEvent) => e.operation)).toEqual(['rpc:b']);
+  });
+
   it('envio que lança vira "guardar para depois", sem relançar', async () => {
     const storage = memoryStorage();
     const log = createFailureLog({ send: async () => { throw new Error('x'); }, storage, screen: () => '/', role: () => 'client' });

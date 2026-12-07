@@ -43,6 +43,15 @@ BEGIN
     RETURN 0;
   END IF;
 
+  -- Demonstração e administrador ficam fora já na gravação: a demo é apagada em 24 h e as linhas dela
+  -- (user_id vira NULL) passariam a contar como visitante.
+  IF v_uid IS NOT NULL AND (
+    EXISTS (SELECT 1 FROM profiles WHERE id = v_uid AND is_demo)
+    OR EXISTS (SELECT 1 FROM app_admins WHERE user_id = v_uid)
+  ) THEN
+    RETURN 0;
+  END IF;
+
   -- Teto por hora: 200 linhas por pessoa; sem sessão, 2000 no total.
   IF v_uid IS NULL THEN
     v_room := 2000 - (SELECT count(*) FROM operation_failures WHERE user_id IS NULL AND created_at > now() - interval '1 hour');
