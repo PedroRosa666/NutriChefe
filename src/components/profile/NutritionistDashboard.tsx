@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { Crown, UserPlus } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useTranslation } from '../../hooks/useTranslation';
 import { useProfessionalProfile, professionalChecklist } from '../../hooks/useProfessionalProfile';
@@ -13,6 +13,8 @@ import { CrnVerificationCard } from '../care/CrnVerificationCard';
 import { AttentionPanel, usePatientsAttention } from '../care/AttentionPanel';
 import { StartHere } from './StartHere';
 import { getMyCrnStatus, type CrnStatus } from '../../services/verification';
+import { premiumLink } from '../../lib/premium-upsell';
+import { useNutritionistUpsell } from '../../hooks/useNutritionistUpsell';
 
 /**
  * Painel do nutricionista: quem precisa de você e o que vem a seguir. O perfil público e as
@@ -36,6 +38,7 @@ export function NutritionistDashboard() {
   const unread = useUnreadMessagesStore((s) => s.count);
   const greeting = useGreeting();
   const { nutritionistPro, activePatients, freePatientLimit, isVisitor, loaded: premiumLoaded } = usePremiumStore();
+  const upsell = useNutritionistUpsell();
   const checklist = professionalChecklist(profile ? { ...profile, avatar_url: user?.avatar_url ?? profile.avatar_url } : null);
   const completeness = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
   // Sinais do "Comece por aqui": objeto estável (o cartão não recalcula a cada render do Painel) e o
@@ -88,7 +91,11 @@ export function NutritionistDashboard() {
         ]}
         // Pacientes e Mensagens já estão na navegação e nos números acima; fica só o convite.
         // Visitante da demonstração não convida.
-        actions={isVisitor ? [] : [{ to: '/perfil?tab=patients&convidar=1', label: t.profileUi.invitePatient, icon: UserPlus }]}
+        // Sem o Premium (e fora da demonstração): entrada fixa para a página dele, ao lado do convite.
+        actions={isVisitor ? [] : [
+          { to: '/perfil?tab=patients&convidar=1', label: t.profileUi.invitePatient, icon: UserPlus },
+          ...(upsell ? [{ to: premiumLink(), label: t.nutritionistPremium.crownLabel, icon: Crown }] : []),
+        ]}
       />
       <CrnVerificationCard />
       {/* Em tela larga, fila e consultas lado a lado: uma lista só na largura toda ficava esticada. */}

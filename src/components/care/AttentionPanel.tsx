@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePremiumStore } from '../../store/premium';
 import { daysSince, isInactive, lastActivity, type KcalStatus } from '../../lib/patient-activity';
+import { premiumLink } from '../../lib/premium-upsell';
 
 interface AttentionRow {
   client_id: string;
@@ -179,7 +180,7 @@ export function AttentionPanel({ flagged, failed, onRetry, hasPatients }: { flag
               </Link>
             ) : (
               <Link
-                to="/mentoria-ia"
+                to={premiumLink('fila')}
                 className="mt-3 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
               >
                 <Crown className="h-4 w-4 flex-shrink-0" />

@@ -7,6 +7,7 @@ import { usePremiumStore } from '../../store/premium';
 import { useTranslation } from '../../hooks/useTranslation';
 import { createAIConfiguration, getAIConfiguration, updateAIConfiguration } from '../../services/ai';
 import type { AIConfiguration } from '../../types/ai';
+import { premiumLink } from '../../lib/premium-upsell';
 
 const PERSONALITIES = ['empathetic', 'scientific', 'friendly', 'professional'] as const;
 type Personality = (typeof PERSONALITIES)[number];
@@ -79,7 +80,7 @@ export function AIAssistantSettings() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
           <Crown className="h-4 w-4" />
           <span className="flex-1">{a.locked}</span>
-          <Link to="/mentoria-ia" className="font-semibold underline">
+          <Link to={premiumLink('assistente')} className="font-semibold underline">
             {a.unlock}
           </Link>
         </div>

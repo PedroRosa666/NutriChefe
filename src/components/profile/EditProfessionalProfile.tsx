@@ -9,6 +9,8 @@ import { useAuthStore } from '../../store/auth';
 import { useToastStore } from '../../store/toast';
 import { useTranslation } from '../../hooks/useTranslation';
 import { cn } from '../../lib/utils';
+import { premiumLink } from '../../lib/premium-upsell';
+import { useNutritionistUpsell } from '../../hooks/useNutritionistUpsell';
 
 const SPECIALIZATIONS_OPTIONS = [
   'sports',
@@ -65,6 +67,7 @@ export function EditProfessionalProfile() {
   const { user } = useAuthStore();
   const { showToast } = useToastStore();
   const t = useTranslation();
+  const upsell = useNutritionistUpsell();
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [hasChanges, setHasChanges] = useState(false);
@@ -486,6 +489,14 @@ export function EditProfessionalProfile() {
               {t.nutritionists.editProfile.fields.acceptingClients}
             </label>
           </div>
+          {upsell && formData.profile_visibility === 'public' && (
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              {t.nutritionistPremium.profileHint}{' '}
+              <Link to={premiumLink('primeira-consulta')} className="font-semibold text-accent-ink underline">
+                {t.nutritionistPremium.learnMore}
+              </Link>
+            </p>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">

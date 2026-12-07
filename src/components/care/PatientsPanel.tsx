@@ -31,6 +31,7 @@ import { matchesSearch } from '../../lib/search';
 import { PatientStatusChips, needsAttention, reasonTab, type PatientStatus, type StatusTab } from './AttentionPanel';
 import { cn } from '../../lib/utils';
 import { markFeatureUsed } from '../../lib/feature-usage';
+import { premiumLink } from '../../lib/premium-upsell';
 
 interface PatientSummary {
   lastLog: string | null;
@@ -341,7 +342,7 @@ export function PatientsPanel() {
             <p className="mt-2 text-xs font-medium text-slate-600 dark:text-slate-300">
               {t.care.freeLimit.replace('{n}', String(patients.length)).replace('{max}', String(freePatientLimit))}{' '}
               {!limitReached && (
-                <Link to="/mentoria-ia" className="font-semibold text-emerald-700 underline dark:text-emerald-300">
+                <Link to={premiumLink('pacientes')} className="font-semibold text-emerald-700 underline dark:text-emerald-300">
                   {t.care.unlimitedWithPremium}
                 </Link>
               )}
@@ -376,7 +377,7 @@ export function PatientsPanel() {
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800/40 dark:bg-amber-900/20 dark:text-amber-200">
           <Crown className="h-5 w-5 flex-shrink-0 text-amber-500" />
           <p className="min-w-0 flex-1">{t.care.errors.patient_limit.replace('{max}', String(freePatientLimit))}</p>
-          <Link to="/mentoria-ia" className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-400">
+          <Link to={premiumLink('pacientes')} className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-400">
             {t.clientPremium.seePremium}
           </Link>
         </div>

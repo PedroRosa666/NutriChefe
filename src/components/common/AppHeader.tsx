@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Search, ShieldCheck } from 'lucide-react';
+import { Bot, Crown, Search, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useCanUseAI, usePremiumStore } from '../../store/premium';
 import { useAppNav, useAppRole } from '../../hooks/useAppNav';
@@ -8,6 +8,7 @@ import { NotificationBell } from './NotificationBell';
 import { ThemeSwitch } from './ThemeSwitch';
 import { UserDropdown } from '../Header';
 import { cn } from '../../lib/utils';
+import { useNutritionistUpsell } from '../../hooks/useNutritionistUpsell';
 
 const iconButton =
   'inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-emerald-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-emerald-400';
@@ -20,6 +21,7 @@ export function AppHeader() {
   const { user, signOut } = useAuthStore();
   const items = useAppNav();
   const canUseAI = useCanUseAI();
+  const upsell = useNutritionistUpsell();
   const isAdmin = usePremiumStore((s) => s.isAdmin);
   const role = useAppRole();
   const t = useTranslation();
@@ -92,6 +94,12 @@ export function AppHeader() {
           {canUseAI && (
             <Link to="/mentoria-ia" className={iconButton} title={t.labels.aiMentoring} aria-label={t.labels.aiMentoring}>
               <Bot className="h-5 w-5" />
+            </Link>
+          )}
+          {/* Nutricionista sem o Premium: entrada fixa para a página dele (some com o plano). */}
+          {upsell && (
+            <Link to="/premium" className={iconButton} title={t.nutritionistPremium.crownLabel} aria-label={t.nutritionistPremium.crownLabel}>
+              <Crown className="h-5 w-5" />
             </Link>
           )}
           {/* Na conta só de admin o Admin já está na navegação. */}

@@ -22,6 +22,7 @@ import { usePeriodLabel } from './checkin-text';
 import { LoadError } from '../common/LoadError';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { markFeatureUsed } from '../../lib/feature-usage';
+import { premiumLink } from '../../lib/premium-upsell';
 
 const card = 'rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900';
 const FREQUENCIES: CheckinFrequency[] = ['weekly', 'biweekly', 'monthly'];
@@ -142,7 +143,7 @@ export function CheckinsSection({ clientId, onCountChange }: { clientId: string;
           <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
             <Crown className="h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden="true" />
             <p className="min-w-0 flex-1">{c.premiumOnly}</p>
-            <Link to="/mentoria-ia" className="font-semibold text-amber-800 underline dark:text-amber-200">
+            <Link to={premiumLink('checkins')} className="font-semibold text-amber-800 underline dark:text-amber-200">
               {c.seePremium}
             </Link>
           </div>

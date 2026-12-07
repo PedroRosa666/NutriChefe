@@ -32,7 +32,7 @@ import { PatientReportView } from './PatientReportView';
 import { usePremiumStore } from '../../store/premium';
 import { loadAdherence, type AdherenceResult } from '../../services/adherence';
 import { getMyCrnStatus } from '../../services/verification';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { cn } from '../../lib/utils';
 import { PatientStatusChips, StatusChip, type PatientStatus } from './AttentionPanel';
 import { markFeatureUsed } from '../../lib/feature-usage';
@@ -41,6 +41,7 @@ import { Collapsible } from '../common/Collapsible';
 import { PatientSnapshotCard } from './PatientSnapshotCard';
 import { patientSnapshot } from '../../lib/patient-snapshot';
 import { lastPastAppointment, listAppointments } from '../../services/appointments';
+import { PremiumGateDialog } from '../premium/PremiumGateDialog';
 
 interface PatientDetailProps {
   link: CareLink;
@@ -79,9 +80,10 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
     setSearchParams(params);
   };
   const nutritionistPro = usePremiumStore((s) => s.nutritionistPro);
-  const navigate = useNavigate();
   const [report, setReport] = useState<{ adherence: AdherenceResult | null; crn: string | null } | null>(null);
   const [preparingReport, setPreparingReport] = useState(false);
+  // Sem o Premium: a janela diz que o PDF faz parte dele antes de levar à página.
+  const [reportGate, setReportGate] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   // Menu ⋯: Esc fecha e o foco volta ao botão (mesmo comportamento das janelas).
   const menuRef = useRef<HTMLDivElement>(null);
@@ -90,7 +92,7 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
 
   const openReport = async () => {
     if (!nutritionistPro) {
-      navigate('/mentoria-ia');
+      setReportGate(true);
       return;
     }
     if (!user || !data) return;
@@ -439,6 +441,14 @@ export function PatientDetail({ link, onBack, onEnded, openChat = false, status 
         </nav>
       </div>
 
+      {reportGate && (
+        <PremiumGateDialog
+          feature="pdf"
+          title={t.nutritionistPremium.pdfLockedTitle}
+          text={t.nutritionistPremium.pdfLockedText}
+          onClose={() => setReportGate(false)}
+        />
+      )}
       {report && data && user && (
         <PatientReportView
           patientName={link.person.full_name ?? ''}

@@ -37,6 +37,7 @@ import {
   type BookingOption,
 } from '../../services/availability';
 import { markFeatureUsed } from '../../lib/feature-usage';
+import { premiumLink } from '../../lib/premium-upsell';
 
 const inputClass =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition-shadow focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:[color-scheme:dark]';
@@ -221,7 +222,7 @@ export function AvailabilitySettingsCard({ onSaved }: { onSaved?: (accepting: bo
         <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
           <Crown className="h-5 w-5 flex-shrink-0 text-amber-600" aria-hidden="true" />
           <p className="min-w-0 flex-1">{b.premiumOnly}</p>
-          <Link to="/mentoria-ia" className="font-semibold text-amber-800 underline dark:text-amber-200">
+          <Link to={premiumLink('agenda')} className="font-semibold text-amber-800 underline dark:text-amber-200">
             {b.seePremium}
           </Link>
         </div>

@@ -16,6 +16,7 @@ import { AppDeviceCard } from './AppDeviceCard';
 import { AppearanceSettings } from '../common/ThemeSwitch';
 import { getMyCrnStatus, isAdmin } from '../../services/verification';
 import { useOwnPremium, usePremiumStore } from '../../store/premium';
+import { premiumLink } from '../../lib/premium-upsell';
 
 const inputClass =
   'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100';
@@ -245,7 +246,7 @@ export function AccountSettings() {
             <p className="text-xs text-slate-500 dark:text-slate-400">{a.premiumGranted}</p>
           </div>
         ) : (
-          <Link to="/mentoria-ia"
+          <Link to={isNutritionist ? premiumLink() : '/mentoria-ia'}
             className="inline-flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-300">
             <Crown className="h-4 w-4" /> {t.profile.upgradePremium}
           </Link>

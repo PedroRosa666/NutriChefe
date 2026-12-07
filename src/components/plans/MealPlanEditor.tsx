@@ -32,6 +32,7 @@ import type { Recipe } from '../../types/recipe';
 import { matchesSearch } from '../../lib/search';
 import { hasUsableNutrition } from '../../lib/recipe-nutrition';
 import { markFeatureUsed } from '../../lib/feature-usage';
+import { premiumLink } from '../../lib/premium-upsell';
 
 interface MealPlanEditorProps {
   clientId: string;
@@ -731,7 +732,7 @@ export function MealPlanEditor({
           <Crown className="h-5 w-5 flex-shrink-0 text-amber-500" />
           <p className="min-w-0 flex-1">{ownPlan ? t.plan.aiLockedClient : t.plan.aiLockedNutritionist}</p>
           {/* Nova aba: o plano em edição continua aqui. */}
-          <Link to="/mentoria-ia" target="_blank" className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-400">
+          <Link to={premiumLink('ia-plano')} target="_blank" className="rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-amber-950 hover:bg-amber-400">
             {t.clientPremium.seePremium}
           </Link>
         </div>
