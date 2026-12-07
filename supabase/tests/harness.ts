@@ -55,6 +55,7 @@ const MIGRATIONS = [
   '20261206120000_availability.sql',
   '20261207120000_plan_templates_v2.sql',
   '20261208120000_attention_scheduling.sql',
+  '20261209120000_first_visit_requests.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
@@ -88,7 +89,8 @@ const BASE = `
   CREATE TABLE profiles (
     id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE, full_name text, user_type text,
     profile_visibility text DEFAULT 'public', last_seen timestamptz DEFAULT now(), created_at timestamptz DEFAULT now(),
-    phone text, whatsapp text, instagram text, website text, clinic_address text, avatar_url text
+    phone text, whatsapp text, instagram text, website text, clinic_address text, avatar_url text,
+    accepting_new_clients boolean DEFAULT true
   );
   ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
   CREATE TABLE subscription_plans (

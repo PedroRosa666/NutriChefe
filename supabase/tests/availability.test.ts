@@ -103,7 +103,8 @@ describe('horários de atendimento', () => {
     const list = await slots();
     expect(list.some((s) => new Date(s).getTime() < Date.now() + 48 * 3600000)).toBe(false);
     expect(list.some((s) => s.startsWith(blocked))).toBe(false);
-    await expect(slots(STRANGER)).rejects.toThrow('not_allowed');
+    // Sem vínculo só com quem recebe primeira consulta (frente 6, first-visit.test.ts); sem Premium, não.
+    await expect(slots(STRANGER, FREE_NUTRI)).rejects.toThrow('not_allowed');
     // O paciente não lê a configuração nem as datas bloqueadas (com o motivo).
     const seen = await asUser(db, PATIENT, async (tx) => ({
       settings: (await tx.query('SELECT * FROM availability_settings')).rows.length,
@@ -208,7 +209,8 @@ describe('pedido de consulta', () => {
     expect(await req(id2)).toMatchObject({ status: 'canceled', resolution: 'link_ended' });
     await db.query('SELECT expire_appointment_requests()');
     expect((await req(id2)).status).toBe('canceled');
-    await expect(slots(PATIENT2)).rejects.toThrow('not_allowed');
+    // Sem vínculo ele ainda vê horários, agora como primeira consulta (frente 6): o nutricionista é elegível.
+    expect((await slots(PATIENT2)).length).toBeGreaterThan(0);
     await db.query(`UPDATE nutritionist_clients SET status = 'active' WHERE nutritionist_id = $1 AND client_id = $2`, [NUTRI, PATIENT2]);
   });
 });
