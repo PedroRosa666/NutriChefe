@@ -3,6 +3,7 @@ import { AlertTriangle, BadgeCheck, Bot, Crown, UserCheck, UserPlus, Users } fro
 import { useTranslation } from '../../hooks/useTranslation';
 import { LoadingSpinner } from '../common/LoadingSpinner';
 import { adminStats, type AdminStats } from '../../services/admin';
+import { ActivationFunnel } from './ActivationFunnel';
 
 function Tile({ icon: Icon, label, value, hint }: { icon: typeof Users; label: string; value: string | number; hint?: string }) {
   return (
@@ -62,6 +63,7 @@ export function AdminOverview({ onOpen }: { onOpen: (tab: string) => void }) {
         <Tile icon={AlertTriangle} label={a.errors24h} value={stats.errors_24h} />
         <Tile icon={BadgeCheck} label={a.crnPending} value={stats.crn_pending} />
       </div>
+      <ActivationFunnel />
       {stats.plans.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-sm dark:border-slate-700 dark:bg-slate-900">
           <h3 className="font-semibold text-slate-900 dark:text-white">{a.byPlan}</h3>

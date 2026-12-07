@@ -1676,6 +1676,7 @@ export const pt = {
       client: 'Pacientes',
       nutritionist: 'Nutricionistas',
       dropped: '{n} pararam aqui',
+      droppedOne: '1 parou aqui',
       biggestDrop: 'Maior queda',
       tooRecent: '{n} ainda no prazo de 7 dias',
       empty: 'Nenhuma conta criada no período',

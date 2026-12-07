@@ -1678,6 +1678,7 @@ export const en: Translations = {
       client: 'Patients',
       nutritionist: 'Nutritionists',
       dropped: '{n} stopped here',
+      droppedOne: '1 stopped here',
       biggestDrop: 'Biggest drop',
       tooRecent: '{n} still within the 7-day window',
       empty: 'No accounts created in this period',
