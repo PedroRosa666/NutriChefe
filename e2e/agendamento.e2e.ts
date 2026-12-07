@@ -57,7 +57,7 @@ test.describe('agendamento', () => {
     await expect(toast(nutri.page).filter({ hasText: 'Consulta marcada' })).toBeVisible();
     // Do Painel para a Agenda: a semana aparece com o contador de consultas.
     await nutri.page.getByRole('link', { name: 'Ver agenda' }).first().click();
-    await expect(nutri.page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
+    await expect(nutri.page.getByRole('heading', { name: 'Agenda', exact: true, level: 2 })).toBeVisible();
     await expect(nutri.page.getByText(/^\d+ consultas?$/).first()).toBeVisible();
     expect(nutri.errors).toEqual([]);
     await nutri.context.close();
