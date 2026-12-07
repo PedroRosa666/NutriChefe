@@ -46,6 +46,8 @@ export interface NextActionsInput {
   anamneses: { id: string; status: string; nutritionist_id: string; nutritionistName: string | null }[] | null;
   /** Ids dos nutricionistas com vínculo ativo. */
   activeNutritionists: string[] | null;
+  /** Pedido de primeira consulta esperando resposta: já está a caminho de ter nutricionista. */
+  firstVisitPending?: boolean;
   /**
    * Plano vigente hoje: blocos do dia com itens, horário (ou null) e os já marcados hoje.
    * 'none' = sem plano em vigor; null = não carregou.
@@ -128,7 +130,7 @@ export function buildNextActions(input: NextActionsInput): NextActionsResult {
       params: { fields: input.missingHealth.join(',') }, dismissible: true,
     });
   }
-  if (input.activeNutritionists && input.activeNutritionists.length === 0) {
+  if (input.activeNutritionists && input.activeNutritionists.length === 0 && !input.firstVisitPending) {
     actions.push({ id: 'connect', kind: 'connect', priority: 2, due: null, to: '/perfil?conectar=1', params: {}, dismissible: true });
   }
 

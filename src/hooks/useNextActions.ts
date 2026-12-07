@@ -9,6 +9,7 @@ import { mealItems, mealsOnDay, mealTimeOn } from '../lib/plan-meals';
 import { canAnswer, listMyCheckins } from '../services/checkins';
 import { listMyAnamneses } from '../services/anamnesis';
 import { listMyNutritionists, planDayOf } from '../services/care';
+import { hasPendingFirstVisit } from '../services/availability';
 import { listPlanViews, versionAsPlan } from '../services/plans';
 import { listChecks } from '../services/adherence';
 import { listAppointments } from '../services/appointments';
@@ -105,7 +106,8 @@ export function useNextActions() {
       settle(listMyNutritionists(userId)),
       settle(plan()),
       settle(diary()),
-    ]).then(([proposalList, checkins, anamneses, links, planToday, diaryState]) => {
+      settle(hasPendingFirstVisit(userId)),
+    ]).then(([proposalList, checkins, anamneses, links, planToday, diaryState, firstVisitPending]) => {
       if (cancelled) return;
       setLoaded({
         proposals: proposalList,
@@ -116,6 +118,8 @@ export function useNextActions() {
           id: a.id, status: a.status, nutritionist_id: a.nutritionist_id, nutritionistName: a.nutritionist?.full_name ?? null,
         })) ?? null,
         activeNutritionists: links?.map((l) => l.person.id) ?? null,
+        // Sem a resposta, segue como antes (a ação de conectar continua aparecendo).
+        firstVisitPending: firstVisitPending ?? false,
         plan: planToday,
         diary: diaryState,
       });

@@ -2025,6 +2025,7 @@ export const pt = {
   booking: {
     firstVisitConsent: 'Se {name} aceitar, vocês ficam vinculados e {name} passa a ver seu diário, plano e perfil de saúde. Você pode encerrar o vínculo quando quiser.',
     firstVisitBadge: 'Primeira consulta',
+    firstVisitTitle: 'Marque sua primeira consulta por aqui.',
     firstVisitAcceptHint: 'Ao aceitar, a pessoa vira sua paciente.',
     loginToBook: 'Entre para agendar',
     settingsTitle: 'Horários de atendimento',

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Award,
@@ -36,6 +36,7 @@ import { SMOOTH } from '../lib/motion';
 import { RECIPE_PLACEHOLDER } from '../components/RecipeCard';
 import { BookButton } from '../components/care/Booking';
 import { useBookable } from '../hooks/useBookable';
+import { bookAction } from '../lib/book-action';
 
 interface RecipePreview {
   id: string;
@@ -132,10 +133,15 @@ export function NutritionistProfilePage() {
   // O próprio nutricionista vê a página mesmo privada ou antes do CRN aprovado (como pré-visualização).
   const isOwner = useAuthStore((s) => s.user?.id) === id;
   const [preview, setPreview] = useState<'private' | 'pending' | null>(null);
-  // Paciente deste nutricionista (vínculo ativo, pedidos abertos): agenda daqui mesmo.
-  const bookable = useBookable();
-  const bookOption = bookable.options.find((o) => o.nutritionist_id === id);
+  // Paciente deste nutricionista (vínculo ativo, pedidos abertos) ou primeira consulta: agenda daqui mesmo.
+  const loggedIn = useAuthStore((s) => !!s.user);
+  const location = useLocation();
+  const bookable = useBookable(id ? [id] : undefined);
+  const linkedOption = bookable.options.find((o) => o.nutritionist_id === id);
+  const firstVisitOption = id ? bookable.firstVisit.get(id) : undefined;
+  const bookOption = linkedOption ?? firstVisitOption;
   const bookPending = !!id && bookable.pending.has(id);
+  const pendingFirstVisit = !!id && bookable.pendingFirstVisit.has(id);
 
   useEffect(() => {
     if (!id) return;
@@ -501,11 +507,33 @@ export function NutritionistProfilePage() {
                 )}
               </div>
             )}
+            {(() => {
+              const action = isOwner
+                ? 'none'
+                : bookAction({
+                    loggedIn, isClient: bookable.isClient, acceptingNewClients: profile.accepting_new_clients,
+                    linked: linkedOption, firstVisit: firstVisitOption, pending: bookPending,
+                  });
+              if (action !== 'login') return null;
+              return (
+                <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft/60 p-4 dark:bg-accent-soft/30">
+                  <p className="min-w-0 flex-1 text-sm font-medium text-slate-800 dark:text-slate-100">{t.booking.firstVisitTitle}</p>
+                  <Link
+                    to={`/login?next=${encodeURIComponent(location.pathname)}`}
+                    className="tap-target inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                  >
+                    {t.booking.loginToBook}
+                  </Link>
+                </div>
+              );
+            })()}
             {(bookOption || bookPending) && (
               <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl bg-accent-soft/60 p-4 dark:bg-accent-soft/30">
-                <p className="min-w-0 flex-1 text-sm font-medium text-slate-800 dark:text-slate-100">{t.booking.yourNutritionist}</p>
+                <p className="min-w-0 flex-1 text-sm font-medium text-slate-800 dark:text-slate-100">
+                  {linkedOption || (bookPending && !pendingFirstVisit) ? t.booking.yourNutritionist : t.booking.firstVisitTitle}
+                </p>
                 {bookOption ? (
-                  <BookButton option={bookOption} pending={bookPending} onBooked={bookable.reload} />
+                  <BookButton option={bookOption} pending={bookPending} firstVisit={!linkedOption} onBooked={bookable.reload} />
                 ) : (
                   <Link
                     to="/perfil#pedir-consulta"
@@ -517,7 +545,8 @@ export function NutritionistProfilePage() {
               </div>
             )}
             {/* O vínculo no app é por código: quem já marcou consulta sabe o que pedir. */}
-            {!isOwner && !bookOption && !bookPending && (
+            {/* Visitante com o botão de entrar já vê o caminho; a frase do código fica para os outros casos. */}
+            {!isOwner && !bookOption && !bookPending && (loggedIn || !profile.accepting_new_clients) && (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.profileUi.alreadyPatient}</p>
             )}
           </div>

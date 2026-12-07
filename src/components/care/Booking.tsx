@@ -615,7 +615,9 @@ export function AppointmentRequestsPanel({ clientId, onChanged }: { clientId?: s
           <li key={r.id} className="flex flex-col gap-2 py-3 text-sm sm:flex-row sm:items-center sm:gap-4">
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-slate-900 dark:text-white">
-                {!clientId && (
+                {/* Primeira consulta: ainda não é paciente, então não há ficha para abrir. */}
+                {!clientId && r.firstVisit && <span>{r.clientName}</span>}
+                {!clientId && !r.firstVisit && (
                   <Link to={`/perfil?tab=patients&paciente=${r.client_id}&ver=appointments`} className="text-emerald-700 hover:underline dark:text-emerald-400">
                     {r.clientName}
                   </Link>
@@ -625,6 +627,12 @@ export function AppointmentRequestsPanel({ clientId, onChanged }: { clientId?: s
                 <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">{t.appointments.minutes.replace('{n}', String(r.duration_min))}</span>
               </p>
               {r.note && <p className="mt-0.5 whitespace-pre-line text-slate-600 dark:text-slate-300">{r.note}</p>}
+              {r.firstVisit && (
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <span className="rounded-full bg-white px-2 py-0.5 font-semibold text-accent-ink ring-1 ring-accent/30 dark:bg-slate-900">{b.firstVisitBadge}</span>
+                  {b.firstVisitAcceptHint}
+                </p>
+              )}
             </div>
             <div className="flex flex-shrink-0 gap-1.5">
               <button
@@ -659,7 +667,18 @@ function mondayOf(iso: string): Date {
 const shiftDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
 
 /** Calendário de uma semana por vez (cabe em qualquer tela) + horários do dia separados por período. */
-function SlotPicker({ option, onDone, onCancel }: { option: BookingOption; onDone: () => void; onCancel: () => void }) {
+function SlotPicker({
+  option,
+  firstVisit = false,
+  onDone,
+  onCancel,
+}: {
+  option: BookingOption;
+  /** Primeira consulta: avisa antes de enviar que o aceite dá acesso aos dados (o envio é o consentimento). */
+  firstVisit?: boolean;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
   const t = useTranslation();
   const b = t.booking;
   const locale = useLocale();
@@ -862,6 +881,11 @@ function SlotPicker({ option, onDone, onCancel }: { option: BookingOption; onDon
           </label>
         </>
       )}
+      {firstVisit && groups.length > 0 && (
+        <p className="rounded-2xl bg-accent-soft/60 p-3 text-sm text-slate-700 dark:bg-accent-soft/20 dark:text-slate-200">
+          {b.firstVisitConsent.replaceAll('{name}', name)}
+        </p>
+      )}
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
         {groups.length > 0 && (
           <button type="button" onClick={send} disabled={!slot || sending} className={primaryButton}>
@@ -1029,11 +1053,14 @@ export function BookAppointment() {
 export function BookButton({
   option,
   pending,
+  firstVisit = false,
   onBooked,
   className,
 }: {
   option: BookingOption;
   pending: boolean;
+  /** Paciente sem vínculo: primeira consulta (o aceite cria o vínculo). */
+  firstVisit?: boolean;
   onBooked: () => void;
   className?: string;
 }) {
@@ -1099,6 +1126,7 @@ export function BookButton({
             <div className="mt-5">
               <SlotPicker
                 option={option}
+                firstVisit={firstVisit}
                 onCancel={close}
                 onDone={() => {
                   close();

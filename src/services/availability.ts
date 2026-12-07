@@ -118,6 +118,19 @@ export async function firstVisitOptions(nutritionistIds: string[]): Promise<Book
   return (data ?? []) as BookingOption[];
 }
 
+/** Paciente: tem pedido de primeira consulta esperando resposta? */
+export async function hasPendingFirstVisit(userId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('appointment_requests')
+    .select('id')
+    .eq('client_id', userId)
+    .eq('first_visit', true)
+    .eq('status', 'pending')
+    .limit(1);
+  if (error) throw error;
+  return (data ?? []).length > 0;
+}
+
 /** Paciente: nutricionistas com quem dá para pedir consulta agora. */
 export async function bookingOptions(): Promise<BookingOption[]> {
   const { data, error } = await supabase.rpc('booking_options');

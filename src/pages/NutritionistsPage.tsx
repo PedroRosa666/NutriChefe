@@ -12,6 +12,8 @@ import { averageRating } from '../lib/ratings';
 import { matchesSearch } from '../lib/search';
 import { BookButton } from '../components/care/Booking';
 import { useBookable } from '../hooks/useBookable';
+import { bookAction } from '../lib/book-action';
+import { useAuthStore } from '../store/auth';
 
 interface NutritionistProfile {
   id: string;
@@ -67,10 +69,16 @@ export function NutritionistsPage() {
   const { language } = useSettingsStore();
   const locale = language === 'pt' ? 'pt-BR' : 'en-US';
   const money = (v: number) => v.toLocaleString(locale, { style: 'currency', currency: 'BRL', minimumFractionDigits: v % 1 ? 2 : 0 });
-  // Paciente vinculado: o próprio nutricionista ganha "Agendar consulta" no cartão.
-  const { options: bookOptions, pending, reload } = useBookable();
+  // "Agendar consulta" no cartão: o próprio nutricionista (vínculo) ou primeira consulta com quem aceita.
+  const loggedIn = useAuthStore((s) => !!s.user);
+  const listedIds = useMemo(() => nutritionists.map((p) => p.id), [nutritionists]);
+  const { options: bookOptions, firstVisit, pending, pendingFirstVisit, isClient, reload } = useBookable(listedIds);
   const bookable = useMemo(() => new Map(bookOptions.map((o) => [o.nutritionist_id, o])), [bookOptions]);
-  const mine = useMemo(() => new Set([...bookable.keys(), ...pending]), [bookable, pending]);
+  // "Seu nutricionista": vínculo ou pedido normal aberto (pedido de primeira consulta ainda não é vínculo).
+  const mine = useMemo(
+    () => new Set([...bookable.keys(), ...[...pending].filter((id) => !pendingFirstVisit.has(id))]),
+    [bookable, pending, pendingFirstVisit],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -382,13 +390,37 @@ export function NutritionistsPage() {
                           </p>
                         )}
                       </div>
-                      {bookable.get(p.id) ? (
-                        <BookButton option={bookable.get(p.id)!} pending={pending.has(p.id)} onBooked={reload} className="relative z-10" />
-                      ) : pending.has(p.id) ? (
-                        <Link to="/perfil#pedir-consulta" className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent-ink dark:bg-accent-soft/30">
-                          {t.booking.pendingShort}
-                        </Link>
-                      ) : (
+                      {(() => {
+                        const action = bookAction({
+                          loggedIn, isClient, acceptingNewClients: !!p.accepting_new_clients,
+                          linked: bookable.get(p.id), firstVisit: firstVisit.get(p.id), pending: pending.has(p.id),
+                        });
+                        const option = bookable.get(p.id) ?? firstVisit.get(p.id);
+                        if (action === 'pending' && option) {
+                          return <BookButton option={option} pending onBooked={reload} className="relative z-10" />;
+                        }
+                        if (action === 'pending') {
+                          return (
+                            <Link to="/perfil#pedir-consulta" className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-2 text-sm font-semibold text-accent-ink dark:bg-accent-soft/30">
+                              {t.booking.pendingShort}
+                            </Link>
+                          );
+                        }
+                        if ((action === 'book' || action === 'firstVisit') && option) {
+                          return <BookButton option={option} pending={false} firstVisit={action === 'firstVisit'} onBooked={reload} className="relative z-10" />;
+                        }
+                        if (action === 'login') {
+                          return (
+                            <Link
+                              to={`/login?next=${encodeURIComponent('/nutricionistas')}`}
+                              className="tap-target relative z-10 inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
+                            >
+                              {t.booking.loginToBook}
+                            </Link>
+                          );
+                        }
+                        return null;
+                      })() ?? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3.5 py-2 text-sm font-semibold text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white dark:bg-emerald-500/10 dark:text-emerald-300">
                           {n.viewProfile}
                           <ChevronRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />

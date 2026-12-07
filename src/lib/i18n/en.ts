@@ -2027,6 +2027,7 @@ export const en: Translations = {
   booking: {
     firstVisitConsent: 'If {name} accepts, you will be linked and {name} will see your diary, plan and health profile. You can end the link whenever you want.',
     firstVisitBadge: 'First appointment',
+    firstVisitTitle: 'Book your first appointment here.',
     firstVisitAcceptHint: 'Accepting makes this person your patient.',
     loginToBook: 'Sign in to book',
     settingsTitle: 'Office hours',

@@ -79,3 +79,10 @@ describe('próximas ações', () => {
     expect(kinds({ diary: { any: true, today: false }, nowTime: '11:30' })).toEqual(['log_today']);
   });
 });
+
+describe('primeira consulta pedida (frente 6)', () => {
+  it('pedido de primeira consulta aberto tira a ação de conectar com nutricionista', () => {
+    expect(kinds({ activeNutritionists: [] })).toContain('connect');
+    expect(kinds({ activeNutritionists: [], firstVisitPending: true })).not.toContain('connect');
+  });
+});
