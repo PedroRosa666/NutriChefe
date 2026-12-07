@@ -1,6 +1,7 @@
 // Painel do administrador: funções admin_* do banco (20261029120000_admin_panel.sql) e a
 // Edge Function `admin` (suspender contas e Laboratório com as contas demo).
 import { supabase } from '../lib/supabase';
+import type { ActivationFunnel, FunnelDays } from '../lib/activation-funnel';
 
 type RpcName = Parameters<typeof supabase.rpc>[0];
 
@@ -85,6 +86,8 @@ export interface AdminPlan {
 }
 
 export const adminStats = () => rpc<AdminStats>('admin_stats');
+export const adminActivationFunnel = (days: FunnelDays) =>
+  rpc<ActivationFunnel>('admin_activation_funnel', { p_days: days });
 export const adminUsers = (query: string) => rpc<AdminUser[]>('admin_users', { p_query: query, p_limit: 50 });
 export const grantPremium = (userId: string, planId: string, until: string | null) =>
   rpc<void>('admin_grant_premium', { p_user: userId, p_plan: planId, p_until: until });
