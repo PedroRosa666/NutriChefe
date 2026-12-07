@@ -293,3 +293,17 @@ describe('primeira consulta: responder', () => {
     expect((await req(id)).status).toBe('declined');
   });
 });
+
+describe('primeira consulta: depois do aceite', () => {
+  it('fim do vínculo tira do nutricionista a leitura do pedido aceito', async () => {
+    const id = await ask(NEWBIE, at(3, '13:00'));
+    await answer(id, 'accept');
+    const read = () => asUser(db, NUTRI, async (tx) => (await tx.query('SELECT id FROM appointment_requests WHERE id = $1', [id])).rows.length);
+    expect(await read()).toBe(1);
+    await db.query(`UPDATE nutritionist_clients SET status = 'ended', ended_at = now() WHERE nutritionist_id = $1 AND client_id = $2`, [NUTRI, NEWBIE]);
+    expect(await read()).toBe(0);
+    // O paciente continua lendo o próprio pedido.
+    const mine = await asUser(db, NEWBIE, async (tx) => (await tx.query('SELECT id FROM appointment_requests WHERE id = $1', [id])).rows.length);
+    expect(mine).toBe(1);
+  });
+});

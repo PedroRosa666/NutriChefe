@@ -56,6 +56,7 @@ const MIGRATIONS = [
   '20261207120000_plan_templates_v2.sql',
   '20261208120000_attention_scheduling.sql',
   '20261209120000_first_visit_requests.sql',
+  '20261210120000_first_visit_followups.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
