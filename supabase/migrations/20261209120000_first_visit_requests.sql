@@ -11,7 +11,8 @@
   3. available_slots e request_appointment aceitam paciente sem vínculo; limites contra spam (erro request_limit):
      1 pedido de primeira consulta aberto por paciente, 5 em 7 dias, 7 dias de espera depois de uma recusa do
      mesmo nutricionista (pedido expirado não conta).
-  4. first_visit_options(): com quem da página aberta dá para marcar primeira consulta.
+  4. first_visit_options(): com quem da página aberta dá para marcar primeira consulta (também para visitante, que
+     só vê "Entre para agendar" em quem recebe).
   5. Leitura: o nutricionista lê os pedidos de primeira consulta endereçados a ele; o paciente, os próprios.
   6. Aceite cria/reativa o vínculo (como o convite) e a consulta; CRN revogado encerra os pedidos abertos.
 */
@@ -28,7 +29,7 @@ ALTER TABLE appointment_requests ADD CONSTRAINT appointment_requests_resolution_
 CREATE INDEX IF NOT EXISTS idx_appointment_requests_first_visit
   ON appointment_requests(client_id, created_at DESC) WHERE first_visit;
 
--- 2) Quem recebe primeira consulta ---------------------------------------------------------------------
+-- 2) Quem recebe primeira consulta (conta de demonstração nunca alcança conta real: regra de 10/11) ---------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.accepts_first_visits(p_nutritionist uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
@@ -39,6 +40,7 @@ AS $$
     JOIN availability_settings s ON s.nutritionist_id = p.id
     WHERE p.id = p_nutritionist
       AND p.user_type = 'Nutritionist'
+      AND NOT coalesce(p.is_demo, false)
       AND p.crn_status = 'approved'
       AND coalesce(p.profile_visibility, 'public') = 'public'
       AND coalesce(p.accepting_new_clients, true)
@@ -53,7 +55,8 @@ CREATE OR REPLACE FUNCTION public.is_client(p_user uuid)
 RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public
 AS $$
-  SELECT EXISTS (SELECT 1 FROM profiles WHERE id = p_user AND user_type = 'Client');
+  -- Paciente de verdade: a conta de demonstração não pede primeira consulta a nutricionista real.
+  SELECT EXISTS (SELECT 1 FROM profiles WHERE id = p_user AND user_type = 'Client' AND NOT coalesce(is_demo, false));
 $$;
 REVOKE ALL ON FUNCTION public.is_client(uuid) FROM public, anon, authenticated;
 
@@ -153,13 +156,11 @@ RETURNS TABLE (nutritionist_id uuid, full_name text, duration_min smallint, mode
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
 AS $$
 BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'not_authenticated';
-  END IF;
   IF coalesce(array_length(p_nutritionists, 1), 0) > 100 THEN
     RAISE EXCEPTION 'validation_failed';
   END IF;
-  IF NOT public.is_client(auth.uid()) THEN
+  -- Logado e não paciente (nutricionista, conta de demonstração): nada a oferecer. Visitante vê os elegíveis.
+  IF auth.uid() IS NOT NULL AND NOT public.is_client(auth.uid()) THEN
     RETURN;
   END IF;
   RETURN QUERY
@@ -167,12 +168,12 @@ BEGIN
     FROM availability_settings s
     WHERE s.nutritionist_id = ANY (p_nutritionists)
       AND public.accepts_first_visits(s.nutritionist_id)
-      AND NOT public.is_my_nutritionist(s.nutritionist_id)
+      AND (auth.uid() IS NULL OR NOT public.is_my_nutritionist(s.nutritionist_id))
     ORDER BY s.nutritionist_id;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.first_visit_options(uuid[]) FROM public, anon;
-GRANT EXECUTE ON FUNCTION public.first_visit_options(uuid[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.first_visit_options(uuid[]) FROM public;
+GRANT EXECUTE ON FUNCTION public.first_visit_options(uuid[]) TO anon, authenticated;
 
 -- 5) Leitura -------------------------------------------------------------------------------------------
 DROP POLICY IF EXISTS "Members read appointment requests" ON appointment_requests;

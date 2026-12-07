@@ -392,7 +392,7 @@ export function NutritionistsPage() {
                       </div>
                       {(() => {
                         const action = bookAction({
-                          loggedIn, isClient, acceptingNewClients: !!p.accepting_new_clients,
+                          loggedIn, isClient,
                           linked: bookable.get(p.id), firstVisit: firstVisit.get(p.id), pending: pending.has(p.id),
                         });
                         const option = bookable.get(p.id) ?? firstVisit.get(p.id);

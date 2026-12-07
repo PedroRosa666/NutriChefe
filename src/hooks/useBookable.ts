@@ -9,7 +9,7 @@ const EMPTY: string[] = [];
 /**
  * Nutricionistas com quem o paciente pode pedir consulta agora (vínculo ativo + pedidos abertos), os que
  * aceitam primeira consulta entre `listedIds` (os da tela aberta) e os que já têm um pedido dele esperando
- * resposta. Sem login, ou logado como nutricionista, listas vazias e nenhuma chamada.
+ * resposta. Visitante: só os que recebem primeira consulta. Logado como nutricionista: listas vazias, sem chamada.
  */
 export function useBookable(listedIds: string[] = EMPTY) {
   const user = useAuthStore((s) => s.user);
@@ -23,14 +23,24 @@ export function useBookable(listedIds: string[] = EMPTY) {
   const idsKey = listedIds.join(',');
 
   const load = useCallback(() => {
-    if (!user || !isClient) {
+    const ids = idsKey ? idsKey.split(',') : [];
+    // Visitante: só quem recebe primeira consulta, para o botão "Entre para agendar" não prometer o que não há.
+    if (!user) {
+      setOptions([]);
+      setPending(new Set());
+      setPendingFirstVisit(new Set());
+      firstVisitOptions(ids)
+        .then(setFirstVisit)
+        .catch((error) => console.error('Error loading first-visit options:', error));
+      return;
+    }
+    if (!isClient) {
       setOptions([]);
       setFirstVisit([]);
       setPending(new Set());
       setPendingFirstVisit(new Set());
       return;
     }
-    const ids = idsKey ? idsKey.split(',') : [];
     Promise.all([bookingOptions(), myLatestAppointmentRequests(user.id), firstVisitOptions(ids)])
       .then(([opts, reqs, first]) => {
         const open = [...reqs.values()].filter((r) => r.status === 'pending');

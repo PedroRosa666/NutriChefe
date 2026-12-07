@@ -511,7 +511,7 @@ export function NutritionistProfilePage() {
               const action = isOwner
                 ? 'none'
                 : bookAction({
-                    loggedIn, isClient: bookable.isClient, acceptingNewClients: profile.accepting_new_clients,
+                    loggedIn, isClient: bookable.isClient,
                     linked: linkedOption, firstVisit: firstVisitOption, pending: bookPending,
                   });
               if (action !== 'login') return null;
@@ -546,7 +546,7 @@ export function NutritionistProfilePage() {
             )}
             {/* O vínculo no app é por código: quem já marcou consulta sabe o que pedir. */}
             {/* Visitante com o botão de entrar já vê o caminho; a frase do código fica para os outros casos. */}
-            {!isOwner && !bookOption && !bookPending && (loggedIn || !profile.accepting_new_clients) && (
+            {!isOwner && !bookOption && !bookPending && (loggedIn || !firstVisitOption) && (
               <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.profileUi.alreadyPatient}</p>
             )}
           </div>

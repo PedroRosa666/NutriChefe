@@ -118,6 +118,26 @@ describe('primeira consulta: pedir', () => {
     }
   });
 
+  it('conta de demonstração nunca alcança conta real (regra de 10/11)', async () => {
+    // Paciente demo não pede a nutricionista real.
+    await db.exec(`UPDATE profiles SET is_demo = true WHERE id = '${NEWBIE}'`);
+    try {
+      await expect(ask(NEWBIE, at(3, '13:00'))).rejects.toThrow('not_allowed');
+      await expect(slots(NEWBIE)).rejects.toThrow('not_allowed');
+    } finally {
+      await db.exec(`UPDATE profiles SET is_demo = false WHERE id = '${NEWBIE}'`);
+    }
+    // Nutricionista demo não recebe primeira consulta de paciente real.
+    await db.exec(`UPDATE profiles SET is_demo = true WHERE id = '${NUTRI}'`);
+    try {
+      await expect(ask(NEWBIE, at(3, '13:00'))).rejects.toThrow('not_allowed');
+      const opts = await asUser(db, NEWBIE, async (tx) => (await tx.query('SELECT * FROM first_visit_options($1)', [[NUTRI]])).rows);
+      expect(opts).toEqual([]);
+    } finally {
+      await db.exec(`UPDATE profiles SET is_demo = false WHERE id = '${NUTRI}'`);
+    }
+  });
+
   it('nutricionista não pede primeira consulta', async () => {
     await expect(ask(NUTRI3, at(3, '13:00'))).rejects.toThrow('not_allowed');
     await expect(slots(NUTRI3)).rejects.toThrow('not_allowed');
@@ -175,12 +195,15 @@ describe('primeira consulta: pedir', () => {
     // Com vínculo ativo: já usa o pedido normal.
     const forLinked = await asUser(db, LINKED, async (tx) => (await tx.query('SELECT * FROM first_visit_options($1)', [ids])).rows);
     expect(forLinked).toEqual([]);
-    await expect(
-      db.transaction(async (tx) => {
-        await tx.query('SET LOCAL ROLE anon');
-        await tx.query('SELECT * FROM first_visit_options($1)', [ids]);
-      }),
-    ).rejects.toThrow();
+    // Visitante (sem login) vê quem recebe primeira consulta, para o botão "Entre para agendar" só aparecer ali.
+    const forVisitor = await db.transaction(async (tx) => {
+      await tx.query('SET LOCAL ROLE anon');
+      return (await tx.query<{ nutritionist_id: string }>('SELECT nutritionist_id FROM first_visit_options($1)', [ids])).rows.map((r) => r.nutritionist_id);
+    });
+    expect(forVisitor).toEqual([NUTRI]);
+    // Nutricionista logado não marca consulta: lista vazia.
+    const forNutri = await asUser(db, NUTRI3, async (tx) => (await tx.query('SELECT * FROM first_visit_options($1)', [ids])).rows);
+    expect(forNutri).toEqual([]);
   });
 });
 

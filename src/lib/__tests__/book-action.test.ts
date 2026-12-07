@@ -3,12 +3,12 @@ import { bookAction } from '../book-action';
 import type { BookingOption } from '../../services/availability';
 
 const opt: BookingOption = { nutritionist_id: 'n', full_name: 'Dra. Ana', duration_min: 60, mode: 'online', timezone: 'America/Sao_Paulo' };
-const base = { loggedIn: true, isClient: true, acceptingNewClients: true, pending: false };
+const base = { loggedIn: true, isClient: true, pending: false };
 
 describe('botão de agendar no cartão do nutricionista', () => {
-  it('visitante vê "Entre para agendar" em quem aceita pacientes novos', () => {
-    expect(bookAction({ ...base, loggedIn: false, isClient: false })).toBe('login');
-    expect(bookAction({ ...base, loggedIn: false, isClient: false, acceptingNewClients: false })).toBe('none');
+  it('visitante vê "Entre para agendar" só em quem recebe primeira consulta', () => {
+    expect(bookAction({ ...base, loggedIn: false, isClient: false, firstVisit: opt })).toBe('login');
+    expect(bookAction({ ...base, loggedIn: false, isClient: false })).toBe('none');
   });
 
   it('nutricionista logado não vê botão', () => {
