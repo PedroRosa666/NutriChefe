@@ -54,6 +54,22 @@ describe('registro', () => {
     expect((await db.query('SELECT 1 FROM operation_failures')).rows).toHaveLength(0);
   });
 
+  it('um evento com count estranho ("1.5") cai sozinho; os outros do lote ficam', async () => {
+    expect(await log(ANA, [ev({ count: '1.5' }), ev({ operation: 'rpc:other' })])).toBe(1);
+  });
+
+  it('operação com formato de uuid é recusada (seria um id)', async () => {
+    expect(await log(ANA, [ev({ operation: 'rpc:5540f096-9660-4c79-8b26-516bdfcbaf01' })])).toBe(0);
+  });
+
+  it('conta sem perfil ainda (logo após o cadastro): grava como visitante em vez de perder o lote', async () => {
+    const NEW = '00000000-0000-4000-8000-00000000c0ff';
+    await db.exec(`INSERT INTO auth.users (id) VALUES ('${NEW}') ON CONFLICT DO NOTHING`);
+    expect(await log(NEW, [ev()])).toBe(1);
+    const row = (await db.query<{ user_id: string | null }>('SELECT user_id FROM operation_failures')).rows[0];
+    expect(row.user_id).toBeNull();
+  });
+
   it('cada campo inválido é descartado sem erro', async () => {
     const bad = [
       ev({ screen: 'perfil' }),
@@ -125,5 +141,17 @@ describe('leitura do administrador', () => {
     await log(ANA, [ev({ operation: 'rpc:b' })]);
     await log(BIA, [ev({ operation: 'rpc:b', role: 'nutritionist' })]);
     expect((await read(7)).map((r) => r.operation)).toEqual(['rpc:b', 'rpc:a']);
+  });
+});
+
+describe('search_path das funções SECURITY DEFINER', () => {
+  it('nenhuma função de public fixa só "public" (pg_temp vai no fim)', async () => {
+    const { rows } = await db.query<{ n: number; total: number }>(`
+      SELECT count(*) FILTER (WHERE 'search_path=public' = ANY (p.proconfig))::int AS n,
+             count(*) FILTER (WHERE 'search_path=public, pg_temp' = ANY (p.proconfig))::int AS total
+      FROM pg_proc p JOIN pg_namespace ns ON ns.oid = p.pronamespace
+      WHERE ns.nspname = 'public' AND p.prosecdef`);
+    expect(rows[0].n).toBe(0);
+    expect(rows[0].total).toBeGreaterThan(10);
   });
 });

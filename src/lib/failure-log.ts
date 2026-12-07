@@ -25,7 +25,8 @@ export function createFailureLog(deps: {
   role: () => FailureRole;
 }) {
   const pending = new Map<string, FailureEvent>();
-  let distinct = 0;
+  // Chaves vistas na visita: no máximo 50; repetição de uma já vista continua contando depois do teto.
+  const seen = new Set<string>();
 
   const readQueue = (): FailureEvent[] => {
     try {
@@ -55,8 +56,10 @@ export function createFailureLog(deps: {
         found.count = Math.min(MAX_COUNT, found.count + 1);
         return;
       }
-      if (distinct >= MAX_EVENTS) return;
-      distinct += 1;
+      if (!seen.has(key)) {
+        if (seen.size >= MAX_EVENTS) return;
+        seen.add(key);
+      }
       pending.set(key, { screen, operation: e.operation, kind: e.kind, status: e.status, role: deps.role(), count: 1 });
     },
 
@@ -115,7 +118,9 @@ export function makeTrackedFetch(base: typeof fetch, log: { record: (e: Recorded
     try {
       res = await base(input, init);
     } catch (error) {
-      if (operation && !(error instanceof DOMException && error.name === 'AbortError')) {
+      // Cancelado por quem chamou (saiu da tela), com ou sem motivo próprio: não é travamento.
+      const aborted = (error instanceof DOMException && error.name === 'AbortError') || !!init?.signal?.aborted;
+      if (operation && !aborted) {
         safeRecord({ operation, kind: 'network', status: null });
       }
       throw error;
@@ -124,9 +129,14 @@ export function makeTrackedFetch(base: typeof fetch, log: { record: (e: Recorded
     if (operation && !res.ok) {
       const op = operation;
       // Lê de uma cópia, fora do caminho da resposta: quem chamou recebe o corpo intacto.
-      res
-        .clone()
-        .text()
+      let copy: Response | null = null;
+      try {
+        copy = res.clone();
+      } catch {
+        copy = null;
+      }
+      copy
+        ?.text()
         .then((text) => {
           let body: unknown = text;
           try {

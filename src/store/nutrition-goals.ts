@@ -105,6 +105,8 @@ export const useNutritionGoalsStore = create<NutritionGoalsState>()((set, get) =
   },
 
   saveGoals: async (goals) => {
+    // Igual ao toggleGoal: antes de ler o banco, gravaria os padrões e todas as metas ligadas por cima.
+    if (!get().loaded) throw new Error('goals_not_loaded');
     const previous = get().goals;
     set({ goals, saving: true });
     try {

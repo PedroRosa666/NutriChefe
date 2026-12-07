@@ -78,3 +78,18 @@ describe('isRefresh e kindGroup', () => {
     expect(kindGroup('temporarily_unavailable')).toBe('defect');
   });
 });
+
+describe('menores da revisão (14/12)', () => {
+  const B = 'https://x.supabase.co';
+  it('upload assinado leva o nome do bucket', () => {
+    expect(operationOf(`${B}/storage/v1/object/upload/sign/recipe-images/a/b.jpg`, 'PUT')).toBe('storage:recipe-images');
+  });
+  it('nome com formato de uuid não vira operação (seria um id)', () => {
+    expect(operationOf(`${B}/rest/v1/rpc/5540f096-9660-4c79-8b26-516bdfcbaf01`, 'POST')).toBeNull();
+    expect(operationOf(`${B}/storage/v1/object/5540f096-9660-4c79-8b26-516bdfcbaf01/x.png`, 'GET')).toBeNull();
+  });
+  it('valor de tab/ver/secao fora do formato simples sai da tela (o banco descartaria o evento inteiro)', () => {
+    expect(screenOf('/perfil', '?tab=nutrição&secao=horarios')).toBe('/perfil?secao=horarios');
+    expect(screenOf('/perfil', '?tab=a%20b')).toBe('/perfil');
+  });
+});

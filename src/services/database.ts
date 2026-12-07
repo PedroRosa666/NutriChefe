@@ -6,6 +6,7 @@ import { NUTRIENT_KEYS, type DeclaredNutrition, type NutritionBasis, type Nutrit
 import { parseIngredient } from '../lib/ingredients';
 import { PUBLIC_PROFILE_COLUMNS } from '../lib/profile-columns';
 import { feedback } from '../lib/i18n/current';
+import { DIET_CATEGORIES, dietPage } from '../lib/recipe-diet';
 
 // Tipos para o banco de dados
 interface DatabaseRecipe {
@@ -295,7 +296,11 @@ const toRecipes = (rows: unknown[] | null) => (rows ?? []).map((r) => convertDat
  * (search_recipes) e o total de receitas encontradas, para as páginas numeradas.
  */
 export async function searchRecipes(filters: RecipeFilters, page: number): Promise<{ recipes: Recipe[]; total: number }> {
-  const from = page * RECIPES_PAGE_SIZE;
+  // Dieta: a categoria inteira vem do servidor (o catálogo é pequeno) e a conferência pelos ingredientes
+  // acontece antes de paginar (senão a página vinha com menos de 12 e o total contava as que não servem).
+  const diet = DIET_CATEGORIES.includes(filters.category);
+  const from = diet ? 0 : page * RECIPES_PAGE_SIZE;
+  const to = diet ? 999 : from + RECIPES_PAGE_SIZE - 1;
   const { data, error, count } = await supabase
     .rpc(
       'search_recipes',
@@ -311,9 +316,10 @@ export async function searchRecipes(filters: RecipeFilters, page: number): Promi
     .select(CARD_SELECT)
     .order('created_at', { ascending: false })
     .order('id')
-    .range(from, from + RECIPES_PAGE_SIZE - 1);
+    .range(from, to);
   if (error) throw error;
   const recipes = toRecipes(data);
+  if (diet) return dietPage(recipes, page, RECIPES_PAGE_SIZE);
   return { recipes, total: count ?? from + recipes.length };
 }
 

@@ -56,6 +56,10 @@ export function takeAfterConfirm(): string {
 export const isEmailNotConfirmedError = (message: string | null) =>
   !!message && loadedTranslations().some((tr) => tr.feedback.auth.emailNotConfirmed === message);
 
+// A sessão se confirma várias vezes ao abrir o app: usuário igual mantém o mesmo objeto (as telas releem os
+// dados quando ele muda, e uma releitura atrasada apagava o que a pessoa tinha acabado de marcar).
+const sameUser = (a: User | null, b: User) => !!a && JSON.stringify(a) === JSON.stringify(b);
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -90,7 +94,7 @@ export const useAuthStore = create<AuthState>()(
           };
 
           set({
-            user: mapped,
+            user: sameUser(get().user, mapped) ? get().user : mapped,
             token: session.access_token,
             isAuthenticated: true
           });

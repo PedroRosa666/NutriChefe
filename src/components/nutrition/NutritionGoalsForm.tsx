@@ -13,7 +13,7 @@ const UNIT: Record<GoalKey, string> = { calories: 'kcal', protein: 'g', carbs: '
 const num = (n: number) => n.toLocaleString(appLocale(), { maximumFractionDigits: 1 });
 
 export function NutritionGoalsForm() {
-  const { goals, saving, saveGoals, setBy } = useNutritionGoalsStore();
+  const { goals, saving, saveGoals, setBy, loaded } = useNutritionGoalsStore();
   const { profile: health } = useHealthProfileStore();
   const { showToast } = useToastStore();
   const t = useTranslation();
@@ -94,7 +94,9 @@ export function NutritionGoalsForm() {
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="tap-target inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
+            // Antes de ler o banco o formulário abriria com os padrões (e salvar gravaria por cima).
+            disabled={!loaded}
+            className="tap-target inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors disabled:cursor-wait hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-900/30"
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
             {t.profileUi.adjustGoals}

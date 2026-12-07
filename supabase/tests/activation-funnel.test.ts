@@ -244,6 +244,20 @@ describe('nutricionistas', () => {
     expect(f.nutritionist.first_plan).toBe(3);
   });
 
+  it('administrador que também é nutricionista não conta', async () => {
+    const ADMIN_NUTRI = id(60);
+    await db.exec(`
+      INSERT INTO auth.users (id, email, email_confirmed_at) VALUES ('${ADMIN_NUTRI}', '${ADMIN_NUTRI}@x.com', now());
+      INSERT INTO profiles (id, full_name, user_type, created_at, is_demo) VALUES ('${ADMIN_NUTRI}', 'Pessoa', 'Nutritionist', ${daysAgo(30)}, false);
+      INSERT INTO app_admins (user_id) VALUES ('${ADMIN_NUTRI}');
+    `);
+    try {
+      expect((await funnel(90)).nutritionist.signed_up).toBe(5);
+    } finally {
+      await db.exec(`DELETE FROM app_admins WHERE user_id = '${ADMIN_NUTRI}'; DELETE FROM profiles WHERE id = '${ADMIN_NUTRI}'; DELETE FROM auth.users WHERE id = '${ADMIN_NUTRI}'`);
+    }
+  });
+
   it('uso de verdade: só registro depois do plano do próprio nutricionista', async () => {
     const f = await funnel(90);
     // N_ACTIVE (PN2 hoje; PN3 depois do plano dele). N_PLAN: registro antes. N_OTHER: registro antes do plano dele.

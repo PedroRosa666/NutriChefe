@@ -21,6 +21,18 @@ const asSearchable = (r: Recipe): SearchableRecipe => ({
 /** A receita serve para a dieta da própria categoria? (Categoria sem regra, como low carb: sempre.) */
 export const fitsOwnDiet = (r: Recipe): boolean => !conflictsWithDiet(asSearchable(r), r.category);
 
+/** Categorias de dieta: o filtro confere os ingredientes (o rótulo da receita sozinho não basta). */
+export const DIET_CATEGORIES = ['vegan', 'vegetarian', 'glutenFree'];
+
+/**
+ * Uma página do catálogo filtrado por dieta: confere os ingredientes antes de paginar, para a página ter o
+ * tamanho certo e o total bater com o que aparece.
+ */
+export function dietPage(all: Recipe[], page: number, size: number): { recipes: Recipe[]; total: number } {
+  const fitting = all.filter(fitsOwnDiet);
+  return { recipes: fitting.slice(page * size, (page + 1) * size), total: fitting.length };
+}
+
 /**
  * Antes de salvar: se os ingredientes contrariam a categoria escolhida, mostra o que conflita
  * e pergunta. Devolve true para seguir com o salvamento.

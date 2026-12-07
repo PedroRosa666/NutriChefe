@@ -8,7 +8,8 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { cn } from '../../lib/utils';
 
 export function ActiveGoalsSelector() {
-  const { activeGoals, toggleGoal } = useNutritionGoalsStore();
+  // Antes de ler o banco os botões mostram os padrões: ficam desligados até as metas chegarem.
+  const { activeGoals, toggleGoal, loaded } = useNutritionGoalsStore();
   const { user } = useAuthStore();
   const { showToast } = useToastStore();
   const t = useTranslation();
@@ -38,9 +39,10 @@ export function ActiveGoalsSelector() {
               key={key}
               type="button"
               aria-pressed={isActive}
+              disabled={!loaded}
               onClick={() => handleToggle(key)}
               className={cn(
-                'tap-target inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
+                'tap-target inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-wait',
                 isActive
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'

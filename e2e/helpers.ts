@@ -7,8 +7,14 @@ export const NUTRI_STATE = path.join(STATE_DIR, 'nutricionista.json');
 export const PATIENT_STATE = path.join(STATE_DIR, 'paciente.json');
 
 /** Página já logada como nutricionista ou paciente da demonstração aberta no global-setup. */
-export async function openAs(browser: Browser, who: 'nutri' | 'patient', viewport = { width: 1280, height: 900 }) {
-  const context = await browser.newContext({ storageState: who === 'nutri' ? NUTRI_STATE : PATIENT_STATE, viewport, locale: 'pt-BR' });
+/** `serviceWorkers: 'block'` quando o teste usa page.route em dados que o service worker atende. */
+export async function openAs(
+  browser: Browser,
+  who: 'nutri' | 'patient',
+  viewport = { width: 1280, height: 900 },
+  serviceWorkers: 'allow' | 'block' = 'allow'
+) {
+  const context = await browser.newContext({ storageState: who === 'nutri' ? NUTRI_STATE : PATIENT_STATE, viewport, locale: 'pt-BR', serviceWorkers });
   const page = await context.newPage();
   const errors = watchConsole(page);
   return { context, page, errors };

@@ -3,7 +3,12 @@ import { openAs, toast } from './helpers';
 
 test.describe('paciente', () => {
   test('metas do diário: resumo com Ajustar; metas para acompanhar ligam e desligam', async ({ browser }) => {
-    const { page, errors, context } = await openAs(browser, 'patient', { width: 390, height: 844 });
+    const { page, errors, context } = await openAs(browser, 'patient', { width: 390, height: 844 }, 'block');
+    // Metas chegando devagar: tocar antes delas não pode dar erro nem gravar os padrões (o teste oscilava assim).
+    await page.route(/\/rest\/v1\/nutrition_goals\?select=/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2_000));
+      await route.continue();
+    });
     await page.goto('/perfil?tab=nutrition');
     await page.getByRole('button', { name: 'Ajustar' }).click();
     await expect(page.getByLabel(/Proteína \(g\)/)).toBeVisible();

@@ -36,10 +36,13 @@ export function AnamnesisForm({ anamnesis, onChanged }: AnamnesisFormProps) {
   const [answers, setAnswers] = useState<Answers>(baseline);
   const [saving, setSaving] = useState<'draft' | 'submit' | null>(null);
 
-  // Outra versão chegou do servidor (salvou, recarregou): a tela passa a mostrar ela.
+  // Outra versão chegou do servidor (salvou, recarregou): a tela passa a mostrar ela. Pelo conteúdo, não pela
+  // identidade do objeto: a página relê a anamnese quando a sessão atualiza o usuário, e uma releitura igual
+  // apagava o que a pessoa tinha acabado de marcar.
+  const serverKey = JSON.stringify(baseline);
   useEffect(() => {
-    setAnswers(anamnesis.draft ?? anamnesis.answers ?? {});
-  }, [anamnesis.id, anamnesis.revision, anamnesis.answers, anamnesis.draft]);
+    setAnswers(JSON.parse(serverKey) as Answers);
+  }, [anamnesis.id, anamnesis.revision, serverKey]);
 
   const cleaned = useMemo(() => cleanAnswers(answers, form), [answers, form]);
   const dirty = JSON.stringify(cleaned) !== JSON.stringify(cleanAnswers(baseline, form));

@@ -189,3 +189,34 @@ describe('makeTrackedFetch', () => {
     await vi.waitFor(() => expect(record).toHaveBeenCalledWith({ operation: 'patch meal_plans', kind: 'http_500', status: 500 }));
   });
 });
+
+describe('menores da revisão (14/12)', () => {
+  it('depois de 50 chaves na visita, a repetição de uma chave já vista ainda conta', async () => {
+    const { log, sent } = setup();
+    for (let i = 0; i < 50; i++) log.record({ operation: `rpc:op${i}`, kind: 'network', status: null });
+    await log.flush();
+    log.record({ operation: 'rpc:op0', kind: 'network', status: null });
+    log.record({ operation: 'rpc:novo', kind: 'network', status: null });
+    expect(log.size()).toBe(1);
+    await log.flush();
+    expect(sent[1].map((e) => e.operation)).toEqual(['rpc:op0']);
+  });
+
+  it('cancelamento com motivo próprio não conta como rede', async () => {
+    const record = vi.fn();
+    const ctrl = new AbortController();
+    ctrl.abort('saiu da tela');
+    const base = vi.fn(async () => { throw 'saiu da tela'; });
+    const tracked = makeTrackedFetch(base as unknown as typeof fetch, { record }, () => true);
+    await expect(tracked(`${BASE}/rest/v1/recipes?select=id`, { signal: ctrl.signal })).rejects.toBe('saiu da tela');
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('resposta que não deixa copiar: a resposta volta igual e nada quebra', async () => {
+    const record = vi.fn();
+    const res = new Response('x', { status: 500 });
+    Object.defineProperty(res, 'clone', { value: () => { throw new TypeError('body used'); } });
+    const tracked = makeTrackedFetch((async () => res) as unknown as typeof fetch, { record }, () => true);
+    await expect(tracked(`${BASE}/rest/v1/rpc/x`, { method: 'POST' })).resolves.toBe(res);
+  });
+});

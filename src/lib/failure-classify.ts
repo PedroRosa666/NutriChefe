@@ -13,6 +13,7 @@ export const AUTH_CODES = [
 ] as const;
 
 const NAME = /^[a-z0-9_-]{1,60}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** rpc:<nome>, "<método> <tabela>", fn:<nome>, storage:<bucket> ou auth:<ação>; null = não registrar. */
 export function operationOf(url: string, method: string): string | null {
@@ -27,7 +28,8 @@ export function operationOf(url: string, method: string): string | null {
   const parts = path.split('/').filter(Boolean);
   const [area, version, first, second] = parts;
   if (version !== 'v1') return null;
-  const name = (s: string | undefined) => (s && NAME.test(s.toLowerCase()) ? s.toLowerCase() : null);
+  // Nome com formato de uuid é um id, não uma operação.
+  const name = (s: string | undefined) => (s && NAME.test(s.toLowerCase()) && !UUID.test(s) ? s.toLowerCase() : null);
   if (area === 'rest') {
     if (first === 'rpc') {
       const fn = name(second);
@@ -39,9 +41,15 @@ export function operationOf(url: string, method: string): string | null {
   }
   if (area === 'functions') return name(first) ? `fn:${name(first)}` : null;
   if (area === 'storage') {
-    // /storage/v1/object/<bucket>/... ou /storage/v1/object/<public|sign|authenticated>/<bucket>/...
+    // /storage/v1/object/<bucket>/..., /storage/v1/object/<public|sign|authenticated>/<bucket>/... ou
+    // /storage/v1/object/upload/sign/<bucket>/... (envio com link assinado)
     const rest = parts.slice(3);
-    const bucket = ['public', 'sign', 'authenticated', 'info', 'list'].includes(rest[0] ?? '') ? rest[1] : rest[0];
+    const bucket =
+      rest[0] === 'upload' && rest[1] === 'sign'
+        ? rest[2]
+        : ['public', 'sign', 'authenticated', 'info', 'list'].includes(rest[0] ?? '')
+          ? rest[1]
+          : rest[0];
     return name(bucket) ? `storage:${name(bucket)}` : null;
   }
   if (area === 'auth') return name(first) ? `auth:${name(first)}` : null;
@@ -61,7 +69,8 @@ export function kindOf(status: number | null, body: unknown): string | null {
 }
 
 const KEEP_QUERY = ['tab', 'ver', 'secao'];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Mesmo formato que o banco aceita: valor com acento, espaço ou % faria o evento inteiro ser descartado.
+const QUERY_VALUE = /^[A-Za-z0-9_-]{1,40}$/;
 
 /** Tela sem ids: uuid e números viram :id, o nome depois de /receita/:id também; da query, só tab, ver e secao. */
 export function screenOf(pathname: string, search: string): string {
@@ -72,7 +81,7 @@ export function screenOf(pathname: string, search: string): string {
     return seg;
   });
   const params = new URLSearchParams(search);
-  const kept = KEEP_QUERY.filter((k) => params.has(k)).map((k) => `${k}=${params.get(k)}`);
+  const kept = KEEP_QUERY.filter((k) => QUERY_VALUE.test(params.get(k) ?? '')).map((k) => `${k}=${params.get(k)}`);
   const path = `/${out.join('/')}`;
   return (kept.length ? `${path}?${kept.join('&')}` : path).slice(0, 100);
 }

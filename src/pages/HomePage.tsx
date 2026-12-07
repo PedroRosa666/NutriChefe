@@ -19,7 +19,6 @@ import { Plus } from 'lucide-react';
 import { LandingHero, RecipeCardSkeleton } from '../components/recipes/LandingHero';
 import { PantrySearch } from '../components/recipes/PantrySearch';
 import { ExclusiveShelf } from '../components/recipes/ExclusiveShelf';
-import { fitsOwnDiet } from '../lib/recipe-diet';
 import { Pagination } from '../components/common/Pagination';
 import { pageCount } from '../lib/pagination';
 import { RECIPES_PAGE_SIZE } from '../services/database';
@@ -90,8 +89,8 @@ export function HomePage() {
   }, [canCreate]);
 
   // Categoria de dieta: além do rótulo, os ingredientes precisam servir (rótulo errado não engana o filtro).
-  const isDietCategory = ['vegan', 'vegetarian', 'glutenFree'].includes(category);
-  const filteredRecipes = isDietCategory ? cards.filter(fitsOwnDiet) : cards;
+  // A conferência da dieta pelos ingredientes já vem do serviço (searchRecipes), antes da paginação.
+  const filteredRecipes = cards;
 
   // Páginas numeradas (13/12, pedido do Pedro): 12 por página; trocar de página sobe até o início da lista.
   const totalPages = pageCount(total, RECIPES_PAGE_SIZE);

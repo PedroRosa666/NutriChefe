@@ -61,6 +61,7 @@ const MIGRATIONS = [
   '20261212120000_funnel_premium.sql',
   '20261213120000_funnel_premium_pending.sql',
   '20261214120000_operation_failures.sql',
+  '20261215120000_operation_failures_hardening.sql',
 ];
 
 // O que o Supabase já traz pronto (papéis, auth.uid, publicação do Realtime) e as
