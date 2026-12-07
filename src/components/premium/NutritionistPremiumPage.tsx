@@ -8,7 +8,7 @@ import { getSubscriptionPlans, startCheckout } from '../../services/subscription
 import { usePremiumStore } from '../../store/premium';
 import { useToastStore } from '../../store/toast';
 import type { SubscriptionPlan } from '../../types/subscription';
-import { premiumFeatureOrder, type PremiumFeature } from '../../lib/premium-upsell';
+import { premiumFeatureOrder, subscribeButton, type PremiumFeature } from '../../lib/premium-upsell';
 
 const ICONS: Record<PremiumFeature, typeof Users> = {
   pacientes: Users,
@@ -33,12 +33,14 @@ export function NutritionistPremiumPage({ upsell, de }: { upsell: boolean; de: s
   const freePatientLimit = usePremiumStore((s) => s.freePatientLimit);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [loading, setLoading] = useState(false);
+  const [plansLoading, setPlansLoading] = useState(true);
 
   useEffect(() => {
     if (!upsell) return;
     getSubscriptionPlans()
       .then((ps) => setPlans(ps || []))
-      .catch(() => showToast(t.premium.loadPlansError, 'error'));
+      .catch(() => showToast(t.premium.loadPlansError, 'error'))
+      .finally(() => setPlansLoading(false));
   }, [upsell, showToast, t.premium.loadPlansError]);
 
   const plan = useMemo(() => plans.find((pl) => pl.features?.includes('nutritionist_pro')) ?? null, [plans]);
@@ -84,10 +86,10 @@ export function NutritionistPremiumPage({ upsell, de }: { upsell: boolean; de: s
               <button
                 type="button"
                 onClick={subscribe}
-                disabled={!available || loading}
+                disabled={!available || loading || plansLoading}
                 className="press rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {available ? (loading ? t.common.loading : n.subscribe) : n.soon}
+                {{ loading: t.common.loading, subscribe: n.subscribe, soon: n.soon }[subscribeButton({ plansLoading, available, checkingOut: loading })]}
               </button>
             </div>
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">{n.freeNote.replace('{max}', String(freePatientLimit))}</p>

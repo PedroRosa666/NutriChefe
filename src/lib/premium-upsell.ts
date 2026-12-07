@@ -60,3 +60,9 @@ export function mentoringRoute(s: { isNutritionist: boolean; hasAIAccess: boolea
   if (s.hasAIAccess) return 'chat';
   return s.isNutritionist ? 'premium' : 'patient-upgrade';
 }
+
+/** Botão de assinar: "carregando" enquanto os planos vêm (nunca "Em breve" de passagem) ou indo ao pagamento. */
+export function subscribeButton(s: { plansLoading: boolean; available: boolean; checkingOut: boolean }): 'loading' | 'subscribe' | 'soon' {
+  if (s.plansLoading || s.checkingOut) return 'loading';
+  return s.available ? 'subscribe' : 'soon';
+}

@@ -6,6 +6,7 @@ import {
   premiumLink,
   premiumRoute,
   showNutritionistUpsell,
+  subscribeButton,
 } from '../premium-upsell';
 
 const base = { isNutritionist: true, loaded: true, nutritionistPro: false, isDemo: false, isAdmin: false };
@@ -65,5 +66,18 @@ describe('links e rotas', () => {
     expect(mentoringRoute({ isNutritionist: false, hasAIAccess: true })).toBe('chat');
     expect(mentoringRoute({ isNutritionist: true, hasAIAccess: false })).toBe('premium');
     expect(mentoringRoute({ isNutritionist: false, hasAIAccess: false })).toBe('patient-upgrade');
+  });
+});
+
+describe('subscribeButton', () => {
+  it('enquanto os planos carregam, diz carregando (nunca "Em breve")', () => {
+    expect(subscribeButton({ plansLoading: true, available: false, checkingOut: false })).toBe('loading');
+  });
+  it('planos carregados: assinar quando há preço, em breve quando não há', () => {
+    expect(subscribeButton({ plansLoading: false, available: true, checkingOut: false })).toBe('subscribe');
+    expect(subscribeButton({ plansLoading: false, available: false, checkingOut: false })).toBe('soon');
+  });
+  it('indo para o pagamento: carregando', () => {
+    expect(subscribeButton({ plansLoading: false, available: true, checkingOut: true })).toBe('loading');
   });
 });
