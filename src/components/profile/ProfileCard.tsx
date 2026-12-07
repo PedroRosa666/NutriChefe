@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Mail, ChefHat, Crown, CalendarDays, ExternalLink, User as UserIcon, BadgeCheck, Settings, ShieldCheck } from 'lucide-react';
+import { Mail, ChefHat, Crown, CalendarDays, ExternalLink, User as UserIcon, Settings, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../../store/auth';
 import { useSettingsStore } from '../../store/settings';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -59,7 +59,7 @@ export function ProfileCard() {
   const isVisitor = usePremiumStore((s) => s.isVisitor);
   const { language } = useSettingsStore();
   const t = useTranslation();
-  const { badge, premium, isNutritionist, isAdmin } = useAccountBadge();
+  const { badge, isNutritionist } = useAccountBadge();
   // "Adicionar foto" da Força do perfil chega aqui com ?campo=photo.
   useFocusField();
 
@@ -74,12 +74,8 @@ export function ProfileCard() {
 
   return (
     <div className="relative overflow-hidden rounded-3xl border border-slate-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="relative h-20 overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 sm:h-28">
-        <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute -bottom-14 left-1/3 h-28 w-28 rounded-full bg-white/10" />
-      </div>
-      <div className="flex flex-col gap-4 px-4 pb-5 sm:flex-row sm:items-end sm:px-6 sm:pb-6">
-        <div data-field="photo" className="-mt-12 flex-shrink-0 self-start rounded-full sm:-mt-14">
+      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-6">
+        <div data-field="photo" className="flex-shrink-0 self-start rounded-full sm:self-center">
           <AvatarUpload currentAvatarUrl={user.avatar_url} size="xl" editable={!isVisitor} />
         </div>
 
@@ -114,12 +110,6 @@ export function ProfileCard() {
               <ExternalLink className="h-4 w-4" />
               {t.profile.viewPublicProfile}
             </Link>
-          )}
-          {premium && !isNutritionist && !isAdmin && (
-            <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-              <BadgeCheck className="h-4 w-4" />
-              {t.profile.clientPremium}
-            </span>
           )}
         </div>
       </div>
