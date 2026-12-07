@@ -149,7 +149,8 @@ export function RootLayout() {
     useHealthProfileStore.getState().reset();
     useShoppingListStore.getState().reset();
     useUnreadMessagesStore.getState().reset();
-    import('../store/ai').then((m) => m.useAIStore.getState().reset());
+    // Sem módulo quando o arquivo não carregou e a recarga já foi agendada (stale-build).
+    import('../store/ai').then((m) => m?.useAIStore.getState().reset());
     // As receitas exclusivas só vêm para quem tem Premium: a lista muda com a conta. Na
     // primeira vez (abrindo o app) a tela inicial já busca com a conta atual.
     if (accountSeen.current !== undefined && accountSeen.current !== (userId ?? null)) useRecipesStore.getState().refresh();

@@ -1,5 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { reportError } from '../../lib/error-reporting';
 import { isStaleBuildError, reloadForNewBuild } from '../../lib/stale-build';
 
@@ -10,12 +10,14 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  /** Arquivo do app que não carregou: a recarga já foi agendada, a tela fica em "carregando". */
+  reloading: boolean;
 }
 
 // Fica fora do i18n de propósito: esta tela aparece justamente quando o app quebrou.
 const TEXT = {
-  pt: { title: 'Algo deu errado', hint: 'Recarregue a página para continuar. Se continuar acontecendo, tente de novo em alguns minutos.', button: 'Recarregar', home: 'Ir para o início' },
-  en: { title: 'Something went wrong', hint: 'Reload the page to continue. If it keeps happening, try again in a few minutes.', button: 'Reload', home: 'Go to home' },
+  pt: { title: 'Algo deu errado', hint: 'Recarregue a página para continuar. Se continuar acontecendo, tente de novo em alguns minutos.', button: 'Recarregar', home: 'Ir para o início', loading: 'Carregando' },
+  en: { title: 'Something went wrong', hint: 'Reload the page to continue. If it keeps happening, try again in a few minutes.', button: 'Reload', home: 'Go to home', loading: 'Loading' },
 };
 
 function language(): 'pt' | 'en' {
@@ -26,6 +28,16 @@ function language(): 'pt' | 'en' {
     /* sem configuração salva */
   }
   return navigator.language?.toLowerCase().startsWith('pt') ? 'pt' : 'en';
+}
+
+/** Enquanto a recarga agendada não acontece (arquivo do app que ainda não chegou ao servidor). */
+export function ReloadingScreen() {
+  return (
+    <div role="status" className="flex min-h-screen items-center justify-center">
+      <Loader2 className="h-8 w-8 animate-spin text-emerald-600" aria-hidden="true" />
+      <span className="sr-only">{TEXT[language()].loading}</span>
+    </div>
+  );
 }
 
 /** Tela de erro geral (também usada pelo roteador). */
@@ -59,21 +71,23 @@ export function ErrorScreen() {
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
-    error: null
+    error: null,
+    reloading: false,
   };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error, reloading: isStaleBuildError(error) && reloadForNewBuild() };
   }
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // Versão antiga do app pedindo um arquivo que não existe mais: recarrega e pronto.
-    if (isStaleBuildError(error) && reloadForNewBuild()) return;
+    if (this.state.reloading) return;
     console.error('Uncaught error:', error, errorInfo);
     reportError(error, 'render');
   }
 
   public render() {
+    if (this.state.reloading) return <ReloadingScreen />;
     if (this.state.hasError) return <ErrorScreen />;
 
     return this.props.children;
